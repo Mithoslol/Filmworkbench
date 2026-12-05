@@ -1,0 +1,127 @@
+"""Submit one render at a time, preserving the request and the server job ID."""
+import shutil
+import time
+from pathlib import Path
+from wb_graph import api,requirements
+from wb_receipt import save,load,sha,post,ff,probe
+
+def stage(root,path):
+    name='wb_'+sha(path)+path.suffix.lower()
+    target=root/'input'/name
+    if not target.exists():shutil.copyfile(path,target)
+    if sha(target)!=sha(path):raise ValueError('Staged file mismatch')
+    return name
+
+def render(g,node,root,out,mapping):
+    if not (root/'input').is_dir() or not (root/'output').is_dir():
+        raise ValueError('Use the ComfyUI base directory containing input and output')
+    report=requirements([g],api('/object_info'),root,mapping=mapping)
+    if report['issues']:raise ValueError(report)
+    request=out/'graph.json'
+    ticket=out/'submission.json'
+    if request.exists() and load(request)!=g:raise ValueError('Changed pending graph. Inspect the queue and retry.')
+    if not ticket.exists():
+        import subprocess
+        import psutil
+        active=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,name,used_memory',
+                                        '--format=csv,noheader'],text=True)
+        listeners={c.pid for c in psutil.net_connections(kind='tcp')
+                   if c.status=='LISTEN' and c.laddr.port==8188 and c.laddr.ip=='127.0.0.1'}
+        if not listeners or any(int(row.split(',')[0]) not in listeners for row in active.splitlines() if row.strip()):
+            raise RuntimeError('Check the loopback backend and GPU processes before rendering.')
+        queue=api('/queue')
+        if queue['queue_running'] or queue['queue_pending']:
+            raise ValueError('ComfyUI is busy. Wait for an idle queue.')
+        if request.exists():
+            raise ValueError('Unconfirmed submission. Check server history/queue before retrying.')
+        save(request,g)
+        response=api('/prompt',dict(prompt=g))
+        save(ticket,response)
+    job=load(ticket)['prompt_id']
+    deadline=time.monotonic()+3600
+    while time.monotonic()<deadline:
+        history=api('/history/'+job)
+        if job in history:break
+        time.sleep(2)
+    else:raise TimeoutError('Job may still be running. Recheck queue and resume with next.')
+    record=history[job]
+    save(out/'history.json',record)
+    if record['status']['status_str']!='success':
+        raise RuntimeError('Render failed. Inspect history.json before retrying. Stop on CUDA/OOM.')
+    candidates=[]
+    for items in record.get('outputs',{}).get(node,{}).values():
+        if not isinstance(items,list):continue
+        for item in items:
+            if isinstance(item,dict) and str(item.get('filename','')).endswith('.mp4'):
+                candidates.append(root/'output'/item.get('subfolder','')/item['filename'])
+    if not candidates:
+        prefix=root/'output'/g[node]['inputs']['filename_prefix']
+        candidates=list(prefix.parent.glob(prefix.name+'_[0-9]*.mp4'))
+    path,=set(candidates)
+    path.resolve().relative_to((root/'output').resolve())
+    local=out/'render.mp4'
+    if not local.exists():shutil.copyfile(path,local)
+    if sha(local)!=sha(path):raise ValueError('Render copy mismatch')
+    post(local,[request,ticket],{'job':job})
+    return local
+
+def guide(movie,dest,stock):
+    import subprocess
+    import wb_light as light
+    n=int(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=nb_frames','-of','csv=p=0',str(movie)]))
+    filt=f"select='eq(n,{n-1})',scale=1344:768:flags=lanczos:in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24"
+    raw=subprocess.check_output(['ffmpeg','-v','error','-i',str(movie),'-vf',filt,'-vsync','0','-f','rawvideo','-'])
+    rgb=light.np.frombuffer(raw,'uint8').reshape(768,1344,3).astype('float32')
+    result=light.vorhalt2(rgb,band=(1,1,1,1) if stock else light.BAND_GAIN)
+    ok,png=light.cv2.imencode('.png',light.np.rint(result).astype('uint8')[:,:,::-1])
+    if not ok:raise ValueError('Could not encode guide')
+    dest.write_bytes(png.tobytes())
+    post(dest,[movie],dict(stock4=stock,method='C53'))
+    return dest
+
+def concat(files,counts,dest,audio=True,scale=None,credit=False):
+    inputs=[]
+    filters=[]
+    labels=''
+    for i,(path,n) in enumerate(zip(files,counts,strict=True)):
+        inputs.extend(['-threads','2','-i',path])
+        filters.append(f'[{i}:v]trim=end_frame={n},setpts=N/(24*TB),setsar=1[v{i}]')
+        labels+=f'[v{i}]'
+        if audio:
+            filters.append(f'[{i}:a]aresample=48000,apad,atrim=end_sample={2000*n},asetpts=N/SR/TB[a{i}]')
+            labels+=f'[a{i}]'
+    filters.append(labels+f'concat=n={len(files)}:v=1:a={int(audio)}[v]'+('[a]' if audio else ''))
+    edits=['setpts=N/(24*TB)']
+    if scale:edits.append(scale)
+    if credit:
+        edits.append("drawtext=text='MiniMax H3':fontsize=h/35:fontcolor=white:box=1:boxcolor=black@0.55:x=(w-tw)/2:y=h-th-h/18:enable='gte(n,"+str(max(0,sum(counts)-48))+")'")
+    filters.append('[v]'+','.join(edits)+'[final]')
+    opts=['-map','[a]','-c:a','aac','-b:a','256k'] if audio else ['-an']
+    ff(*inputs,'-filter_complex_threads','2','-filter_complex',';'.join(filters),'-map','[final]',*opts,
+       '-r','24','-c:v','libx264','-threads','6','-preset','fast','-crf','16','-pix_fmt','yuv420p',dest)
+    return dest
+
+def mux(video,audio,dest,gain=None,score=None):
+    args=['-i',video,'-i',audio]
+    if score:
+        args+=['-stream_loop','-1','-i',score,'-filter_complex',
+               f'[1:a]volume={gain or 0}dB[a];[a][2:a]amix=inputs=2:duration=first:normalize=0[mix]',
+               '-map','[mix]','-c:a','aac','-b:a','256k']
+    elif gain or audio.suffix.lower()=='.wav':
+        args+=['-map','1:a:0','-af',f'volume={float(gain)}dB','-c:a','aac','-b:a','256k']
+    else:args+=['-map','1:a:0','-c:a','copy']
+    ff(*args,'-map','0:v:0','-c:v','copy','-movflags','+faststart',dest)
+    return dest
+
+def visible(mode,i,shot):
+    n=shot['frames']
+    return shot.get('use',n-3) if mode=='fast' else n-(56 if i else 0)
+
+def windows(n,skip):
+    """90-frame windows start at group boundaries. Keep up to 68 frames."""
+    pos=skip
+    while pos<n:
+        first=max(0,min((pos//17-1)*17,n-90))
+        take=n-pos if first+90==n else min(68,first+90-pos)
+        yield first,pos-first,take
+        pos+=take

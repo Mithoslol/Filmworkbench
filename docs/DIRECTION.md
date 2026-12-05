@@ -1,0 +1,53 @@
+# Directing a short film
+
+## Give each genre a visible test
+
+The starting styles and shot lengths are suggestions. The requested runtime takes priority. Write the genre and the visual style separately. Use the same style description in every image prompt.
+
+| Genre | Starting look and rhythm | What needs to happen | Example premise |
+|---|---|---|---|
+| Chamber drama | Live action, 5–10 s | Show a desire and resistance within 30 s. Let us see the emotional turn. | A sister arrives to collect a key that her brother wants to keep. |
+| Psychological horror | Live action, 5–12 s, occasional longer holds | Escalate through two signs of danger with visible reactions. Pay them off. | A portrait starts anticipating its sitter's movements. |
+| Sci-fi mystery | Live action, 4–8 s | Make the technology indispensable. Reveal something that changes the meaning of an earlier clue. | A weather station predicts a visitor's last words. |
+| Fantasy action | Seinen anime, 2–5 s | Establish the stakes, geography and balance of power before the confrontation. | An apprentice must keep a bridge open until the last traveller crosses. |
+| Comedy | Stylized 3D animation, 3–7 s | Show an expectation, break it, then allow a pause and reaction. | A concierge tries to maintain perfect service in a tilting hotel. |
+
+## Before you draw
+
+Choose one short story and one delivery version. Identify the change a viewer must understand, how the starting composition makes it possible, and which motions must be visible. Distinguish essential facts from details that may vary. Simplify a difficult interaction while preserving its dramatic purpose. Never base a prompt on a real person's name or a named screen character.
+
+Create a portrait and full-body reference per character, empty room views, a sheet for each important movable prop, and an opening image framed like the first shot. Prefer GPT Images if available and authorized. The local path uses Krea 2 for text and H3-Image for reference edits. Both require separate setup. Use one image family throughout. Check opposite views independently against a floor plan, fixed landmarks, lighting, doors and occlusions. Reuse the latest accepted state when returning to a room.
+
+Keep one place and continuous action in a chain. Show the destination in a wide view before the character reaches it. Show the movement. Cut at the same position. Supply a matching background for each new camera axis. Go wide, close, then wide at the reached position when geography might otherwise be lost. A new location or clear time jump earns a hard cut. Record the last readable position, movement, wardrobe and who holds each object. Don't turn a close-up into a teleport.
+
+If the larger geography matters to a discovery or return, plan an overview and connect it to the closer view with a recognizable landmark. Reveal the overview when the viewer needs it.
+
+## Shots and sound
+
+Plan the exchange before splitting it into clips. Use English visual directions and tag spoken language, e.g. `<d>[German] Ich bleibe.</d>`. Put delivery notes outside the tags. Give each line one speaker and let the listener react silently. Keep lines inside clip boundaries. Use purposeful pauses. Specify only what is visible or audible in this take. Write concrete synchronized sounds and `non_diegetic_music: N/A`. Use a consistent H3 voice sample per speaker in Quality. If necessary, make a short separate voice take and extract the clean line. Omit voice samples for silent takes.
+
+For Quality, number the free images and voices in loader order as `<Picture 1>`, `<Audio 1>` etc. The opening guide is separate. Keep the room as its own subject. Use timed shot changes inside the generation, up to three for a short clip or four for a long one. Continue from the actual result. Don't force a stop on the last frame. A moving speaker usually needs only one short sentence near the beginning.
+
+Example opening prompt with one room reference and no dialogue
+
+```text
+subject_definitions:
+<Subject 1> is the woman in the opening guide.
+<Subject 2> is the empty lobby shown in <Picture 1>. Keep the counter and door in place.
+summary:
+A woman at the desk notices a key sliding towards her.
+retention_analysis:
+Preserve her face, coat and the lobby layout throughout.
+detailed_description:
+[Shot 1] The supplied opening guide image is the first frame of [Shot 1].
+The brass key slides across the wood. Her eyes follow it.
+[Shot 2] At 00:05.000, cut closer on the same axis. The green door remains behind her.
+She draws her hand back. Her lips stay closed.
+overall_soundscape:
+A scrape of metal on wood, rain at the windows. No voices.
+non_diegetic_music: N/A
+```
+
+For Fast, compose the cast and room together in the first image and describe them directly. No separate picture or voice bindings. Prefer a short continuous action. Inspect speech, softening faces, green stripes, texture shimmer and jumps in light. For an unintelligible line consider a fresh four-step chain. Only replace confirmed stray sounds with nearby room tone. A transcript can invent words in silence.
+
+At each join, watch the previous scene and the new take together. Review the whole film for comprehensibility, natural pauses, lip movement, ambience, changed landmarks and props. Technical scores flag places to inspect. Keep the original when a repair doesn't improve the scene.

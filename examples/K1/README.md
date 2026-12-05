@@ -1,6 +1,6 @@
 # Dialogue with close-ups
 
-[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K1_S2.mp4) · 28.54 seconds · 1952×1088
+[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench_K1_S2.mp4) · 28.54 seconds · 1952×1088
 
 Establish two characters, their positions and the relevant props in one wide view. Plan close-ups from that camera side, then return to the wide. Continue the accepted AV latent.
 

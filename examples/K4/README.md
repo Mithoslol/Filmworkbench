@@ -1,6 +1,6 @@
 # Establishing shot with an audio prelap
 
-[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K4_S2.mp4) · 30.38 seconds · 1952×1088
+[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench_K4_S2.mp4) · 30.38 seconds · 1952×1088
 
 Prepare a matching exterior and interior. Start the first dialogue line before the cut inside. This example uses a Qwen-generated prelap and a fresh final shot after word repetition in chained alternatives.
 

@@ -1,3 +1,5 @@
+> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+
 # A bounded autonomous film task
 
 The director is the tool-capable AI agent running this project, not a separate bundled language model or a background daemon. In autonomous mode the same recipe runner is used, but the commissioned agent reviews each take and can accept or reject it without asking the user every time. The client must remain active and provide the image/media inspection tools needed for the task. If it cannot inspect the required evidence, it must stop and report the missing capability.

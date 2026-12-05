@@ -1,3 +1,5 @@
+> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+
 # Make a film through your chat agent
 
 Open this folder in a tool-capable agent. Ask it to read AGENTS.md, discuss the film, prepare the references and select recipes. All eight scene recipes and MARKET have executable chains. A film can combine multiple recipes with hard cuts; continuity inside a recipe uses its recorded latent links. Cross-scene identity and changed states are prepared in the references and prompts, not inferred by the runner.

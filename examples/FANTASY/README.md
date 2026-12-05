@@ -1,6 +1,6 @@
 # The Last Light — six-clip Fantasy film
 
-[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_FANTASY_S2.mp4) · 78.75 seconds · 1920×1080
+[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench_FANTASY_S2.mp4) · 78.75 seconds · 1920×1080
 
 Six connected clips, prepared world and character views, and a local repair in the finished edit.
 

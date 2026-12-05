@@ -1,3 +1,5 @@
+> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+
 # Two-pass dialogue starter
 
 Use Python 3.11 or later. Set up the three public [node projects](DEPENDENCIES.md) and the six exact [model files](MODELS.md). For an existing backend, run the doctor first to see what is missing. No Python packages beyond the standard library are needed by this small runner. FFmpeg is required for final audio assembly. The original test hardware was an RTX 5090; this is not an automatic installer or a low-VRAM preset.

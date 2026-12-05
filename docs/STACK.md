@@ -1,3 +1,5 @@
+> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+
 # What runs where
 
 ## Choose the task first

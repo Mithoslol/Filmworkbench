@@ -1,3 +1,19 @@
+# v0.2.0 production checks · 5 December 2026
+
+Tests used an existing Windows RTX 5090 workstation and local ComfyUI 0.45.2 installations. The same graph builder, schedule and finishing functions run in the public project. No external node code or weights were copied. These short technical tests used existing images and prompts. They do not measure the whole agent workflow or validate a fresh backend installation.
+
+| Path | Observed result |
+|---|---|
+| Quality | Two new 124-frame S1 clips, assembled preview, both S2 clips, joint AV latent decode and 192-frame 1080p master with S1 sound |
+| Fast | Two linked two-step renders plus a separate stock four-step render, 363 visible frames, native audio, light matching, selective shimmer filter and 1344×768 master |
+| Deno | 68 visible frames from an accepted S2 shot, 90 including context. Six tiles. 235.35 seconds in ComfyUI. 3840×2160 after crop. Copied master audio stream verified unchanged. An older 2D loader failed. The inventory now rejects that schema. |
+
+The Fast guide matched an earlier generated guide pixel for pixel. The S2 window for Deno matched the earlier input file by hash. Full-film 4K, sustained motion, seams across multiple windows and tighter VRAM budgets remain unverified. No comparative quality or timing guarantee is implied. GPU tests exercised shared production functions. The approval state machine was tested separately on CPU. Guide checks, device checks and planning limits were strengthened after the tests.
+
+From the root run `python tools/test_workbench.py` and `python -m unittest discover`. The first tests scheduling, bindings, UHD coverage, inventory, state and retry. The second covers earlier examples. The portable runner records reviewer attestations. It cannot supply an independent reviewer or guarantee equivalent film quality across different agents. Verify dialogue against the final audio, even after a clean technical report.
+
+## Earlier releases
+
 # Validation status
 
 ## v0.1.2: timing, planning and ambience

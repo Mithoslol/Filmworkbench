@@ -2,7 +2,7 @@
 
 [Video and workflow overview](../examples/FANTASY/README.md)
 
-[Watch the English-subtitled S2 film](https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_FANTASY_S2.mp4) · 78.75 seconds · 1920×1080 · 24 fps
+[Watch the English-subtitled S2 film](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench_FANTASY_S2.mp4) · 78.75 seconds · 1920×1080 · 24 fps
 
 [Reference and workflow overview](../docs/fantasy_reference_overview.png) · [English SRT](../docs/fantasy_en.srt)
 

@@ -1,3 +1,5 @@
+> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+
 # Install the public node dependencies
 
 The minimal dialogue starter uses ComfyUI and two custom-node projects. The full film.py recipe runner additionally requires the public geiru_context_suite keystone node. Archived graphs remain unchanged; film.py translates their stage joins and file bindings for portable execution.

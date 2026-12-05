@@ -1,12 +1,12 @@
 {
-  "name": "Filmworkbench Starter",
-  "version": "0.1.2",
-  "repository": "https://github.com/martinsommer3-oss/Filmworkbench-Starter",
-  "release": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/tag/v0.1.2",
+  "name": "Filmworkbench",
+  "version": "0.2.0",
+  "repository": "https://github.com/martinsommer3-oss/Filmworkbench",
+  "release": "https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.2.0",
   "human_entrypoint": "README.md",
   "agent_entrypoint": "AGENTS.md",
-  "technical_overview": "docs/STACK.md",
-  "model_manifest": "docs/model_sources.json",
+  "technical_overview": "docs/NEW_FILM.md",
+  "model_manifest": "tools/rezepte/weights.json",
   "node_installation": "docs/DEPENDENCIES.md",
   "node_inventory": "docs/node_dependencies.json",
   "validated_backend_revisions": "docs/backend_source_snapshot.json",
@@ -29,7 +29,22 @@
     "requires_chat_subscription": false,
     "local_backend": "http://127.0.0.1:8188"
   },
-  "commands": {
+  "verification": "docs/VALIDATION.md",
+  "hardware_tested": {
+    "GPU": "RTX 5090",
+    "VRAM_GB": 32,
+    "RAM_GB": 128,
+    "OS": "Windows",
+    "fresh_backend_installation_tested": false,
+    "lower_memory_tested": false
+  },
+  "guided_entrypoint": "docs/NEW_FILM.md",
+  "autonomous_entrypoint": "docs/NEW_FILM.md",
+  "gate_selection": "AGENTS.md",
+  "editing_notes": "docs/EDIT_NOTES.md",
+  "planning_and_finishing": "docs/DIRECTION.md",
+  "default_mode": "quality",
+  "example_commands": {
     "offline": "python doctor.py",
     "backend_check": "python doctor.py --online",
     "model_plan": "python setup_models.py --comfy-root YOUR_COMFY_ROOT",
@@ -40,18 +55,11 @@
     "check_film": "python film.py check projects/my-film --online",
     "next_stage": "python film.py next projects/my-film --comfy-root YOUR_COMFY_ROOT"
   },
-  "verification": "docs/VALIDATION.md",
-  "hardware_tested": {
-    "GPU": "RTX 5090",
-    "VRAM_GB": 32,
-    "RAM_GB": 128,
-    "OS": "Windows",
-    "fresh_backend_installation_tested": false,
-    "lower_memory_tested": false
-  },
-  "guided_entrypoint": "docs/GUIDED_FILM.md",
-  "autonomous_entrypoint": "docs/AUTONOMOUS_FILM.md",
-  "gate_selection": "docs/GATES.md",
-  "editing_notes": "docs/EDIT_NOTES.md",
-  "planning_and_finishing": "docs/REFINEMENTS.md"
+  "commands": {
+    "offline": "python tools/workbench.py doctor",
+    "backend_check": "python tools/workbench.py doctor --online",
+    "create_film": "python tools/workbench.py init projects/my-film --brief \"Your film idea\"",
+    "fast": "--mode fast",
+    "deno": "--uhd"
+  }
 }

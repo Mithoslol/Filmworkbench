@@ -1,0 +1,136 @@
+import contextlib
+import copy
+import io
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import workbench as wb
+import wb_graph as g
+import wb_jobs as jobs
+
+class FilmTests(unittest.TestCase):
+    def test_modes(self):
+        with self.assertRaises(ValueError):wb.preset('','fast',True,'codex',False)
+        p=wb.preset('','quality',True,'claude',False)
+        p['scenes'][0]['shots']*=2
+        seq=jobs.schedule(p)
+        self.assertEqual([j[0] for j in seq[:7]],['s1','s1','preview','s2','s2','decode','master'])
+        self.assertEqual(seq[-1],('final4k',))
+        p['scenes'][0]['shots']*=5
+        with self.assertRaisesRegex(ValueError,'40 GB'):jobs.schedule(p)
+
+    def test_fast_lengths(self):
+        p=wb.preset('','fast',False,'codex',False)
+        c=p['scenes'][0]
+        c['shots']*=2
+        c['shots'][0]['use']=30
+        with self.assertRaises(ValueError):jobs.schedule(p)
+        c['match_light']=False
+        self.assertEqual(jobs.schedule(p)[-1],('master',))
+
+    def test_uhd_coverage(self):
+        for n in range(124,346,17):
+            for skip in (0,56):
+                chunks=list(jobs.windows(n,skip))
+                indices=[]
+                for start,trim,take in chunks:
+                    self.assertEqual(start%17,0)
+                    self.assertLessEqual(trim+take,90)
+                    self.assertLessEqual(start+90,n)
+                    indices.extend(range(start+trim,start+trim+take))
+                self.assertEqual(indices,list(range(skip,n)))
+                self.assertEqual(len(chunks),len({q[0] for q in chunks}))
+
+    def test_binding_and_links(self):
+        shot=dict(seed=12,frames=226,prompt='Example')
+        for stage in ('s1','s2'):
+            for i in (1,2,5):
+                graph=g.compiled(stage,i,shot,'ID','open',['cast','room'],['voice'])
+                for node in graph.values():
+                    for v in node['inputs'].values():
+                        if isinstance(v,list):self.assertIn(v[0],graph)
+                cond=graph['40' if stage=='s1' else '40s2']['inputs']
+                self.assertEqual(cond['length'],226)
+                self.assertNotIn('ref_images.ref_image_2',cond)
+                self.assertEqual(graph['aud0']['inputs']['audio'],'voice')
+
+    def test_inventory(self):
+        all_names=set()
+        for k,graph in g.GRAPHS.items():
+            found={v for node in graph.values() for v in node['inputs'].values()
+                   if isinstance(v,str) and v.endswith('.safetensors')}
+            self.assertTrue(found<=g.WEIGHTS.keys())
+            if k not in ('fast','stock4'):
+                self.assertFalse(any('pi_h3' in v for v in found))
+            all_names.update(found)
+        self.assertEqual(all_names,set(g.WEIGHTS))
+        report=g.requirements([copy.deepcopy(g.GRAPHS['uhd'])],{})
+        self.assertTrue(any('Old LBH' in v for v in report['issues']))
+
+    def test_decode_fallback_needs_two_failures(self):
+        def fake(p,plan,records,job,root,out):
+            if job[0]=='decode':raise RuntimeError('mock memory limit')
+            file=out/'clip'
+            file.write_bytes(b'mock')
+            return file,file
+        with tempfile.TemporaryDirectory() as folder,patch.object(wb,'run_job',fake),contextlib.redirect_stdout(io.StringIO()):
+            p=Path(folder)/'project'
+            def cli(cmd,*args):wb.main([cmd,str(p),*args])
+            cli('init','--brief','test')
+            plan=wb.load(p/'production.json')
+            plan['scenes'][0]['shots'][0]['prompt']='Example'
+            plan['scenes'][0]['shots']*=2
+            wb.save(p/'production.json',plan)
+            (p/'opening.png').write_bytes(b'test')
+            (p/'plan.md').write_text('Story')
+            for d in ('input','output'):(p/d).mkdir()
+            review=['--by','codex/test','--note','mock']
+            cli('approve',*review)
+            for job in jobs.schedule(plan)[:5]:
+                cli('next','--comfy-root',str(p),*review)
+                if job[0]!='s2':cli('accept','--job',jobs.key(job),*review)
+            for attempt in range(2):
+                with self.assertRaises(RuntimeError):cli('next','--comfy-root',str(p))
+                if not attempt:
+                    with self.assertRaises(ValueError):cli('decode-fallback',*review)
+                    cli('retry','--job','decode-0','--note','mock')
+            with patch('wb_backend.concat',return_value=p/'plan.md'),patch('wb_backend.probe'):
+                cli('decode-fallback',*review)
+            with self.assertRaises(ValueError):cli('next')
+            cli('accept','--job','decode-0',*review)
+
+    def test_reviews_resume_retry(self):
+        def fake(p,plan,records,job,root,out):
+            f=out/'movie'; f.write_bytes(b'test')
+            return f,None
+        with tempfile.TemporaryDirectory() as folder,patch.object(wb,'run_job',fake),contextlib.redirect_stdout(io.StringIO()):
+            p=Path(folder)/'new film'
+            def cli(cmd,*args):wb.main([cmd,str(p),*args])
+            cli('init','--brief','Three minutes')
+            plan=wb.load(p/'production.json')
+            self.assertEqual(plan['mode'],'quality')
+            plan['scenes'][0]['shots'][0]['prompt']='Example'
+            wb.save(p/'production.json',plan)
+            (p/'opening.png').write_bytes(b'test')
+            (p/'plan.md').write_text('Story')
+            for d in ('input','output'):(p/d).mkdir()
+            valid=['--by','codex/test','--note','mock']
+            with self.assertRaises(ValueError):cli('approve','--by','claude/test','--note','mock')
+            cli('approve',*valid)
+            for job in jobs.schedule(plan):
+                cli('next','--comfy-root',str(p),*valid)
+                if job[0]!='s2':
+                    with self.assertRaises(ValueError):cli('next')
+                    cli('accept','--job',jobs.key(job),*valid)
+            state=wb.load(p/'progress.json')
+            self.assertIn('delivered',state)
+            (p/'opening.png').write_bytes(b'changed')
+            with self.assertRaises(ValueError):cli('status')
+            cli('retry','--job','s1-0-0','--note','changed guide')
+            state=wb.load(p/'progress.json')
+            self.assertNotIn('delivered',state)
+            self.assertFalse(state['records'])
+            self.assertEqual(len(state['retries']),1)
+
+if __name__=='__main__':unittest.main()

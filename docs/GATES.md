@@ -1,3 +1,5 @@
+> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+
 # Three ways to use the workbench
 
 The same tool-capable agent routes the request. Codex, Claude Code or a local agent can do this if the client provides file access, command execution and the media inspection needed by the task. A chat-only text model cannot operate the renderer by itself.

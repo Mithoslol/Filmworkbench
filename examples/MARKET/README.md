@@ -1,6 +1,6 @@
 # Marketplace — arrival, purchase, orbit, departure
 
-[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_MARKET_S2.mp4) · 49.67 seconds · 1920×1080
+[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench_MARKET_S2.mp4) · 49.67 seconds · 1920×1080
 
 A demanding combined case: four connected clips, prepared location views, character references and synthetic voices.
 

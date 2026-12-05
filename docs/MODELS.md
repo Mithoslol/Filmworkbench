@@ -1,3 +1,5 @@
+> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+
 # Get the exact model files
 
 The dialogue starter needs six files: **52.6 GB decimal** in total. The optional Turbo-8 continuation LoRA brings all seven to **54.5 GB**. Model weights are downloaded from their publishers, not included in this release.

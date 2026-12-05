@@ -1,0 +1,118 @@
+"""Portable production graphs. Local ComfyUI only. No installation or downloads."""
+import copy
+import importlib.util
+import json
+import shutil
+import subprocess
+import urllib.request
+from pathlib import Path
+from wb_receipt import load,sha
+
+ROOT=Path(__file__).resolve().parent/'rezepte'
+GRAPHS=load(ROOT/'production.json')
+WEIGHTS=load(ROOT/'weights.json')
+PACKS={
+    'MiniMaxH3Motion':'NikoDemon80/ComfyUI-H3-Motion-Context',
+    'MiniMaxH3SigmasTail':'NikoDemon80/ComfyUI-H3-Motion-Context',
+    'H3Clown':'roycho87/geiru_context_suite',
+    'MinimaxH3Latent':'LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler',
+    'DenoMini':'Deno2026/comfyui-deno-custom-nodes',
+    'H3Sparse':'Zironic/H3-Optimizations','H3Memory':'Zironic/H3-Optimizations',
+    'PiH3HyperFlow':'BennyDaBall930/comfyui_hyperflow_int8_nodes',
+    'HyperFlowLoader':'Video-Rebirth/ComfyUI-HyperFlow-Flash',
+    'pi-Flow':'Lakonik/ComfyUI-piFlow','Load Lakon':'Lakonik/ComfyUI-piFlow',
+    'DWD':'Lakonik/ComfyUI-piFlow','VHS':'Kosinkadink/ComfyUI-VideoHelperSuite',
+    'MiniMaxH3Spark':'zechengtang/Spark-H3','MiniMaxH3Sol':'zechengtang/Spark-H3',
+}
+def source(kind):
+    return 'https://github.com/'+next((v for k,v in PACKS.items() if kind.startswith(k)),'Comfy-Org/ComfyUI')
+
+def api(path,payload=None):
+    data=None if payload is None else json.dumps(payload).encode()
+    with urllib.request.urlopen('http://127.0.0.1:8188'+path,data,timeout=90) as f:
+        return json.load(f)
+
+def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window=None):
+    key=stage+str(min(number,2)) if stage in ('s1','s2') else stage
+    g=copy.deepcopy(GRAPHS[key])
+    for node in g.values():
+        v=node['inputs']
+        if 'filename_prefix' in v:
+            v['filename_prefix']=ns+v['filename_prefix'][4:]
+            if 'clip_index' in v:v['clip_index']=number
+        if 'noise_seed' in v:v['noise_seed']=shot['seed']+(500 if stage=='s2' else 0)
+        if node['class_type']=='LoadImage':v['image']=opening
+    for key,(path,index) in (slots or {}).items():
+        g[key]['inputs'].update(latent_path=path,clip_index=index)
+    if stage=='decode':return g
+    target='6' if stage in ('fast','stock4') else '40' if stage=='s1' else '40s2'
+    cond=g[target]['inputs']
+    cond.update(prompt=shot['prompt'],length=shot['frames'])
+    if stage=='uhd':
+        cond.update(length=90)
+        for k in ('trimr','trimb'):g[k]['inputs'].update(batch_index=window[1],length=window[2])
+    for i,p in enumerate(refs):
+        k=f'ref{i}'
+        g[k]=dict(class_type='LoadImage',inputs={'image':p})
+        if stage!='s1':
+            g[k+'_05']=dict(class_type='ImageScaleToTotalPixels',inputs=dict(image=[k,0],upscale_method='lanczos',megapixels=.5,resolution_steps=32))
+            k+='_05'
+        cond[f'ref_images.ref_image_{i}']=[k,0]
+    for i,p in enumerate(voices):
+        g[f'aud{i}']=dict(class_type='LoadAudio',inputs={'audio':p})
+        cond[f'ref_audios.ref_audio_{i}']=[f'aud{i}',0]
+    return g
+
+def requirements(graphs,info=None,root=None,verify=False,mapping=None):
+    issues=set()
+    models=set()
+    nodes=set()
+    for g in graphs:
+        for n in g.values():
+            kind=n['class_type']
+            nodes.add(kind)
+            schema=(info or {}).get(kind,{}).get('input',{})
+            if info is not None and kind not in info:
+                issues.add(f'Missing node {kind} — {source(kind)}')
+            fields={**schema.get('required',{}),**schema.get('optional',{})}
+            if kind=='MinimaxH3LatentUpscalerNode2D' and info is not None and 'mode' not in fields:
+                issues.add('Old LBH 2D implementation. Use f34cadb or compatible with conv_v1 and target dimensions. Check duplicate node registrations.')
+            for name in schema.get('required',{}):
+                if name not in n['inputs'] and not any(k.startswith(name+'.') for k in n['inputs']):
+                    issues.add(f'{kind} requires {name}. Check node revision at {source(kind)}')
+            for k,v in n['inputs'].items():
+                if isinstance(v,str) and v in WEIGHTS:
+                    models.add(v)
+                    v=(mapping or {}).get(v,v)
+                    if not isinstance(v,str) or ':' in v or v.startswith(('/','\\')) or '..' in v.replace('\\','/').split('/'):
+                        raise ValueError('Model mappings must be loader-relative')
+                    n['inputs'][k]=v
+                spec=fields.get(k,[])
+                options=spec[0] if spec and isinstance(spec[0],list) else None
+                if options is None and len(spec)>1 and isinstance(spec[1],dict):
+                    options=spec[1].get('options')
+                if isinstance(options,list) and options and isinstance(options[0],dict):
+                    options=[x.get('key') for x in options]
+                if options is not None and isinstance(v,str) and k not in ('image','audio','latent_path') and v not in options:
+                    issues.add(f'{kind}.{k} unavailable: {v}. Check model folder or node version.')
+    for tool in ('ffmpeg','ffprobe'):
+        if not shutil.which(tool):issues.add(f'Install {tool} on PATH')
+    fast='DWD Decode' in nodes
+    for mod in (['numpy','psutil','cv2','av'] if fast else ['numpy','psutil']):
+        if not importlib.util.find_spec(mod):issues.add(f'Missing Python module {mod} (cv2 = opencv-python)')
+    if info is not None and fast:
+        try:
+            caps=subprocess.check_output(['nvidia-smi','--query-gpu=compute_cap','--format=csv,noheader'],text=True)
+            if '12.0' not in caps.split():issues.add('Fast requires SM120 and CUDA-compatible Spark-H3 kernels')
+        except (OSError,subprocess.CalledProcessError):issues.add('Cannot verify SM120 with nvidia-smi')
+    if verify and not root:raise ValueError('--verify requires --comfy-root')
+    for name in sorted(models):
+        spec=WEIGHTS[name]
+        path=root/'models'/spec['folder']/(mapping or {}).get(name,name) if root else None
+        if path and path.is_file():
+            if path.stat().st_size!=spec['bytes'] or (verify and sha(path)!=spec['sha256']):
+                issues.add('Wrong model version: '+name)
+        elif verify or (root and info is None):
+            issues.add('Missing locally: '+name+' (external model paths require separate hash verification)')
+    return dict(issues=sorted(issues),backend_checked=info is not None,hash_check_requested=verify,
+                models={m:WEIGHTS[m] for m in sorted(models)},nodes={k:source(k) for k in sorted(nodes)})

@@ -1,3 +1,5 @@
+> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+
 # Planning and finishing refinements
 
 Use the [introduction and quickstart](QUICKSTART.md) to run the starter. These refinements are useful when you adapt a recipe for your own film.
