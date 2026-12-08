@@ -1,3 +1,9 @@
+# Quality S2 and production-time transparency · 8 December 2026
+
+The public Quality graphs already use LBH upscale and ComfyUI's `LTXVConcatAVLatent`; they do not require the paid historical `H3StageLatent` node. This clarification changes documentation only. [Setup](NEW_FILM.md#quality-s2-without-a-paid-extension).
+
+The [performance reference](PERFORMANCE.md) separates historical private Quality/Fast timings from public-runner validation. The historical Quality median is about 5 h 47 min after the old pause adjustment, starting at registration. A separate GPT 6.1 Sol High pilot delivered 175.375 s of content in 4 h 39 min 22 s, or 4 h 49 min 31 s through final bookkeeping; the maintainer rated it 8/10 with a criticism of static body/hand acting. One pilot and three blind review-control points do not establish general quality equivalence or validate every removed pass. No whole-film median for the current public runner, general parallel scheduler or pi-H3-plus-S2 route is established by these observations. Existing technical GPU evidence below remains separate.
+
 # Fast update · 8 December 2026
 
 The prepared source adds identity RefMods, explicit setup choices, a non-blocking chain-length advisory and an optional PMD graph. The public default remains the free pi-H3 DWD path. This source update is separate from the archived v0.2.0 release ZIP.

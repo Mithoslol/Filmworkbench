@@ -18,6 +18,10 @@ That's a **Quality** request. The agent checks your setup, plans the story, revi
 
 Try [drama, horror, science fiction, anime fantasy or 3D comedy](docs/DIRECTION.md). See [what has been tested](docs/VALIDATION.md) before choosing a configuration. Three minutes describes the film's runtime. Production can take hours.
 
+**Quality's S2 upscale already uses public nodes; no paid OBVPM extension is required.** The current public runner uses LBH latent upscale and ComfyUI's AV join. Older private instructions may name the licensed `H3StageLatent` helper. [Free S2 and setup](docs/NEW_FILM.md#quality-s2-without-a-paid-extension).
+
+**Time reference, not a public-runner guarantee:** ten earlier private Quality productions of roughly three minutes had a median of **5 h 47 min from registration**, after the historical pause adjustment. Three older Fast films took about **64–91 min after interruptions**. Planning, images, reviews, retries and handoffs matter alongside rendering. The benefit of every separate review pass has not been established by a controlled comparison. [Measurement boundaries, breakdowns and open optimization candidates](docs/PERFORMANCE.md).
+
 ## What you need
 
 - An agent with file, terminal and media access. For autonomous Quality it must be able to commission a separate review. Image generation uses your configured service or local tools. You can bring your own references.
