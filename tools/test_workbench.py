@@ -10,6 +10,14 @@ import wb_graph as g
 import wb_jobs as jobs
 
 class FilmTests(unittest.TestCase):
+    def setUp(self):
+        self.setup_folder=tempfile.TemporaryDirectory()
+        self.addCleanup(self.setup_folder.cleanup)
+        self.preferences=Path(self.setup_folder.name)/'setup.json'
+        wb.save(self.preferences,dict(image_route='provided',fast_route='standard'))
+        self.setup_patch=patch('wb_setup.PREFERENCES',self.preferences)
+        self.setup_patch.start();self.addCleanup(self.setup_patch.stop)
+
     def test_modes(self):
         with self.assertRaises(ValueError):wb.preset('','fast',True,'codex',False)
         p=wb.preset('','quality',True,'claude',False)
@@ -64,7 +72,7 @@ class FilmTests(unittest.TestCase):
             if k not in ('fast','stock4'):
                 self.assertFalse(any('pi_h3' in v for v in found))
             all_names.update(found)
-        self.assertEqual(all_names,set(g.WEIGHTS))
+        self.assertEqual(all_names|{'pi_h3_1_5_4step_adapter.safetensors'},set(g.WEIGHTS))
         report=g.requirements([copy.deepcopy(g.GRAPHS['uhd'])],{})
         self.assertTrue(any('Old LBH' in v for v in report['issues']))
 

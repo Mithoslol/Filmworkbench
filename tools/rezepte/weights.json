@@ -94,5 +94,11 @@
     "folder": "text_encoders",
     "sha256": "35a88d51044231fe332301d7a62aa81e3f2cba62febeb446e2c1e3e0ef76f2c6",
     "source": "https://huggingface.co/Comfy-Org/MiniMax-H3/blob/4b53a35191437de05370da548e59aeabe2a5a09a/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+  },
+  "pi_h3_1_5_4step_adapter.safetensors": {
+    "bytes": 503383808,
+    "folder": "loras",
+    "sha256": "5cef4a7638cca4d8f0d2c26cc33ae02c3180ff7645d30d4bbb80b077ec4e0e65",
+    "source": "https://huggingface.co/Lakonik/pi-H3/blob/dc5e89e06d898f014f705e6b1108fa5b25f3b396/pi_h3_1_5_4step_adapter/diffusion_pytorch_model.safetensors"
   }
 }

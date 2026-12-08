@@ -2,7 +2,7 @@
 
 Make a short film in Codex or Claude Code. The chat agent directs the film. MiniMax H3 renders the picture and sound locally in ComfyUI.
 
-[Download Filmworkbench v0.2.0](https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.2.0) · [Watch example films](examples/README.md) · [Setup and commands](docs/NEW_FILM.md)
+[Download current source](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/heads/main.zip) · [Archived v0.2.0](https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.2.0) · [Watch example films](examples/README.md) · [Setup and commands](docs/NEW_FILM.md)
 
 Extract the source ZIP, open the folder as a project and ask for a film.
 
@@ -13,7 +13,7 @@ That's a **Quality** request. The agent checks your setup, plans the story, revi
 | Add to the brief | How the film is made |
 |---|---|
 | Nothing | **Quality / Qualitätsmodus**. Two passes, motion context between clips, independent review, first-pass audio and a shared decode per scene |
-| “Use Fast mode” or “im Schnellmodus” | **Fast**. pi-H3 1.5 at 1344×768 with native sound. Two steps by default, optional four-step retakes |
+| “Use Fast mode” or “im Schnellmodus” | **Fast**. pi-H3 1.5 at 1344×768 with native sound. Character references by default; two steps, optional four-step retakes. Free pi-H3 DWD, or optional licensed drift prevention |
 | “Finish in 4K” or “in Superqualität” | **Quality + Deno 4K**. Experimental extra pass from accepted S2 latents. Keeps the 1080p master and its soundtrack |
 
 Try [drama, horror, science fiction, anime fantasy or 3D comedy](docs/DIRECTION.md). See [what has been tested](docs/VALIDATION.md) before choosing a configuration. Three minutes describes the film's runtime. Production can take hours.
@@ -24,7 +24,16 @@ Try [drama, horror, science fiction, anime fantasy or 3D comedy](docs/DIRECTION.
 - A local ComfyUI installation, licensed model access and the nodes for your chosen mode. **No model weights, plugins, external services or personal authorizations are included.**
 - Python 3.11+, NumPy, psutil, FFmpeg and ffprobe. Fast also needs PyAV, OpenCV, NVENC and SM120 kernels. The reference computer has an RTX 5090 with 32 GB VRAM and 128 GB RAM. Smaller cards are unverified.
 
-Run the read-only inventory without starting a render.
+Build empty location views and character references, then compose a reviewed opening frame for each scene. Prefer your authorized subscription image tool; Krea2 + H3-Image is the local alternative. [Image steps and tested settings](docs/IMAGES.md).
+
+On first use, inspect the setup and explicitly choose image and Fast routes. The free **standard** route runs without a paid extension. [Saved choices and optional OBVPM PMD](docs/FAST.md). Nothing downloads or installs automatically.
+
+```sh
+python tools/workbench.py setup --mode fast --comfy-root "PATH" --online
+python tools/workbench.py setup --mode fast --image-route provided --fast-route standard --comfy-root "PATH" --online
+```
+
+Run the read-only video inventory without starting a render.
 
 ```sh
 python tools/workbench.py doctor

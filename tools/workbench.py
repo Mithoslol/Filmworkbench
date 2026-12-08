@@ -8,6 +8,8 @@ import sys
 import time
 import uuid
 from wb_graph import GRAPHS, requirements, api
+import wb_setup
+import wb_fast
 from wb_receipt import load, save, sha
 from wb_jobs import binding, schedule, key, run_job, visible
 
@@ -19,9 +21,22 @@ def preset(brief,mode,uhd,family,guided):
 def doctor(a,plan=None):
     if plan is None:
         plan=preset('',a.mode,a.uhd,a.family,a.guided)
+        if a.mode=='fast':
+            choice=wb_setup.selected()
+            chosen=getattr(a,'fast_route',None) or choice.get('fast_route','standard')
+            if chosen=='obvpm':plan.update(fast_route=chosen,obvpm_settings=choice.get('obvpm_settings'))
         if a.stock4 and a.mode!='fast':raise ValueError('Use --mode fast --stock4')
         plan['scenes'][0]['stock4']=a.stock4
         plan['scenes'][0]['shots']*=2
+    if plan['mode']=='fast':
+        schedule(plan)
+        choice=dict(wb_setup.selected())
+        if a.comfy_root is None and choice.get('comfy_root'):a.comfy_root=Path(choice['comfy_root'])
+        choice.update({k:plan[k] for k in ('fast_route','obvpm_settings') if k in plan})
+        result=wb_setup.inventory(plan,choice,a.comfy_root,a.online,a.verify)
+        print(json.dumps(result,indent=2))
+        if result['issues']:raise ValueError('Resolve the listed issues. No models were installed.')
+        return
     names=set()
     for job in schedule(plan):
         k=job[0]
@@ -57,6 +72,8 @@ def checked(p,plan,st,jobs):
         if r['binding']!=binding(p,plan,j):raise ValueError('Changed inputs. Retry '+key(j))
         for field in ('file','latent'):
             if field in r and sha(r[field])!=r[field+'_sha']:raise ValueError('Changed output. Retry '+key(j))
+        for item in r.get('artifacts',[]):
+            if sha(item['file'])!=item['sha']:raise ValueError('Changed context artifact. Retry '+key(j))
         if not r.get('accepted'):return j
     return jobs[len(records)] if len(records)<len(jobs) else None
 
@@ -71,7 +88,7 @@ def project(a):
         doctor(a,plan)
         for j in jobs:
             if j[0] in ('s1','fast'):binding(p,plan,j)
-        print(sum(visible(plan['mode'],i,s) for c in plan['scenes'] for i,s in enumerate(c['shots']))/24,'seconds')
+        print(sum(wb_fast.visible(plan,i,s) for c in plan['scenes'] for i,s in enumerate(c['shots']))/24,'seconds')
         return
     if a.cmd=='approve':
         if st.get('plan'):raise ValueError('Plan already approved. Update pending prompts and log corrections.')
@@ -157,18 +174,25 @@ def project(a):
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest='cmd',required=True)
-    for cmd in ('init','doctor','approve','status','check','next','accept','retry','decode-fallback'):
+    for cmd in ('setup','init','doctor','approve','status','check','next','accept','retry','decode-fallback'):
         p=sub.add_parser(cmd)
-        if cmd!='doctor':p.add_argument('project',type=Path)
-        if cmd in ('init','doctor'):
+        if cmd not in ('setup','doctor'):p.add_argument('project',type=Path)
+        if cmd in ('setup','init','doctor'):
             p.add_argument('--mode',choices=['quality','fast'],default='quality')
             p.add_argument('--uhd',action='store_true')
             p.add_argument('--family',choices=['codex','claude','local'],default='codex')
             p.add_argument('--guided',action='store_true')
+        if cmd=='setup':
+            p.add_argument('--image-route',choices=wb_setup.IMAGES)
+            p.add_argument('--fast-route',choices=wb_fast.ROUTES)
+            p.add_argument('--image-ready',action='store_true')
+            p.add_argument('--obvpm-settings')
         if cmd=='init':p.add_argument('--brief',required=True)
-        if cmd=='doctor':p.add_argument('--stock4',action='store_true')
-        if cmd in ('check','doctor','next'):p.add_argument('--comfy-root',type=lambda s:Path(s).resolve())
-        if cmd in ('check','doctor'):
+        if cmd=='doctor':
+            p.add_argument('--stock4',action='store_true')
+            p.add_argument('--fast-route',choices=wb_fast.ROUTES)
+        if cmd in ('setup','check','doctor','next'):p.add_argument('--comfy-root',type=lambda s:Path(s).resolve())
+        if cmd in ('setup','check','doctor'):
             p.add_argument('--online',action='store_true')
             p.add_argument('--verify',action='store_true')
         if cmd in ('approve','next','accept','retry','decode-fallback'):
@@ -176,9 +200,11 @@ def main(argv=None):
             p.add_argument('--note')
         if cmd in ('accept','retry'):p.add_argument('--job',required=True)
     a=parser.parse_args(argv)
+    if a.cmd=='setup':return wb_setup.configure(a)
     if a.cmd=='doctor':return doctor(a)
     if a.cmd=='init':
         plan=preset(a.brief,a.mode,a.uhd,a.family,a.guided)
+        wb_setup.apply(plan)
         a.project.mkdir(parents=True)
         save(a.project/'production.json',plan)
         save(a.project/'progress.json',dict(started=time.time(),records={}))

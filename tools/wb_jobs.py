@@ -2,6 +2,7 @@
 from pathlib import Path
 from wb_backend import *
 from wb_graph import compiled
+import wb_fast as fast
 
 def asset(p,name):
     path=(p/name).resolve()
@@ -11,6 +12,8 @@ def asset(p,name):
 
 def schedule(plan):
     mode=plan['mode']
+    fast.route(plan)
+    fast.chain_warning(plan)
     if mode not in ('fast','quality') or (mode=='fast' and plan.get('uhd')):
         raise ValueError('Choose quality, quality plus UHD, or fast')
     scenes=plan['scenes']
@@ -20,17 +23,21 @@ def schedule(plan):
         for c,scene in enumerate(scenes):
             if not 1<=len(scene['shots'])<=10:raise ValueError('Use 1 to 10 shots per scene')
             if scene.get('stock4') and mode!='fast':raise ValueError('Stock4 is a fast retake')
+            if mode=='fast' and fast.route(plan)=='obvpm' and (scene.get('stock4') or scene.get('flicker') or scene.get('guide_detail',plan.get('guide_detail'))):
+                raise ValueError('PMD is not Stock4, Geiru Drop or a last-frame guide variant')
             for i,s in enumerate(scene['shots']):
                 n=s['frames']
+                if mode=='fast' and fast.route(plan)=='obvpm' and s.get('use',n-(39 if i else 0))!=n-(39 if i else 0):
+                    raise ValueError('PMD must deliver the entire new segment before extending its latent context')
                 if n not in range(124,346,17) or not isinstance(s['seed'],int) or s['seed']<0:
                     raise ValueError('Use 124..345 frames on the 17k+5 grid and a nonnegative seed')
                 minimum=35 if scene.get('match_light',True) and len(scene['shots'])>1 else 3
-                if mode=='fast' and not minimum<=visible(mode,i,s)<=n-int(i>0):
+                if mode=='fast' and not minimum<=fast.visible(plan,i,s)<=n-(39 if fast.route(plan)=='obvpm' and i else int(i>0)):
                     raise ValueError('Invalid visible fast frame count')
                 if mode=='quality' and 'use' in s:raise ValueError('Quality trims the context automatically')
                 if len(s.get('voices',[]))>3:raise ValueError('Maximum three voice references')
-                if mode=='fast' and (s.get('voices') or scene.get('refs')):
-                    raise ValueError('Fast uses first-frame guidance and native audio only')
+                if mode=='fast' and s.get('voices'):
+                    raise ValueError('Fast uses native audio; voice references require Quality')
                 jobs.append((stage,c,i))
             if stage=='s2' and len(scene['shots'])>1:
                 count=sum(visible(mode,i,s) for i,s in enumerate(scene['shots']))
@@ -57,6 +64,8 @@ def binding(p,plan,job):
         if not s['prompt'].strip():raise ValueError('Write a prompt before rendering')
         names=[scene['image'],*scene.get('refs',[]),*s.get('voices',[])]
         base.update(shot=s,stock4=scene.get('stock4',False),files=[[n,sha(asset(p,n))] for n in names])
+        if stage=='fast' and fast.route(plan)=='obvpm':
+            base.update(fast_route='obvpm',provider_settings_sha=sha(Path(plan['obvpm_settings'])))
     if stage=='master':
         base.update(finish=plan.get('finish',{}),light=[[c.get('match_light',True),c.get('flicker',[])] for c in plan['scenes']])
         for role in ('score','repaired_audio'):
@@ -82,7 +91,7 @@ def run_job(p,plan,records,job,root,out):
     ns='fwb/'+out.name
     mode=plan['mode']
     scenes=plan['scenes']
-    sizes=[[visible(mode,i,s) for i,s in enumerate(c['shots'])] for c in scenes]
+    sizes=[[fast.visible(plan,i,s) for i,s in enumerate(c['shots'])] for c in scenes]
     total=sum(map(sum,sizes))
     result=out/'film.mp4'
     if stage in ('preview','master','final4k'):
@@ -107,7 +116,7 @@ def run_job(p,plan,records,job,root,out):
             else:
                 import wb_light as light
                 movie=concat([file('fast',c,i) for i in range(len(n))],n,out/f'chain{c}.mp4')
-                if len(n)>1 and scene.get('match_light',True):
+                if len(n)>1 and scene.get('match_light',True) and fast.route(plan)=='standard':
                     dest=out/f'light{c}.mp4'
                     light.render(movie,dest,lengths=n)
                     movie=dest
@@ -168,6 +177,8 @@ def run_job(p,plan,records,job,root,out):
     n=sizes[c][i]
     opening=asset(p,scene['image'])
     stock=scene.get('stock4',False)
+    if stage=='fast' and fast.route(plan)=='obvpm':
+        return fast.run_pmd(p,plan,records,job,root,out)
     if stage=='fast' and i:opening=guide(file('fast',c,i-1),out/'guide.png',stock)
     slots={}
     window=None

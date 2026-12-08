@@ -22,9 +22,11 @@ PACKS={
     'HyperFlowLoader':'Video-Rebirth/ComfyUI-HyperFlow-Flash',
     'pi-Flow':'Lakonik/ComfyUI-piFlow','Load Lakon':'Lakonik/ComfyUI-piFlow',
     'DWD':'Lakonik/ComfyUI-piFlow','VHS':'Kosinkadink/ComfyUI-VideoHelperSuite',
+    'MiniMaxH3RefMod':'Luisacaotica/ComfyUI-MiniMaxH3Mod',
     'MiniMaxH3Spark':'zechengtang/Spark-H3','MiniMaxH3Sol':'zechengtang/Spark-H3',
 }
 def source(kind):
+    if kind.endswith('(obvpm)'):return 'https://github.com/chanon/comfyui-obvpm-timeline'
     return 'https://github.com/'+next((v for k,v in PACKS.items() if kind.startswith(k)),'Comfy-Org/ComfyUI')
 
 def api(path,payload=None):
@@ -51,6 +53,10 @@ def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window
     if stage=='uhd':
         cond.update(length=90)
         for k in ('trimr','trimb'):g[k]['inputs'].update(batch_index=window[1],length=window[2])
+    if stage in ('fast','stock4'):
+        from wb_fast import references
+        references(g,refs)
+        return g
     for i,p in enumerate(refs):
         k=f'ref{i}'
         g[k]=dict(class_type='LoadImage',inputs={'image':p})
@@ -97,7 +103,7 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None):
                     issues.add(f'{kind}.{k} unavailable: {v}. Check model folder or node version.')
     for tool in ('ffmpeg','ffprobe'):
         if not shutil.which(tool):issues.add(f'Install {tool} on PATH')
-    fast='DWD Decode' in nodes
+    fast='DWD Decode' in nodes or 'MiniMaxH3SparkAttentionSM120' in nodes
     for mod in (['numpy','psutil','cv2','av'] if fast else ['numpy','psutil']):
         if not importlib.util.find_spec(mod):issues.add(f'Missing Python module {mod} (cv2 = opencv-python)')
     if info is not None and fast:

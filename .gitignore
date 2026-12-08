@@ -9,3 +9,5 @@ media/*.mp4
 examples/*/*.mp4
 
 projects/
+
+.workbench-setup.json

@@ -1,7 +1,7 @@
 """Submit one render at a time, preserving the request and the server job ID."""
 import shutil
 import time
-from pathlib import Path
+from pathlib import Path,PureWindowsPath
 from wb_graph import api,requirements
 from wb_receipt import save,load,sha,post,ff,probe
 
@@ -25,9 +25,15 @@ def render(g,node,root,out,mapping):
         import psutil
         active=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,name,used_memory',
                                         '--format=csv,noheader'],text=True)
+        # The Codex desktop helper is not a second film/model producer.
+        # Require both its executable name and the desktop package identity.
+        def helper(row):
+            path=PureWindowsPath(row.split(',')[1].strip())
+            parts=[p.lower() for p in path.parts]
+            return path.name.lower()=='chatgpt.exe' and 'windowsapps' in parts and any(p.startswith('openai.codex_') for p in parts)
         listeners={c.pid for c in psutil.net_connections(kind='tcp')
                    if c.status=='LISTEN' and c.laddr.port==8188 and c.laddr.ip=='127.0.0.1'}
-        if not listeners or any(int(row.split(',')[0]) not in listeners for row in active.splitlines() if row.strip()):
+        if not listeners or any(int(row.split(',')[0]) not in listeners for row in active.splitlines() if row.strip() and not helper(row)):
             raise RuntimeError('Check the loopback backend and GPU processes before rendering.')
         queue=api('/queue')
         if queue['queue_running'] or queue['queue_pending']:
