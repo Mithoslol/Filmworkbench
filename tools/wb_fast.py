@@ -116,6 +116,75 @@ def context_files(root,chain,number):
     for p in files:p.resolve().relative_to((Path(root)/'output').resolve())
     return files
 
+STATE_FILES=('_colour_hold.json','_degradation_measure.json')
+
+def wait_for_context(clip):
+    """Let the provider's short file-list cache see our newly copied branch."""
+    import time
+    from wb_graph import api
+    deadline=time.monotonic()+5
+    while True:
+        info=api('/object_info/H3LoadMCtx%20%28obvpm%29')
+        options=info.get('H3LoadMCtx (obvpm)',{}).get('input',{}).get('required',{}).get('clip',[[]])[0]
+        if clip in options:return
+        if time.monotonic()>=deadline:
+            raise ValueError('Provider cannot list the copied PMD context; no render submitted')
+        time.sleep(.25)
+
+def pmd_branch(project,root,folder,previous,number,fresh):
+    """Branch immutable ancestors and state into the provider's actual load home.
+
+    The provider resolves ancestors and writes drift state beside the loaded clip.
+    It must load our branch copy, never the accepted parent's live directory.
+    """
+    import shutil
+    output=(Path(root)/'output').resolve()
+    folder.resolve().relative_to(output)
+    if not previous:return None,[],[]
+    lineage=previous.get('provider_lineage')
+    if lineage is None:
+        # A first clip has no ancestor. Older multi-clip records are not sufficient
+        # to reconstruct the accepted state safely; require an explicit retry.
+        if number!=2:raise ValueError('PMD parent lacks saved lineage; retry from the first affected clip')
+        context=Path(previous['context'])
+        wanted={context.name,context.with_suffix('.mctx.safetensors').name,
+                context.with_suffix('.cond.safetensors').name}
+        lineage=[v for v in previous.get('artifacts',[]) if Path(v['file']).name in wanted]
+    if len(lineage)!=3*(number-1):raise ValueError('Incomplete PMD parent lineage')
+    names=[Path(v['file']).name for v in lineage]
+    if len(set(names))!=len(names):raise ValueError('Conflicting PMD ancestor filenames')
+    videos=[n for n in names if n.endswith('.mp4')]
+    if len(videos)!=number-1:raise ValueError('Incomplete PMD ancestor clips')
+    for name in videos:
+        stem=Path(name).stem
+        if not {stem+'.mctx.safetensors',stem+'.cond.safetensors'}<=set(names):
+            raise ValueError('PMD ancestor sidecar missing')
+    context=Path(previous['context'])
+    if context.name not in videos:raise ValueError('PMD parent context not in lineage')
+    states=previous.get('provider_state',[])
+    if number>2 and {Path(v['file']).name for v in states}!=set(STATE_FILES):
+        raise ValueError('PMD parent lacks saved drift state; retry from the first affected clip')
+    checked=[];copied=[]
+    for item in lineage:
+        source=Path(item['file']);source.resolve().relative_to(output)
+        if sha(source)!=item['sha']:raise ValueError('Changed PMD ancestor')
+        dest=folder/source.name
+        if not dest.exists():shutil.copyfile(source,dest)
+        if sha(dest)!=item['sha']:raise ValueError('PMD branch ancestor mismatch')
+        checked.append(item);copied.append(dict(file=str(dest),sha=item['sha']))
+    for item in states:
+        source=Path(item['file']);source.resolve().relative_to(Path(project).resolve())
+        if source.name not in STATE_FILES or sha(source)!=item['sha']:
+            raise ValueError('Changed provider chain state')
+        dest=folder/source.name
+        if fresh:
+            if not dest.exists():shutil.copyfile(source,dest)
+            if sha(dest)!=item['sha']:raise ValueError('PMD branch state mismatch')
+        elif not dest.is_file():raise ValueError('Pending PMD branch lost its drift state')
+        checked.append(item)
+    local=folder/context.name
+    return local.relative_to(Path(root)/'output').as_posix(),copied,checked
+
 def run_pmd(p,plan,records,job,root,out):
     import shutil
     import wb_backend as B
@@ -133,30 +202,30 @@ def run_pmd(p,plan,records,job,root,out):
     chain='fwb/obvpm/'+out.name
     folder=root/'output'/chain
     folder.mkdir(parents=True,exist_ok=True)
-    if previous and not (out/'submission.json').exists() and not (out/'graph.json').exists():
-        for item in previous.get('provider_state',[]):
-            path=Path(item['file'])
-            if sha(path)!=item['sha']:raise ValueError('Changed provider chain state')
-            shutil.copyfile(path,folder/path.name)
-    if previous:
-        context=Path(previous['context'])
-        context.resolve().relative_to((root/'output').resolve())
-        prev=context.relative_to(root/'output').as_posix()
-    else:prev=None
+    fresh=not (out/'submission.json').exists() and not (out/'graph.json').exists()
+    prev,lineage,parent_sources=pmd_branch(p,root,folder,previous,i+1,fresh)
+    if prev:wait_for_context(prev)
     opening=B.stage(root,asset(p,scene['image'])) if not i else ''
     refs=[B.stage(root,asset(p,r)) for r in scene.get('refs',[])]
     g=pmd_graph(i+1,shot,'fwb/'+out.name,opening,refs,prev,chain,plan['obvpm_settings'])
     path=B.render(g,'46',root,out,plan.get('models',{}))
     B.probe(path,shot['frames'],1344,768)
+    if any(sha(Path(v['file']))!=v['sha'] for v in parent_sources):
+        raise ValueError('Accepted PMD parent/state changed during render')
     files=context_files(root,chain,i+1)
     current['context']=str(files[0])
-    current['artifacts']=[dict(file=str(f),sha=sha(f)) for f in files]
+    current['provider_lineage']=lineage+[dict(file=str(f),sha=sha(f)) for f in files]
+    current['artifacts']=list(current['provider_lineage'])
+    current['parent_context_copy']=prev
     snapshot=out/'provider_state';snapshot.mkdir(exist_ok=True)
     current['provider_state']=[]
-    for name in ('_colour_hold.json','_degradation_measure.json'):
+    for name in STATE_FILES:
         state=folder/name
+        if i and not state.is_file():raise ValueError('Provider did not save branch drift state: '+name)
         if state.is_file():
-            copy=snapshot/name;shutil.copyfile(state,copy)
+            copy=snapshot/name
+            if not copy.exists():shutil.copyfile(state,copy)
+            if sha(copy)!=sha(state):raise ValueError('Stored provider snapshot changed')
             item=dict(file=str(copy),sha=sha(copy))
             current['provider_state'].append(item);current['artifacts'].append(item)
     n=visible(plan,i,shot);a=39 if i else 0

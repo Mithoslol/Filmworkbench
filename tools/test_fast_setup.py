@@ -29,6 +29,95 @@ class FastSetupTests(unittest.TestCase):
         if route=='obvpm':p.update(fast_route=route,obvpm_settings=str(self.settings))
         return p
 
+    def parent_record(self,count):
+        folder=self.root/'output/accepted';folder.mkdir(exist_ok=True)
+        lineage=[]
+        for i in range(1,count+1):
+            for suffix in ('.mp4','.mctx.safetensors','.cond.safetensors'):
+                f=folder/f'clip{i:03}_00001{suffix}';f.write_bytes(f.name.encode())
+                lineage.append(dict(file=str(f),sha=J.sha(f)))
+        state=self.root/'accepted_snapshot';state.mkdir(exist_ok=True)
+        states=[]
+        for name in F.STATE_FILES:
+            f=state/name;f.write_bytes(('accepted '+name).encode())
+            states.append(dict(file=str(f),sha=J.sha(f)))
+        return dict(context=str(folder/f'clip{count:03}_00001.mp4'),
+                    provider_lineage=lineage,artifacts=lineage+states,provider_state=states)
+
+    def branch(self,name,parent,number,fresh=True):
+        folder=self.root/'output'/name;folder.mkdir(parents=True,exist_ok=True)
+        result=F.pmd_branch(self.root,self.root,folder,parent,number,fresh)
+        return folder,result
+
+    def test_pmd_third_clip_branch_has_all_ancestors_and_isolated_state(self):
+        parent=self.parent_record(2)
+        a,(loaded,lineage,checked)=self.branch('rejected',parent,3)
+        self.assertEqual(Path(loaded).parent,Path('rejected'))
+        self.assertEqual(len(lineage),6)
+        self.assertEqual({Path(v['file']).parent for v in lineage},{a})
+        (a/'_colour_hold.json').write_bytes(b'rejected take changed the state')
+        b,unused=self.branch('retry',parent,3)
+        for item in parent['provider_state']:
+            self.assertEqual(J.sha(Path(item['file'])),item['sha'])
+            self.assertEqual(J.sha(b/Path(item['file']).name),item['sha'])
+        self.assertEqual({f.name for f in b.glob('clip*.mp4')},
+                         {'clip001_00001.mp4','clip002_00001.mp4'})
+
+    def test_pmd_legacy_multiclip_parent_fails_closed(self):
+        parent=self.parent_record(2);parent.pop('provider_lineage')
+        with self.assertRaisesRegex(ValueError,'lacks saved lineage'):
+            self.branch('legacy',parent,3)
+
+    def test_pmd_waits_for_new_branch_in_provider_file_list(self):
+        clip='new/parent.mp4'
+        info={'H3LoadMCtx (obvpm)':{'input':{'required':{'clip':[[clip]]}}}}
+        with patch('wb_graph.api',side_effect=[{},info]),patch('time.sleep') as sleep:
+            F.wait_for_context(clip)
+        sleep.assert_called_once_with(.25)
+        with patch('wb_graph.api',return_value={}),patch('time.monotonic',side_effect=[0,5]):
+            with self.assertRaisesRegex(ValueError,'no render submitted'):F.wait_for_context(clip)
+
+    def test_pmd_changed_ancestor_or_state_fails_closed(self):
+        for field in ('provider_lineage','provider_state'):
+            with self.subTest(field=field):
+                parent=self.parent_record(2)
+                Path(parent[field][0]['file']).write_bytes(b'changed after acceptance')
+                with self.assertRaisesRegex(ValueError,'Changed'):
+                    self.branch('changed_'+field,parent,3)
+
+    def test_pmd_incomplete_ancestor_triplet_is_rejected(self):
+        parent=self.parent_record(2);parent['provider_lineage'].pop()
+        with self.assertRaisesRegex(ValueError,'Incomplete'):
+            self.branch('missing',parent,3)
+
+    def test_pmd_captures_state_beside_loaded_branch_copy(self):
+        parent=self.parent_record(1)
+        p=self.plan('obvpm');p['scenes'][0]['shots']*=2
+        out=self.root/'new';out.mkdir()
+        records={'fast-0-0':parent,'fast-0-1':{}}
+        def render(graph,node,root,folder,mapping):
+            home=(root/'output'/graph['30']['inputs']['clip']).parent
+            self.assertEqual(home,root/'output/fwb/obvpm/new')
+            for name in F.STATE_FILES:(home/name).write_bytes(('new '+name).encode())
+            for suffix in ('.mp4','.mctx.safetensors','.cond.safetensors'):
+                (home/('clip002_00001'+suffix)).write_bytes(b'new context')
+            raw=folder/'render.mp4';raw.write_bytes(b'raw');return raw
+        def ff(*args):Path(args[-1]).write_bytes(b'finished')
+        with patch.object(F,'capabilities',return_value=[]),patch.object(F,'wait_for_context'),patch('wb_graph.api',return_value={}),patch('wb_backend.render',side_effect=render),patch('wb_backend.probe'),patch('wb_backend.ff',side_effect=ff):
+            F.run_pmd(self.root,p,records,('fast',0,1),self.root,out)
+        current=records['fast-0-1']
+        self.assertEqual(len(current['provider_lineage']),6)
+        self.assertEqual(len(current['provider_state']),2)
+        for item in current['provider_state']:
+            self.assertEqual(Path(item['file']).read_bytes(),('new '+Path(item['file']).name).encode())
+        for item in parent['provider_state']:
+            self.assertEqual(J.sha(Path(item['file'])),item['sha'])
+
+    def test_pmd_pending_branch_missing_state_is_rejected(self):
+        parent=self.parent_record(2)
+        with self.assertRaisesRegex(ValueError,'lost its drift state'):
+            self.branch('pending_without_state',parent,3,fresh=False)
+
     def test_reference_wiring_and_optional_absence(self):
         for variant in ('fast','stock4'):
             args=(variant,1,dict(prompt='Two people',frames=124,seed=10),'fwb/ID','open')
@@ -122,14 +211,15 @@ class FastSetupTests(unittest.TestCase):
     def test_pmd_resume_does_not_reset_completed_provider_state(self):
         p=self.plan('obvpm');p['scenes'][0]['shots']*=2
         (self.root/'opening.png').write_bytes(b'opening')
-        context=self.root/'output/previous.mp4';context.write_bytes(b'context')
-        state=self.root/'_colour_hold.json';state.write_bytes(b'old-state')
+        parent=self.parent_record(1)
+        state=Path(parent['provider_state'][0]['file'])
         out=self.root/'resumed';out.mkdir()
         current_folder=self.root/'output/fwb/obvpm/resumed';current_folder.mkdir(parents=True)
         current_state=current_folder/state.name;current_state.write_bytes(b'new-state')
+        (current_folder/F.STATE_FILES[1]).write_bytes(b'advanced second state')
         (out/'submission.json').write_text('{}','utf8')
-        records={'fast-0-0':dict(context=str(context),provider_state=[dict(file=str(state),sha=J.sha(state))]),'fast-0-1':{}}
-        with patch.object(F,'capabilities',return_value=[]),patch('wb_graph.api',return_value={}),patch('wb_backend.render',side_effect=RuntimeError('after submission')):
+        records={'fast-0-0':parent,'fast-0-1':{}}
+        with patch.object(F,'capabilities',return_value=[]),patch.object(F,'wait_for_context'),patch('wb_graph.api',return_value={}),patch('wb_backend.render',side_effect=RuntimeError('after submission')):
             with self.assertRaises(RuntimeError):F.run_pmd(self.root,p,records,('fast',0,1),self.root,out)
         self.assertEqual(current_state.read_bytes(),b'new-state')
 

@@ -1,3 +1,11 @@
+# Fast planning recommendation and private PMD activation · 8 December 2026
+
+The public default remains free pi-H3 DWD. Recommend at most three consecutive clips per scene/chain, then a motivated cut and new reviewed opening. This is roughly 3×15s; at the current maximum raw length with default trimming the total is 42.75s. Long seamless chains remain unresolved, and the short drift test does not validate every duration or story. This is a planning recommendation; runtime warning/limits and review gates are unchanged. [Details and PMD time calculation](FAST.md).
+
+The owner's private Fast backend was updated with permission from existing local copies to Motion Context 0.9.1, OBVPM-Core 0.2.20 and Timeline 0.6.0; the separate Quality installation was kept unchanged. The initial two-clip test exposed a state/ancestor-folder defect in the optional PMD runner and is not evidence of correct state isolation. The prepared PMD-only fix branches all accepted ancestor bundles and saved state before loading, waits for the provider file list and verifies both drift-state files.
+
+The corrected proof reused its immutable first clip and newly rendered G2/G3 with two identity references: 124+102+102=328 visible frames, 1344×768, 24 fps, 13.667 seconds. Both continuations passed parent-copy hashes, full decode, six/nine ancestor files in the actual load folder, two state snapshots and unchanged accepted-parent hashes. Observed G2/G3 process walls were 68.05/83.52 seconds, including loading and CPU work. They are not a matched Standard comparison. **21 Fast/setup and seven portable-workbench CPU tests passed against the prepared public sources**, including rejected-branch isolation, missing/changed ancestors, resume and delayed file-list visibility. No new GPU rejected-take matrix, full listening acceptance or long-chain quality result is claimed. No provider source, schema or presets are distributed. [Route limits and time calculation](FAST.md).
+
 # Quality S2 and production-time transparency · 8 December 2026
 
 The public Quality graphs already use LBH upscale and ComfyUI's `LTXVConcatAVLatent`; they do not require the paid historical `H3StageLatent` node. This clarification changes documentation only. [Setup](NEW_FILM.md#quality-s2-without-a-paid-extension).
@@ -8,11 +16,11 @@ The [performance reference](PERFORMANCE.md) separates historical private Quality
 
 The prepared source adds identity RefMods, explicit setup choices, a non-blocking chain-length advisory and an optional PMD graph. The public default remains the free pi-H3 DWD path. This source update is separate from the archived v0.2.0 release ZIP.
 
-- **71 public CPU tests passed:** 14 Fast/setup regressions, seven portable-workbench tests, 50 archived-recipe tests. Independent reviewers checked the graph wiring, documentation, inventory and PMD integration.
+- **Earlier Fast update: 71 public CPU tests passed:** 14 Fast/setup regressions, seven portable-workbench tests, 50 archived-recipe tests. Independent reviewers checked the graph wiring, documentation, inventory and PMD integration.
 - **Two short GPU proofs through the prepared public runner:** with two character RefMods and without references, each124 raw →121 delivered frames,1344×768,24fps, stereo48kHz audio. Full decode and file hashes passed. Only seven allowed free node packs were loaded; no OBVPM modules. Contact sheets were inspected; this is a technical check, not complete motion/listening acceptance.
 - Observed wall time41.40s with references and15.34s without. The first includes cold loading and the second uses a warm cache; **this is not a valid speed comparison**.
 - Existing no-reference Fast/Stock4 graphs and Quality/UHD graph construction match the earlier version. Quality is not given PMD drift prevention.
-- PMD's own graph matches the laboratory parameters, with local provider payload injection. The portable retry/state handling is new. **Production GPU replay is pending the owner's package-update approval.** No provider source, schema or presets are distributed. See [Fast routes and limitations](FAST.md).
+- PMD's own graph matches the laboratory parameters, with local provider payload injection. The corrected G2/G3 technical proof and current CPU checks are described above. Rejected-take/restart handling remains CPU-validated rather than a new GPU retry matrix. No provider source, schema or presets are distributed. See [Fast routes and limitations](FAST.md).
 
 These checks used the existing RTX5090 backend. Fresh installation, other hardware, reliable automatic ghost detection, pronunciation and general long-chain quality remain open.
 
