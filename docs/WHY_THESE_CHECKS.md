@@ -37,7 +37,11 @@ Two lessons surprised us:
 
 Acting is our biggest open point. People in AI films often speak a line, stop, and stand still. We found one cause: H3 speaks at a fixed pace and doesn't stretch a line to fill its clip. One test film had about 39 seconds of speech in 181 seconds. The rest was waiting.
 
-So the [dialogue rules](FILM_RULES.md#2-dialogue-rhythm-must) now plan clips around the conversation: line, cut, immediate answer. In a small blind test with one scene this cut the pause between speakers from 4.8 to 1.2 seconds, and the viewer preferred it. It hasn't been tried on a whole film yet, and part of the stiffness is probably a limit of the model.
+So the [dialogue rules](FILM_RULES.md#2-dialogue-rhythm-must) now plan clips around the conversation: line, cut, immediate answer. In a small blind test with one scene this cut the pause between speakers from 4.8 to 1.2 seconds, and the viewer preferred it. It hasn't been tried on a whole film yet.
+
+The second step is about reactions. In [emotional moments](FILM_RULES.md#3-acting) the prompt now says how a feeling shows: eyes first, then head or lips, one or two small signs and a quiet breath. In a blind test this beat the old prompt in four pairs out of four (one film, one person, two moments). Ordinary lines stay plain, because too many gestures look fidgety.
+
+Some of the stiffness is probably a limit of the model.
 
 ## Limits
 

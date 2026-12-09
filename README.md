@@ -29,7 +29,7 @@ The targets come from one test film (3 minutes, 22 clips, RTX 5090), which took 
 - **Faults caught early.** We counted 67 faults a viewer found in twelve AI films and built five checks around them. [Which faults, which checks](docs/WHY_THESE_CHECKS.md)
 - **Sharper later.** The same takes become 1080p and 4K.
 
-None of this is perfect. The biggest open point is acting, which still looks a little robotic at times.
+None of this is perfect. The biggest open point is acting, which still looks a little robotic at times. [What we're doing about it](docs/WHY_THESE_CHECKS.md#still-open-robotic-acting)
 
 ## What you need
 

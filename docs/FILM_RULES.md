@@ -4,7 +4,7 @@ These rules apply to every film, in all three stages (fast film, 1080p, 4K) and 
 
 | Level | What it means | Applies to |
 |---|---|---|
-| **Must** | Do it, or note in the plan why this film can't | Dialogue rhythm, the five checks |
+| **Must** | Do it, or note in the plan why this film can't | Dialogue rhythm, emotional moments (section 3), the five checks |
 | **Choose** | Pick a form, and give the reason in one sentence in the plan | Scene forms, camera |
 
 No rule stops an autonomous film. After three tries on a clip, simplify it, go on, and report what stayed open.
@@ -33,7 +33,11 @@ Rules 2 and 3 together won a blind test against the old form, but with one scene
 
 ## 3. Acting
 
-- **One small behaviour per line.** Write how the line is said and what the face does, next to the line: `raising his eyes as he begins, says in a low, tight voice: <d>...</d>`. Eyes first, then face, then body (advice, untested).
+- **One small behaviour per line.** Write how the line is said and what the face does, next to the line: `raising his eyes as he begins, says in a low, tight voice: <d>...</d>`. Keep it plain: ordinary lines need nothing more.
+- **Emotional moments (must).** When someone is moved, or reacts to what they hear or see, in a close-up or medium shot, write the reaction as it unfolds: the eyes first, then the head or lips. Use one or two small signs, never more. Add one quiet breath to `overall_soundscape` and, if the person speaks, the tone of the line. Nowhere else: not in wide shots, not in ordinary talk. The plan marks these moments.
+  - Listener: `When he has finished, her eyes move first, down to the watch, then her head follows a little, and she swallows once.` Sound: `one quiet breath from <Subject 1> after the line`
+  - Speaker: `Her eyes react first, widening on the photograph; only then her lips part with one short, caught breath.` Line: `says almost in a whisper, unsteady with disbelief: <d>...</d>`
+  - This won four blind pairs out of four (one film, one person, two moments, stage 1).
 - **Cause, cut, reaction.** Show the cause, then cut to a close-up of the reaction. The person keeps the same place and looks in the same direction.
 - **Give listeners something to do**, calmly: lips closed, breathing, eyes on the speaker. Give hands a task or a place.
 - **Don't overdo it.** Lists of gestures, extra blinking and strong emotion words made people fidgety in the tests.
