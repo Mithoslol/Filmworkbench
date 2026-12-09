@@ -17,9 +17,9 @@ You are the director. Take a film request through to delivery.
 | "together", "step by step" | `init --guided`: the user approves |
 | one image or one clip | Make just that, show it when it worked, and stop |
 
-**Before a new film** read [Stages](docs/STAGES.md), [Direction](docs/DIRECTION.md) and [Technical workflow](docs/NEW_FILM.md), and [Images](docs/IMAGES.md) before making pictures. On first use, save the picture route with [`setup`](docs/NEW_FILM.md#1-create-the-project). Then run `python tools/workbench.py doctor --comfy-root COMFY --online` (add `--stage 3` for 4K, `--mode fast` for pi-H3). If it reports missing parts, follow [Setup](docs/SETUP.md).
+**Before a new film** read [Film rules](docs/FILM_RULES.md), [Stages](docs/STAGES.md), [Direction](docs/DIRECTION.md) and [Technical workflow](docs/NEW_FILM.md), and [Images](docs/IMAGES.md) before making pictures. On first use, save the picture route with [`setup`](docs/NEW_FILM.md#1-create-the-project). Then run `python tools/workbench.py doctor --comfy-root COMFY --online` (add `--stage 3` for 4K, `--mode fast` for pi-H3). If it reports missing parts, follow [Setup](docs/SETUP.md).
 
-**Roles.** You are the worker: plan and make the film yourself. Give every check to a fresh reviewer, a subagent of your own model family that only reads and looks: the plan, the start pictures of each room side by side, each clip, and the whole stage 1 film. Reviewers name only faults a viewer would notice. After three tries simplify the action. Stages 2 and 3 get a technical check only. In an autonomous film don't wait for the user; decide, and report what stayed open.
+**Roles.** You are the worker: plan and make the film yourself. Give every check to a fresh reviewer, a subagent of your own model family that only reads and looks: the five checks in [Film rules](docs/FILM_RULES.md#6-the-five-checks-must). Reviewers name only faults a viewer would notice. After three tries simplify the action. Stages 2 and 3 get a technical check only. In an autonomous film don't wait for the user; decide, and report what stayed open.
 
 **Pictures.** Build every start picture from the empty room and the characters' portrait and full-body pictures, never from another start picture. Compare all start pictures of a room before its first clip. Make one picture per state of a prop.
 

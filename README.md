@@ -1,4 +1,4 @@
-# Filmworkbench
+# Filmworkbench: AI short films with MiniMax H3 and ComfyUI
 
 Tell a chat agent what film you want. The agent (Claude Code, OpenAI Codex or a local model) writes the story, plans the rooms and shots, and checks every clip. The video model MiniMax H3 renders picture and sound on your own graphics card, through ComfyUI.
 
@@ -6,7 +6,7 @@ Tell a chat agent what film you want. The agent (Claude Code, OpenAI Codex or a 
 
 Write in your own language. The agent answers in it, and the characters speak it too, unless you ask for something else. (Our test films speak German. Other languages should work, but we haven't tested them.)
 
-**Version 0.3.0** · [What's new](#whats-new-in-v030) · [Download](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/tags/v0.3.0.zip) · [Example clips](examples/README.md) · [Older version 0.2.0](https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.2.0)
+**Version 0.3.0** · [What's new](#whats-new-in-v030) · [Download](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.2.0](https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.2.0)
 
 ## Three stages
 
@@ -22,6 +22,15 @@ A normal request runs through to stage 2. You can stop after stage 1 and continu
 
 The targets come from one test film (3 minutes, 22 clips, RTX 5090), which took 2:06, 3:22 and 5:38 hours.
 
+## What it solves
+
+- **Long films from short clips.** Clips in a scene continue from one another instead of starting over.
+- **Consistent characters and rooms** across shots, with dialogue, shot and reverse shot.
+- **Faults caught early.** We counted 67 faults a viewer found in twelve AI films and built five checks around them. [Which faults, which checks](docs/WHY_THESE_CHECKS.md)
+- **Sharper later.** The same takes become 1080p and 4K.
+
+None of this is perfect. The biggest open point is acting, which still looks a little robotic at times.
+
 ## What you need
 
 - **Graphics card:** tested only on an NVIDIA RTX 5090 (32 GB) with 128 GB RAM on Windows. Nobody has tested smaller cards for this release.
@@ -32,7 +41,7 @@ The targets come from one test film (3 minutes, 22 clips, RTX 5090), which took 
 
 ## Start
 
-1. [Download version 0.3.0](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/tags/v0.3.0.zip) and unpack it.
+1. [Download the current version](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/heads/main.zip) (v0.3.0 plus the newest film rules) and unpack it.
 2. Install ComfyUI, the add-ons and the models once: [Setup](docs/SETUP.md). This takes a while, mostly downloads.
 3. Open the unpacked folder in your agent and paste the [starter prompt](docs/STARTER_PROMPTS.md) for Claude Code, Codex or a local model. Add your idea.
 
@@ -42,8 +51,8 @@ The agent asks only for what it can't know, such as how you want to make the pic
 
 **A faster way to a full-quality film.** In v0.2.0 a film passed many separate reviews. On one test film that took almost 7 hours just to reach the first complete cut. On another film of the same length the new path took about 2, because:
 
-- **Fewer review layers.** One agent plans and makes the film. A fresh reviewer, who hasn't seen the work before, checks the plan, each clip and the finished stage 1 film. Stages 2 and 3 only get a technical check. Our test viewer gave the heavily reviewed film 8.5 out of 10 and the new one 8. We think the saved hours are worth it.
-- **Better start pictures instead of more reviews.** Most faults in our test film (a prop that changed, a room that drifted, people looking past each other) were already in the start pictures. So there are three new rules: build every start picture from the empty room, compare all start pictures of a room before rendering, and draw one picture per state of a prop. [How](docs/STAGES.md#three-rules-for-pictures)
+- **Fewer review layers.** One agent plans and makes the film. A fresh reviewer, who hasn't seen the work before, makes five checks: plan, pictures, each clip, each scene and the finished stage 1 film. Stages 2 and 3 only get a technical check. Our test viewer gave the heavily reviewed film 8.5 out of 10 and the new one 8. We think the saved hours are worth it.
+- **Better start pictures instead of more reviews.** Many faults in our test film (a prop that changed, a room that drifted, people looking past each other) were already in the start pictures. So there are three new rules: build every start picture from the empty room, compare all start pictures of a room before rendering, and draw one picture per state of a prop. [How](docs/STAGES.md#three-rules-for-pictures)
 - **Three stages you can combine**, with a command to continue later.
 - **Larger first picture.** Stage 1 now renders 960×544 instead of 864×480, so stage 2 is an exact doubling.
 - **4K without visible steps.** The old 4K path joined short pieces, and you could see a small jump about every three seconds. Now each clip is refined in one piece and all joins are blended.
@@ -67,7 +76,7 @@ The agent asks only for what it can't know, such as how you want to make the pic
 
 ## More
 
-[Stages](docs/STAGES.md) · [Setup](docs/SETUP.md) · [Starter prompts](docs/STARTER_PROMPTS.md) · [Directing](docs/DIRECTION.md) · [Pictures](docs/IMAGES.md) · [Technical workflow](docs/NEW_FILM.md) · [What was tested](docs/VALIDATION.md) · [Times](docs/PERFORMANCE.md)
+[Stages](docs/STAGES.md) · [Setup](docs/SETUP.md) · [Starter prompts](docs/STARTER_PROMPTS.md) · [Film rules](docs/FILM_RULES.md) · [Why these checks](docs/WHY_THESE_CHECKS.md) · [Directing](docs/DIRECTION.md) · [Pictures](docs/IMAGES.md) · [Technical workflow](docs/NEW_FILM.md) · [What was tested](docs/VALIDATION.md) · [Times](docs/PERFORMANCE.md)
 
 Older example recipes and their replay tools are still here: [example quickstart](docs/QUICKSTART.md), [recipes](recipes/README.md).
 

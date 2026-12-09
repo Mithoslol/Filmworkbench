@@ -1,0 +1,23 @@
+# Filmworkbench
+
+> Open-source, agent-driven short film production with the MiniMax H3 video model, run locally in ComfyUI. A chat agent (Claude Code, OpenAI Codex or a local model) turns a few sentences into a multi-scene film with dialogue: story, storyboard, start pictures, image-to-video clips, review, 1080p and 4K. Tested on one NVIDIA RTX 5090 (32 GB). Code: MIT. Models have their own licences.
+
+Use it for: a MiniMax H3 workflow for ComfyUI, long films from short clips, seamless clip continuation from latents, consistent characters and rooms, dialogue with shot and reverse shot, automatic review of AI video, 4K upscaling.
+
+Not for: a hosted service, or a plain one-click text-to-video app.
+
+## Start here
+
+- [README](README.md): what it does, times, hardware
+- [Agent instructions](AGENTS.md): read this first if you are the agent making the film
+- [Setup](docs/SETUP.md): ComfyUI, add-ons, models
+- [Stages](docs/STAGES.md): fast film, 1080p, 4K
+- [Starter prompts](docs/STARTER_PROMPTS.md): Claude Code, Codex, local model
+
+## Know-how
+
+- [Film rules](docs/FILM_RULES.md): dialogue timing, acting, scene forms, tested camera moves, five checks
+- [Why these checks](docs/WHY_THESE_CHECKS.md): 67 faults in AI films, where each is caught, and what is unsolved
+- [Directing](docs/DIRECTION.md): prompts and scenes
+- [Recipes](recipes/README.md): example prompts and pictures
+- [What was tested](docs/VALIDATION.md) and [times](docs/PERFORMANCE.md)

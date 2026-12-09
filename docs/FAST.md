@@ -1,6 +1,6 @@
 # Fast mode (pi-H3)
 
-Fast mode is the older quick way to a film: the pi-H3 model makes 1344×768 clips with sound in one pass. It's not the default, and its films can't become 1080p or 4K. For those use the [three stages](STAGES.md). This page is technical.
+Fast mode is the older quick way to a film: the pi-H3 model makes 1344×768 clips with sound in one pass. It's not the default, and its films can't become 1080p or 4K. For those use the [three stages](STAGES.md). This page is technical; [Film rules](FILM_RULES.md) apply here too.
 
 Inside fast mode, the default route is **standard**: pi-H3 1.5 DWD, two steps, last visible frame handed to the next clip, C53 guide and optional light matching. It is complete without any paid extension. Character RefMods are the usual input; no-reference projects still run. Stock4 remains an optional four-step retake of the standard route.
 

@@ -47,9 +47,9 @@ One agent, the *worker*, plans and makes the film. Each check goes to a *fresh r
 1. **Plan.** The worker writes `plan.md`: story, characters, room maps, props and their states, and every clip with its dialogue.
 2. **Plan check.** One fresh reviewer reads it and approves it, with conditions if needed. The worker fixes those, then records the approval.
 3. **Pictures.** Empty rooms, characters, props, then one start picture per scene.
-4. **Picture check.** All start pictures of a room are compared side by side before the first clip of that room.
-5. **Clips (stage 1).** Render one clip, let a fresh reviewer look at it, then `accept` or `retry`. After three failed tries, simplify the action. While one clip renders, the next pictures can already be checked.
-6. **Film check.** One fresh reviewer watches the whole stage 1 film with sound. Repairs happen now, because later stages keep the picture content.
+4. **Picture check.** All start pictures of a room are compared side by side before the first clip of that room: people, room, furniture height, eyelines, props.
+5. **Clips (stage 1).** Render one clip, let a fresh reviewer look at it, then `accept` or `retry`. After three failed tries, simplify the action. When a scene is finished, a fresh reviewer looks at it as a whole while the next one renders.
+6. **Film check.** One fresh reviewer goes through the whole stage 1 film, first without knowing the plan, then with it. Repairs happen now, because later stages keep the picture content.
 7. **Stage 2**, then a technical look: does it play, is the picture clean, is the sound in place? The story is not reviewed again.
 8. **Stage 3**, if wanted, with the same technical look.
 
@@ -57,9 +57,11 @@ In a fully autonomous film the worker doesn't wait for you. It decides, and tell
 
 The agent can't hear or watch like you. It looks at frames taken from the clip and reads a transcript of the speech. Tell your agent about faults it missed.
 
+What each check looks for is in [Film rules](FILM_RULES.md#6-the-five-checks-must).
+
 ## Three rules for pictures
 
-Most faults in the test film started in the pictures. These rules prevent them.
+Many faults in the test film started in the pictures. These rules help prevent them.
 
 **1. Room anchor.** Draw a simple map of each room in `plan.md`: what stands where, how high the furniture is, where the light comes from, and where the camera and people are. Make one picture of the empty room. Build **every** start picture from that empty room plus the characters' portrait and full-body pictures. Never build a start picture from another start picture, because small errors add up.
 
@@ -81,9 +83,9 @@ Most faults in the test film started in the pictures. These rules prevent them.
 
 ## Planning numbers
 
-- A clip (one `shots` entry) has 124 to 345 frames at 24 frames per second, in steps of 17. 243 is a good default.
+- A clip (one `shots` entry) has 124 to 345 frames at 24 frames per second, in steps of 17. 243 is a good default; match a talking clip to its dialogue.
 - The first clip of a scene shows all its frames. Each following clip repeats 56 frames of the clip before it, so 56 fewer are new.
-- Those 56 frames are about 2.3 seconds. Place dialogue in a following clip **from second 5 on**, so no word is cut off.
+- Those 56 frames are about 2.3 seconds. Place the first line of a following clip **at second 5**, so no word is cut off. See [dialogue rhythm](FILM_RULES.md#2-dialogue-rhythm-must).
 - Keep a scene to at most 6 clips of 243 frames. Longer scenes need more memory in stage 2 and are untested.
 - About 22 clips in 4 scenes make 3 minutes.
 - Change the room between scenes when the story allows it. That hides small differences.

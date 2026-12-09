@@ -1,8 +1,12 @@
 # Directing a short film
 
+[Film rules](FILM_RULES.md) come first: dialogue rhythm, scene forms, tested camera moves and the five checks. This page adds examples.
+
 ## Give each genre a visible test
 
 The starting styles and shot lengths are suggestions. The requested runtime takes priority. Write the genre and the visual style separately. Use the same style description in every image prompt.
+
+Dialogue cuts follow [Film rules](FILM_RULES.md#2-dialogue-rhythm-must), not this table.
 
 | Genre | Starting look and rhythm | What needs to happen | Example premise |
 |---|---|---|---|
@@ -24,9 +28,9 @@ If the larger geography matters to a discovery or return, plan an overview and c
 
 ## Shots and sound
 
-Plan the exchange before splitting it into clips. Write dialogue in the user's language unless they ask for another. Use English visual directions and tag spoken language, e.g. `<d>[German] Ich bleibe.</d>`. In a continuation clip the first 56 frames repeat the clip before, so place lines from second 5 on. Put delivery notes outside the tags. Give each line one speaker and let the listener react silently. Keep lines inside clip boundaries. Use purposeful pauses. Specify only what is visible or audible in this take. Write concrete synchronized sounds and `non_diegetic_music: N/A`. Describe each voice in the same words in every clip. Optionally add a voice sample per speaker, cut from a clean line of an earlier clip; omit it for silent takes.
+Plan the exchange before splitting it into clips. Write dialogue in the user's language unless they ask for another. Use English visual directions and tag spoken language, e.g. `<d>[German] Ich bleibe.</d>`. In a continuation clip the first 56 frames repeat the clip before, so place the first line at second 5 and let the answer follow closely. Put delivery notes outside the tags. Give each line one speaker and let the listener react silently. Keep lines inside clip boundaries. Use purposeful pauses. Specify only what is visible or audible in this take. Write concrete synchronized sounds and `non_diegetic_music: N/A`. Describe each voice in the same words in every clip. Optionally add a voice sample per speaker, cut from a clean line of an earlier clip; omit it for silent takes.
 
-For Quality, number the free images and voices in loader order as `<Picture 1>`, `<Audio 1>` etc. The opening guide is separate. Keep the room as its own subject. Use timed shot changes inside the generation, up to three for a short clip or four for a long one. Continue from the actual result. Don't force a stop on the last frame. A moving speaker usually needs only one short sentence near the beginning.
+For Quality, number the free images and voices in loader order as `<Picture 1>`, `<Audio 1>` etc. The opening guide is separate. Keep the room as its own subject. Use timed shot changes inside the generation, up to three for a short clip or four for a long one. Continue from the actual result. Don't force a stop on the last frame. A walking speaker usually manages only one short sentence, near the beginning.
 
 Example opening prompt with one room reference and no dialogue
 
@@ -48,7 +52,7 @@ A scrape of metal on wood, rain at the windows. No voices.
 non_diegetic_music: N/A
 ```
 
-Example continuation from the v0.3.0 test film, shortened, with the line in English. Pictures 1–4 are the portrait and full body of both people. Note the room described in words, the cut, the line after second 5 and the mouth closing afterwards.
+Example continuation from the v0.3.0 test film, shortened, with the line in English. Pictures 1–4 are the portrait and full body of both people. Note the room described in words, the cut, the line after second 5 and the mouth closing afterwards. This older example has only one line; if someone answers, add the answer right after a cut, as below it.
 
 ```text
 subject_definitions:
@@ -69,6 +73,12 @@ non_diegetic_music: N/A
 ```
 
 For Fast, compose the cast and room together in the first image and describe them directly. No separate picture or voice bindings. Prefer a short continuous action. Inspect speech, softening faces, green stripes, texture shimmer and jumps in light. For an unintelligible line consider a fresh four-step chain. Only replace confirmed stray sounds with nearby room tone. A transcript can invent words in silence.
+
+The answer, as another shot (adjust the time to where the line should end, plus 0.3 s):
+
+```text
+[Shot 3] At 00:07.500, the camera cuts to a close-up of <Subject 2> in front of the wall of clocks. Right after the cut, raising his eyes to <Subject 1> as he begins, <Subject 2> (S2), with a dry, warm old male voice, answers at once: <d>[English] Then show me.</d> His lips match the words, then he closes his lips.
+```
 
 In every check, name the room faults first: a wall or door that changed, furniture at another height, people who look past each other, a figure that seems pasted in front of the room.
 

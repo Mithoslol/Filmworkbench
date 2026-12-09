@@ -92,9 +92,9 @@ python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language en --report t
 
 `--language` is the film's language. Without [Whisper](SETUP.md#6-check) you can't check speech; tell the user to listen to it.
 
-The reviewer looks for: wrong or changing faces, hands and objects; a room that changes; people who jump or look past each other; missing, wrong or cut-off words; mouths moving without speech. Nothing else.
+The reviewer looks for: wrong or changing faces, hands and objects; a room that changes; people who jump or look past each other; furniture at another height; a prop in the wrong state; long silences in which nothing happens; missing, wrong or cut-off words; mouths moving without speech. Nothing else.
 
-After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer watches all of it, including both sides of every cut. Repair now, at most two rounds. Accepting `preview` ends stage 1.
+After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer goes through all of it without knowing the plan, then compares it with the plan, including both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
 
 ## 5. Stages 2 and 3
 

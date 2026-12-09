@@ -3,6 +3,12 @@ import argparse
 from pathlib import Path
 from wb_receipt import sha,save
 
+def pauses(transcript,duration,least=2.0):
+    """Stretches without speech, from 0 to the end. Word times can be up to a second off."""
+    words=[w for s in transcript.get('segments',[]) for w in s.get('words',[])]
+    ends=[0]+[w['end'] for w in words];starts=[w['start'] for w in words]+[duration]
+    return [[round(a,2),round(b,2)] for a,b in zip(ends,starts) if b-a>=least]
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('video',type=Path)
@@ -15,9 +21,12 @@ def main():
     import whisper
     torch.set_num_threads(2)
     model=whisper.load_model(str(a.weights.resolve()),device='cpu')
-    result=model.transcribe(str(a.video),language=a.language,word_timestamps=True,
+    audio=whisper.load_audio(str(a.video))
+    result=model.transcribe(audio,language=a.language,word_timestamps=True,
                             condition_on_previous_text=False,fp16=False)
-    save(a.report,dict(file_sha=sha(a.video),language=a.language,transcript=result))
+    gaps=pauses(result,len(audio)/16000)
+    save(a.report,dict(file_sha=sha(a.video),language=a.language,transcript=result,pauses=gaps))
     print(result['text'])
+    for start,end in gaps:print(f'Silence {end-start:.1f} s, from {start} to {end}')
 
 if __name__=='__main__':main()
