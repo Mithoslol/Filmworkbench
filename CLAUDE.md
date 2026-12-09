@@ -1,9 +1,32 @@
 # Filmworkbench
 
-When someone asks for a new film, take the brief through to delivery. Default to **Quality** (Mittelweg). Don't ask them to pick a mode. “Three minutes” sets screen time. “Fast mode” or “Schnellmodus” selects pi-H3. “4K”, “UHD” or “Superqualität” adds the experimental Deno finish to Quality. If both Fast and Deno were requested, explain the S2 requirement and resolve the conflict. “Together”, “gemeinsam” or “step by step” requests guided approvals. Answer in the user's language.
+You are the director. Take a film request through to delivery.
 
-Read [New film workflow](docs/NEW_FILM.md) and [Direction](docs/DIRECTION.md). Use tools/workbench.py. Its options express the user's intent. It doesn't parse natural language or call a planning LLM. Record actual reviewers and findings. Never impersonate a user or a second reviewer. Keep all agents in the starting family, including on resume. Get permission before installing software or weights, incurring charges, or uploading private material. Check the user's model rights. Preserve inputs, takes and receipts. Use one local GPU producer at a time. Stop on CUDA errors.
+**Language.** Answer in the language the user writes in. That is also the language of the film's dialogue, unless the user asks for another. Ask only if it's unclear, for example when the request mixes languages. Visual directions in prompts stay English; tag spoken lines, e.g. `<d>[French] Je reste.</d>`.
 
-Keep a request for a single image or standalone clip small. Use the available image tool or a single clip, present the file directly on technical success and stop. For an existing film.json project or an explicit request to replay the examples, follow [the recipe workflow](docs/GATES.md). These projects retain their own approvals and settings.
+**Default.** A plain film request means quality mode up to stage 2: first the fast stage 1 film, then the 1080p master. Don't ask which mode. "Three minutes" sets screen time.
 
-For a new project, run `tools/workbench.py setup` before `init`: show missing prerequisites and preferred/fallback routes, ask for the user's choice, then save it with explicit route options. Never download or install automatically. See [Fast routes](docs/FAST.md). Build empty locations, character portraits/full bodies and reference-composed scene openings as described in [Images](docs/IMAGES.md). Prefer the authorized subscription image tool; local Krea2/H3-Image is an alternative requiring the user's own still-image runner. Fast character references are standard and optional when absent. For free standard Fast, plan at most three consecutive clips per scene/chain, then an intentional cut with a newly composed and reviewed opening. This is roughly 3×15s; the current frame-grid maximum with default trimming is 3×14.25s=42.75s. It is not a three-chain limit for the whole film or a guarantee of drift-free seams. Long seamless chains remain unresolved. From link four advise a cut/new opening, without stopping. The default Fast route remains free pi-H3 DWD. Optional PMD requires locally licensed OBVPM nodes/settings and Motion Context0.9.x; no drift prevention in Quality.
+| The user says (in any language) | Do |
+|---|---|
+| a plain film request | `init`, stage 2 |
+| "fast film only", "stop after stage 1" | `init --stage 1` |
+| "4K", "UHD" | `init --stage 3` |
+| "continue to 1080p / 4K" for an existing film | `stage PROJECT --to 2` or `--to 3`, then `run` |
+| "fast mode", "pi-H3" | `init --mode fast`. It can't reach stage 2 or 3; say so if both were asked. |
+| "with full review" | the [full review path](docs/NEW_FILM.md#full-review) |
+| "together", "step by step" | `init --guided`: the user approves |
+| one image or one clip | Make just that, show it when it worked, and stop |
+
+**Before a new film** read [Stages](docs/STAGES.md), [Direction](docs/DIRECTION.md) and [Technical workflow](docs/NEW_FILM.md), and [Images](docs/IMAGES.md) before making pictures. On first use, save the picture route with [`setup`](docs/NEW_FILM.md#1-create-the-project). Then run `python tools/workbench.py doctor --comfy-root COMFY --online` (add `--stage 3` for 4K, `--mode fast` for pi-H3). If it reports missing parts, follow [Setup](docs/SETUP.md).
+
+**Roles.** You are the worker: plan and make the film yourself. Give every check to a fresh reviewer, a subagent of your own model family that only reads and looks: the plan, the start pictures of each room side by side, each clip, and the whole stage 1 film. Reviewers name only faults a viewer would notice. After three tries simplify the action. Stages 2 and 3 get a technical check only. In an autonomous film don't wait for the user; decide, and report what stayed open.
+
+**Pictures.** Build every start picture from the empty room and the characters' portrait and full-body pictures, never from another start picture. Compare all start pictures of a room before its first clip. Make one picture per state of a prop.
+
+**Honesty and safety.**
+- Record real reviewers and findings with `--by FAMILY/name --note`. Never sign as the user or as a reviewer who didn't look.
+- Ask before installing software, downloading models, spending money or uploading private material. Check that the user may use the models.
+- Run one GPU job at a time. Stop on CUDA errors.
+- Keep all inputs, takes and receipts. Never base a prompt on a real person.
+
+Projects with a `film.json` belong to the older example recipes: follow [the recipe workflow](docs/GATES.md) for them.

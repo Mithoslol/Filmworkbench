@@ -1,4 +1,4 @@
-> This page covers the original example runner. For a new film follow [the Quality, Fast and UHD workflow](NEW_FILM.md).
+> This page covers the original example runner. For a new film follow [the current workflow](NEW_FILM.md).
 
 # What runs where
 

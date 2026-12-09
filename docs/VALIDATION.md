@@ -1,8 +1,20 @@
-# Fast planning recommendation and private PMD activation · 8 December 2026
+# v0.3.0: three stages and the new 4K path · 9 December 2026
+
+What was checked before this release:
+
+- **Automatic tests (no graphics card):** 51 in the main folder and 51 in `tools`, all passing. They cover stopping at stage 1 and continuing, going straight to 4K, raising and lowering the target, retries, failed steps, old v0.2.0 projects and the 4K frame arithmetic. They use stand-ins for ComfyUI.
+- **Same jobs as the test film:** the public version builds the same ComfyUI job as the test film for all 70 jobs compared (every clip of stages 1 and 2, every scene, every 4K refinement), apart from file names.
+- **Stage 1 → 2 → 3 on an RTX 5090:** the first two clips of the test film (18 seconds) went through all three stages with the public commands. Stage 1 reused the test film's clips. Stage 2 took about 6 minutes and came out almost the same as before (correlation 0.9995 or better). Stage 3 took 12 minutes and gave 430 frames at 3840×2160 with no visible step at the joins.
+- **Same 4K refinement as the lab:** one clip refined with the public version is identical to the lab's, bit for bit.
+- **4K assembly:** one 41-second scene, put together again from the lab's pieces, matches the lab's film apart from compression (42 dB).
+
+Not checked: a complete film with the public version, a fresh installation, other graphics cards, `uhd_window` 90, other languages than German, and a film made by a local model.
+
+# Fast planning recommendation and optional PMD · 8 December 2026
 
 The public default remains free pi-H3 DWD. Recommend at most three consecutive clips per scene/chain, then a motivated cut and new reviewed opening. This is roughly 3×15s; at the current maximum raw length with default trimming the total is 42.75s. Long seamless chains remain unresolved, and the short drift test does not validate every duration or story. This is a planning recommendation; runtime warning/limits and review gates are unchanged. [Details and PMD time calculation](FAST.md).
 
-The owner's private Fast backend was updated with permission from existing local copies to Motion Context 0.9.1, OBVPM-Core 0.2.20 and Timeline 0.6.0; the separate Quality installation was kept unchanged. The initial two-clip test exposed a state/ancestor-folder defect in the optional PMD runner and is not evidence of correct state isolation. The prepared PMD-only fix branches all accepted ancestor bundles and saved state before loading, waits for the provider file list and verifies both drift-state files.
+For this test, a separate Fast backend was used with Motion Context 0.9.1, OBVPM-Core 0.2.20 and Timeline 0.6.0. The initial two-clip test exposed a state/ancestor-folder defect in the optional PMD runner and is not evidence of correct state isolation. The prepared PMD-only fix branches all accepted ancestor bundles and saved state before loading, waits for the provider file list and verifies both drift-state files.
 
 The corrected proof reused its immutable first clip and newly rendered G2/G3 with two identity references: 124+102+102=328 visible frames, 1344×768, 24 fps, 13.667 seconds. Both continuations passed parent-copy hashes, full decode, six/nine ancestor files in the actual load folder, two state snapshots and unchanged accepted-parent hashes. Observed G2/G3 process walls were 68.05/83.52 seconds, including loading and CPU work. They are not a matched Standard comparison. **21 Fast/setup and seven portable-workbench CPU tests passed against the prepared public sources**, including rejected-branch isolation, missing/changed ancestors, resume and delayed file-list visibility. No new GPU rejected-take matrix, full listening acceptance or long-chain quality result is claimed. No provider source, schema or presets are distributed. [Route limits and time calculation](FAST.md).
 

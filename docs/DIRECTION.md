@@ -16,7 +16,7 @@ The starting styles and shot lengths are suggestions. The requested runtime take
 
 Choose one short story and one delivery version. Identify the change a viewer must understand, how the starting composition makes it possible, and which motions must be visible. Distinguish essential facts from details that may vary. Simplify a difficult interaction while preserving its dramatic purpose. Never base a prompt on a real person's name or a named screen character.
 
-Create a portrait and full-body reference per character, empty room views, a sheet for each important movable prop, and an opening image framed like the first shot. Prefer GPT Images if available and authorized. The local path uses Krea 2 for text and H3-Image for reference edits. Both require separate setup. Use one image family throughout. Check opposite views independently against a floor plan, fixed landmarks, lighting, doors and occlusions. Reuse the latest accepted state when returning to a room.
+Create a portrait and full-body reference per character, empty room views, one picture per state of each important prop, and an opening image framed like the first shot. Prefer GPT Images if available and authorized. The local path uses Krea 2 for text and H3-Image for reference edits. Both require separate setup. Use one image family throughout. Check opposite views independently against a floor plan, fixed landmarks, lighting, doors and occlusions. Reuse the latest accepted state when returning to a room.
 
 Keep one place and continuous action in a chain. Show the destination in a wide view before the character reaches it. Show the movement. Cut at the same position. Supply a matching background for each new camera axis. Go wide, close, then wide at the reached position when geography might otherwise be lost. A new location or clear time jump earns a hard cut. Record the last readable position, movement, wardrobe and who holds each object. Don't turn a close-up into a teleport.
 
@@ -24,7 +24,7 @@ If the larger geography matters to a discovery or return, plan an overview and c
 
 ## Shots and sound
 
-Plan the exchange before splitting it into clips. Use English visual directions and tag spoken language, e.g. `<d>[German] Ich bleibe.</d>`. Put delivery notes outside the tags. Give each line one speaker and let the listener react silently. Keep lines inside clip boundaries. Use purposeful pauses. Specify only what is visible or audible in this take. Write concrete synchronized sounds and `non_diegetic_music: N/A`. Use a consistent H3 voice sample per speaker in Quality. If necessary, make a short separate voice take and extract the clean line. Omit voice samples for silent takes.
+Plan the exchange before splitting it into clips. Write dialogue in the user's language unless they ask for another. Use English visual directions and tag spoken language, e.g. `<d>[German] Ich bleibe.</d>`. In a continuation clip the first 56 frames repeat the clip before, so place lines from second 5 on. Put delivery notes outside the tags. Give each line one speaker and let the listener react silently. Keep lines inside clip boundaries. Use purposeful pauses. Specify only what is visible or audible in this take. Write concrete synchronized sounds and `non_diegetic_music: N/A`. Describe each voice in the same words in every clip. Optionally add a voice sample per speaker, cut from a clean line of an earlier clip; omit it for silent takes.
 
 For Quality, number the free images and voices in loader order as `<Picture 1>`, `<Audio 1>` etc. The opening guide is separate. Keep the room as its own subject. Use timed shot changes inside the generation, up to three for a short clip or four for a long one. Continue from the actual result. Don't force a stop on the last frame. A moving speaker usually needs only one short sentence near the beginning.
 
@@ -48,6 +48,28 @@ A scrape of metal on wood, rain at the windows. No voices.
 non_diegetic_music: N/A
 ```
 
+Example continuation from the v0.3.0 test film, shortened, with the line in English. Pictures 1–4 are the portrait and full body of both people. Note the room described in words, the cut, the line after second 5 and the mouth closing afterwards.
+
+```text
+subject_definitions:
+<Subject 1> is a woman of about forty-two with dark brown hair tied back, wearing a bottle-green wool coat over a grey knit sweater, shown in <Picture 1> and <Picture 2>; only the person is taken from these pictures.
+<Subject 2> is an old watchmaker with white hair, a short beard and thin gold glasses, wearing a leather apron, shown in <Picture 3> and <Picture 4>; only the person is taken from these pictures.
+<Subject 3> is the small workshop at dusk: a long dark oak counter with a green desk lamp, a back wall of wooden clocks, and opposite it the glazed shop door beside a window.
+summary:
+[reference generation + temporal continuation] Continue the supplied AV motion context. Two shots inside <Subject 3>: <Subject 1> asks for a moment of time.
+retention_analysis:
+<Subject 1>, <Subject 2> and <Subject 3> stay the same throughout.
+detailed_description:
+Continue the established wide shot from behind the counter without restarting the action.
+[Shot 2] At 00:03.500, the camera cuts to a static medium close-up of <Subject 1> at the counter, the glazed shop door and the window behind her. She looks at <Subject 2>. At 00:05.000 <Subject 1> (S1), with a calm, low, slightly husky female voice, says: <d>[English] It won't take long. Please.</d> Her lips match the words, then she closes her lips.
+In the final frame: medium close-up of <Subject 1> at the counter, the shop door behind her.
+overall_soundscape:
+Steady ticking of many wall clocks in a small quiet room.
+non_diegetic_music: N/A
+```
+
 For Fast, compose the cast and room together in the first image and describe them directly. No separate picture or voice bindings. Prefer a short continuous action. Inspect speech, softening faces, green stripes, texture shimmer and jumps in light. For an unintelligible line consider a fresh four-step chain. Only replace confirmed stray sounds with nearby room tone. A transcript can invent words in silence.
+
+In every check, name the room faults first: a wall or door that changed, furniture at another height, people who look past each other, a figure that seems pasted in front of the room.
 
 At each join, watch the previous scene and the new take together. Review the whole film for comprehensibility, natural pauses, lip movement, ambience, changed landmarks and props. Technical scores flag places to inspect. Keep the original when a repair doesn't improve the scene.

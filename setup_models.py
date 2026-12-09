@@ -12,6 +12,21 @@ def entries(all_models=False):
     return [m for m in r.load(r.ROOT/'docs/model_sources.json')['models'] if all_models or m['starter']]
 
 
+def uhd_entries():
+    """Extra weights of stage 3 (4K), taken from the production graph and its weight list."""
+    weights=r.load(r.ROOT/'tools/rezepte/weights.json')
+    graph=r.load(r.ROOT/'tools/rezepte/production.json')['uhd']
+    known={m['name'] for m in entries(True)}
+    out=[]
+    for name in {v for n in graph.values() for v in n['inputs'].values() if isinstance(v,str) and v in weights}-known:
+        w=weights[name]
+        repo,_,rest=w['source'].removeprefix('https://huggingface.co/').partition('/blob/')
+        revision,_,remote=rest.partition('/')
+        out.append(dict(id=Path(name).stem,name=name,repo_id=repo,revision=revision,remote_path=remote,folder=w['folder'],
+                        bytes=w['bytes'],sha256=w['sha256'],source=w['source'],starter=False))
+    return sorted(out,key=lambda m:m['name'])
+
+
 def valid_file(path, model):
     return path.is_file() and path.stat().st_size == model['bytes'] and r.digest(path) == model['sha256']
 
@@ -49,9 +64,10 @@ def install(model, target, staging, hf):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     group=p.add_mutually_exclusive_group()
-    group.add_argument('--download',action='store_true',help='Explicitly download and install (52.6 GB for starter)')
+    group.add_argument('--download',action='store_true',help='Download and check the selected files')
     group.add_argument('--verify',action='store_true',help='Read full installed weights and check SHA-256; no network')
-    p.add_argument('--all',action='store_true',help='Also include Turbo-8 for continuation cases')
+    p.add_argument('--all',action='store_true',help='All seven weights for stages 1 and 2, 54.5 GB')
+    p.add_argument('--uhd',action='store_true',help='Also include the four stage 3 (4K) weights, 23.8 GB; implies --all')
     p.add_argument('--comfy-root',type=Path,required=True)
     p.add_argument('--model-map',type=Path,help='JSON mapping canonical filenames to loader-relative paths')
     p.add_argument('--model-root',action='append',default=[],metavar='CATEGORY=PATH',help='Explicit external model category directory; repeat as needed')
@@ -59,7 +75,7 @@ def main():
     args=p.parse_args()
     if not (args.comfy_root/'models').is_dir(): p.error('--comfy-root must contain an existing models directory')
     mapping=r.read_model_map(args.model_map)
-    selected=entries(args.all)
+    selected=entries(args.all or args.uhd)+(uhd_entries() if args.uhd else [])
     model_roots={}
     categories={m['folder'] for m in entries(True)}
     for item in args.model_root:

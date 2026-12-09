@@ -5,20 +5,32 @@ Build the film's images before submitting clips. The video runner accepts finish
 1. Make a portrait and a full-body reference for each fictional character, with consistent face and clothes. Keep movable story props on separate reference sheets.
 2. Make an **empty location view**: architecture, fixed furniture, light and camera position, without people. Keep this as a reusable room reference.
 3. Generate each scene's **opening frame from those references**: the location, portrait/full-body references of the visible characters, and relevant props. Specify where each character stands or sits, their facing direction, camera and the actual starting state. Plan the intended change separately in the clip directions. This is reference-conditioned image generation. Check the generated placement before video; do not assume that mentioning a character in the video prompt will place them correctly.
-4. Put the reviewed opening image in `scene.image`. In Fast, put the character reference images or a reviewed identity sheet for each character in `scene.refs`. These now feed identity RefMods at strength 0.7. Empty `refs: []` still works. Fast voice-reference conditioning is unavailable; sound is native to the clip.
+4. Put the reviewed opening image in `scene.image`. In quality mode, `scene.refs` lists, as single pictures: portrait and full body of each visible character, then the current state of important props. The room is already in the opening image; describe it in words in the prompt, or add the empty room as a last reference. `<Picture 1>` in the prompt means the first entry of `refs`; `image` isn't counted. In Fast, put the character reference images or a reviewed identity sheet for each character in `scene.refs`. These feed identity references at strength 0.7. Empty `refs: []` still works. Fast voice-reference conditioning is unavailable; sound is native to the clip.
 
 ```json
-{"image":"images/kitchen_opening.png","refs":["images/character_a.png","images/character_b.png"],
+{"image":"images/kitchen_opening.png","refs":["images/anna_portrait.png","images/anna_body.png","images/ben_portrait.png","images/ben_body.png"],
  "shots":[{"prompt":"Your scene directions","frames":243,"seed":1234}]}
 ```
 
 For Fast, use character identity references here, not an empty-room or prop sheet: Fast RefMods treat each entry as an identity. Keep room/prop conditioning in the composed opening frame. Quality retains its separate reference-conditioning route.
 
+## Keep a room the same
+
+In the v0.3.0 test film most faults came from the start pictures. Three rules prevent them ([examples](STAGES.md#three-rules-for-pictures)):
+
+1. **Room anchor.** Always start from the empty room picture plus the characters' portrait and full-body pictures, and from the floor map in `plan.md`. Never use one start picture to make another.
+2. **One comparison per room** before its first clip: all its start pictures side by side. Same walls, doors and furniture, same heights, matching eyelines.
+3. **Prop sheet.** One picture per state of an important object, listed in the prop table, and added to `refs` of the scenes that show that state.
+
+In quality mode add each reference as its own picture. Don't combine several views in one image there.
+
 ## Preferred subscription image route
 
-Use the image tool/skill supplied by your ChatGPT/Codex host and eligible subscription (called Imagen in some agent setups), or your own compatible subscription adapter. The development workflow uses `codex_bild.py` for that route; that private helper and provider skills are **not included** in this repository. An API purchase is not part of this default. Subscription quotas and permissions still apply. Do not silently substitute a paid image API.
+Use the image tool supplied by your ChatGPT/Codex host and eligible subscription, or your own compatible subscription adapter. No image tool or provider skill is included in this repository. An API purchase is not part of this default. Subscription quotas and permissions still apply. Do not silently substitute a paid image API.
 
-This is the preferred route for spatial edits and reverse views in the tested workflow. Keep one image family throughout a film. Generate 16:9 images. The tested adapter accepts at most five reference images per call: a room plus portraits and full bodies for two characters already fills that budget. Combine reviewed character references into sheets or stage the edit when a prop would exceed it. Check the actual limit of your host tool rather than assuming this private adapter's limit applies everywhere.
+No image tool in your agent, as in a plain Claude Code setup? Use `--image-route provided`: the agent writes one prompt per picture and names the file, you make the pictures in ChatGPT or another service and save them in the project.
+
+This is the preferred route for spatial edits and reverse views in the tested workflow. Keep one image family throughout a film. Generate 16:9 images. The tested adapter accepts at most five reference images per call: a room plus portraits and full bodies for two characters already fills that budget. If you need more, combine several of them into one sheet for the image tool (never for the film's `refs`), or make the picture in two edits. Check the actual limit of your host tool; it may differ.
 
 ## Local alternative
 

@@ -16,6 +16,7 @@ PACKS={
     'MiniMaxH3SigmasTail':'NikoDemon80/ComfyUI-H3-Motion-Context',
     'H3Clown':'roycho87/geiru_context_suite',
     'MinimaxH3Latent':'LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler',
+    'FilmworkbenchChain':'martinsommer3-oss/Filmworkbench/tree/main/comfyui_nodes/filmworkbench_chain_noise',
     'DenoMini':'Deno2026/comfyui-deno-custom-nodes',
     'H3Sparse':'Zironic/H3-Optimizations','H3Memory':'Zironic/H3-Optimizations',
     'PiH3HyperFlow':'BennyDaBall930/comfyui_hyperflow_int8_nodes',
@@ -34,7 +35,7 @@ def api(path,payload=None):
     with urllib.request.urlopen('http://127.0.0.1:8188'+path,data,timeout=90) as f:
         return json.load(f)
 
-def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window=None):
+def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window=None,dims=None):
     key=stage+str(min(number,2)) if stage in ('s1','s2') else stage
     g=copy.deepcopy(GRAPHS[key])
     for node in g.values():
@@ -44,15 +45,21 @@ def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window
             if 'clip_index' in v:v['clip_index']=number
         if 'noise_seed' in v:v['noise_seed']=shot['seed']+(500 if stage=='s2' else 0)
         if node['class_type']=='LoadImage':v['image']=opening
+    if dims and stage=='s1':g['40']['inputs'].update(width=dims[0][0],height=dims[0][1])
+    if dims and stage=='s2':
+        g['40s2']['inputs'].update(width=dims[1][0],height=dims[1][1])
+        up=g['21']['inputs']
+        up.pop('mode.megapixels',None)
+        up.update({'mode':'target dimensions','mode.width':dims[1][0],'mode.height':dims[1][1]})
     for key,(path,index) in (slots or {}).items():
         g[key]['inputs'].update(latent_path=path,clip_index=index)
-    if stage=='decode':return g
+    if stage in ('decode','uhddec'):return g
     target='6' if stage in ('fast','stock4') else '40' if stage=='s1' else '40s2'
     cond=g[target]['inputs']
     cond.update(prompt=shot['prompt'],length=shot['frames'])
     if stage=='uhd':
-        cond.update(length=90)
-        for k in ('trimr','trimb'):g[k]['inputs'].update(batch_index=window[1],length=window[2])
+        # A whole link is one Deno pass. The noise is a slice of one field for the whole scene.
+        g['tiles']['inputs'].update(noise_offset=window[0],noise_total=window[1])
     if stage in ('fast','stock4'):
         from wb_fast import references
         references(g,refs)
@@ -79,7 +86,7 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None):
             nodes.add(kind)
             schema=(info or {}).get(kind,{}).get('input',{})
             if info is not None and kind not in info:
-                issues.add(f'Missing node {kind} — {source(kind)}')
+                issues.add(f'Missing node {kind}: {source(kind)}')
             fields={**schema.get('required',{}),**schema.get('optional',{})}
             if kind=='MinimaxH3LatentUpscalerNode2D' and info is not None and 'mode' not in fields:
                 issues.add('Old LBH 2D implementation. Use f34cadb or compatible with conv_v1 and target dimensions. Check duplicate node registrations.')

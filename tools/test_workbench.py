@@ -37,19 +37,6 @@ class FilmTests(unittest.TestCase):
         c['match_light']=False
         self.assertEqual(jobs.schedule(p)[-1],('master',))
 
-    def test_uhd_coverage(self):
-        for n in range(124,346,17):
-            for skip in (0,56):
-                chunks=list(jobs.windows(n,skip))
-                indices=[]
-                for start,trim,take in chunks:
-                    self.assertEqual(start%17,0)
-                    self.assertLessEqual(trim+take,90)
-                    self.assertLessEqual(start+90,n)
-                    indices.extend(range(start+trim,start+trim+take))
-                self.assertEqual(indices,list(range(skip,n)))
-                self.assertEqual(len(chunks),len({q[0] for q in chunks}))
-
     def test_binding_and_links(self):
         shot=dict(seed=12,frames=226,prompt='Example')
         for stage in ('s1','s2'):

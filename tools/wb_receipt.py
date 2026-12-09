@@ -2,6 +2,7 @@
 import hashlib
 import json
 import subprocess
+import time
 from pathlib import Path
 
 def sha(path):
@@ -15,7 +16,13 @@ def save(path,data):
     path=Path(path)
     tmp=path.with_name(path.name+'.tmp')
     tmp.write_text(json.dumps(data,indent=2,ensure_ascii=False,default=str)+'\n','utf8')
-    tmp.replace(path)
+    for attempt in range(50):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:  # Windows: another command is reading the file right now
+            if attempt==49:raise
+            time.sleep(.1)
 
 def post(path,sources,params,**kwargs):
     bundle=Path(str(path)+'.provenance')

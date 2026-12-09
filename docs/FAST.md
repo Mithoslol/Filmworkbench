@@ -1,6 +1,8 @@
-# Fast: free default and optional drift prevention
+# Fast mode (pi-H3)
 
-The default is **standard**: pi-H3 1.5 DWD, two steps, last visible frame handed to the next clip, C53 guide and optional light matching. It is complete without any paid extension. Character RefMods are the usual input; no-reference projects still run. Stock4 remains an optional four-step retake of the standard route.
+Fast mode is the older quick way to a film: the pi-H3 model makes 1344×768 clips with sound in one pass. It's not the default, and its films can't become 1080p or 4K. For those use the [three stages](STAGES.md). This page is technical.
+
+Inside fast mode, the default route is **standard**: pi-H3 1.5 DWD, two steps, last visible frame handed to the next clip, C53 guide and optional light matching. It is complete without any paid extension. Character RefMods are the usual input; no-reference projects still run. Stock4 remains an optional four-step retake of the standard route.
 
 **Recommended public planning limit: at most three consecutive clips in each standard Fast scene/chain**, then an intentional cut with a newly composed and reviewed opening frame. This means three clips per chain, not only three chains in the whole film. For example, a three-minute film may use six short scenes with three ten-second clips each.
 
@@ -25,7 +27,7 @@ python tools/workbench.py init projects/short --mode fast --brief "Your film"
 
 Use `--image-route provided` for ready-made images; it needs no image-service confirmation. Choose `local` with `--image-ready` after configuring your local image runner. See [Images](IMAGES.md). `--image-ready` is your own capability confirmation, not a subscription check by the CLI.
 
-Choices and the last inventory are saved in `.workbench-setup.json`, ignored by Git. Run `setup` again to rescan; add route options to change the choice. Missing components and unverified checks remain visible even after saving a choice. The report's `ready` field covers both video and image prerequisites. The inventory never starts ComfyUI, installs nodes or downloads weights. With no live backend it cannot verify node revisions. External model search paths need their own verification. New projects inherit the selection; existing projects keep their recorded route.
+Choices and the last inventory are saved in `.workbench-setup.json`, ignored by Git. Run `setup` again to rescan; add route options to change the choice. Missing components and unverified checks remain visible even after saving a choice. The report's `ready` field covers both video and image prerequisites. Download each missing file yourself from the listed source into the listed folder. The inventory never starts ComfyUI, installs nodes or downloads weights. With no live backend it cannot verify node revisions. External model search paths need their own verification. New projects inherit the selection; existing projects keep their recorded route.
 
 Model reports give source URLs, sizes, hashes and target folders. Node reports give upstream sources; install into your own `ComfyUI/custom_nodes` only after deciding to do so. PMD drift prevention is optional licensed software; the public default and free fallback are explicitly `standard`. If your paid installation or local settings file becomes unavailable, selecting standard still works.
 
@@ -52,9 +54,7 @@ For PMD, raw frames include **39 context frames** on continuations: 124 frames i
 
 One static scene, one seed, five short links: PMD was rated 7/10, standard 6.5/10; measured GPU cost was 10.6 versus 4.6 seconds per screen second. Masked Hold alone scored 5/10 and Masked Hold plus Geiru Drop 5.5/10; neither replaces the free default. The preferred practical range was about four PMD links or at most three standard links. These are narrow observations, not speed or quality guarantees. Grain/face aging in long PMD chains, low-frequency background sound and seam clicks remain open.
 
-The owner's private Fast backend was updated, with permission, to Motion Context 0.9.1, OBVPM-Core 0.2.20 and Timeline 0.6.0. The first two-clip integration test exposed a runner flaw: provider state was written beside the loaded predecessor, while the runner looked in the new output folder; later ancestors also needed a common load folder. The prepared correction copies all accepted ancestor bundles and saved state into each candidate's own folder before loading its parent, waits for the provider's short file-list cache, and requires both state files after every continuation. It preserves hashes and rejects incomplete older multi-clip records rather than silently continuing them.
-
-After this correction, a three-clip technical proof reused the immutable first clip and newly rendered clips two and three with two character references: 124+102+102=328 visible frames, 1344×768/24 fps, 13.667 seconds. Parent copies, six/nine ancestor files, two drift-state snapshots per continuation, unchanged accepted parents and full media decode passed. Retry isolation and resume error paths are CPU-tested; a rejected-take GPU matrix, complete listening acceptance and a new long-chain quality result are not claimed. Installation owners must authorize their own package updates. The separate Quality installation and its two-pass pipeline remain unchanged. [Technical validation](VALIDATION.md).
+[Technical validation](VALIDATION.md).
 
 ## What the PMD time ratio means
 

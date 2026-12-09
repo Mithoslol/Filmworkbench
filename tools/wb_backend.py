@@ -5,6 +5,9 @@ from pathlib import Path,PureWindowsPath
 from wb_graph import api,requirements
 from wb_receipt import save,load,sha,post,ff,probe
 
+class RenderFailed(RuntimeError):
+    """ComfyUI ran the job and reported an error. Running it again needs a new submission."""
+
 def stage(root,path):
     name='wb_'+sha(path)+path.suffix.lower()
     target=root/'input'/name
@@ -12,7 +15,7 @@ def stage(root,path):
     if sha(target)!=sha(path):raise ValueError('Staged file mismatch')
     return name
 
-def render(g,node,root,out,mapping):
+def render(g,node,root,out,mapping,latent=False):
     if not (root/'input').is_dir() or not (root/'output').is_dir():
         raise ValueError('Use the ComfyUI base directory containing input and output')
     report=requirements([g],api('/object_info'),root,mapping=mapping)
@@ -53,7 +56,12 @@ def render(g,node,root,out,mapping):
     record=history[job]
     save(out/'history.json',record)
     if record['status']['status_str']!='success':
-        raise RuntimeError('Render failed. Inspect history.json before retrying. Stop on CUDA/OOM.')
+        raise RenderFailed(f'Render failed. Inspect {out/"history.json"} first. After a CUDA or memory error restart ComfyUI.')
+    if latent:
+        v=g[node]['inputs']
+        path=root/'output'/f"{v['filename_prefix']}_{v['clip_index']:05}.safetensors"
+        if not path.is_file():raise ValueError(f'Render finished without its latent {path}')
+        return path
     candidates=[]
     for items in record.get('outputs',{}).get(node,{}).values():
         if not isinstance(items,list):continue
@@ -122,12 +130,3 @@ def mux(video,audio,dest,gain=None,score=None):
 def visible(mode,i,shot):
     n=shot['frames']
     return shot.get('use',n-3) if mode=='fast' else n-(56 if i else 0)
-
-def windows(n,skip):
-    """90-frame windows start at group boundaries. Keep up to 68 frames."""
-    pos=skip
-    while pos<n:
-        first=max(0,min((pos//17-1)*17,n-90))
-        take=n-pos if first+90==n else min(68,first+90-pos)
-        yield first,pos-first,take
-        pos+=take

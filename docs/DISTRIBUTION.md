@@ -4,7 +4,8 @@ The public project is [Filmworkbench](https://github.com/martinsommer3-oss/Filmw
 
 ## Downloads and browsing
 
-- [Current source ZIP](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/tags/v0.2.0.zip) includes the new agent workflow and all earlier examples.
+- [Version 0.3.0 ZIP](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/tags/v0.3.0.zip): the current version with all earlier examples. [Release notes](RELEASE_NOTES_v0.3.0.md).
+- [Version 0.2.0 ZIP](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/tags/v0.2.0.zip).
 - [Historical v0.1.2 ZIP](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.2/Filmworkbench-v0.1.2-starter.zip) includes code, documentation, original recipe graphs, full-resolution reference inputs and workflow overviews.
 - [Examples ZIP](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench-v0.1-examples.zip): ten selected S2 videos. Extract at the starter root; each video lands in `examples/<case>/video_S2.mp4` beside its overview.
 - [Example gallery](../examples/README.md): direct MP4 links plus per-scene overview and render-data navigation. Release videos are downloadable files; inline streaming in GitHub Markdown is not promised.

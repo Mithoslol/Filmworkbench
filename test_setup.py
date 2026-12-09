@@ -21,6 +21,14 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(len(item['revision']),40)
             self.assertEqual(len(item['sha256']),64)
 
+    def test_uhd_weights(self):
+        extra=m.uhd_entries()
+        self.assertEqual(len(extra),4)
+        self.assertAlmostEqual(sum(x['bytes'] for x in extra)/1e9,23.8,places=1)
+        for x in extra:
+            self.assertEqual((len(x['revision']),len(x['sha256']),x['source']),
+                (40,64,f"https://huggingface.co/{x['repo_id']}/blob/{x['revision']}/{x['remote_path']}"))
+
     def test_starter_no_timeline_or_keystone(self):
         _,graphs=r.prepare('public_nodes')
         kinds={n['class_type'] for g in graphs.values() for n in g.values()}

@@ -1,0 +1,101 @@
+# The three stages
+
+A film request without further wishes runs like this. The agent works through stage 1, then stage 2, and hands you both files.
+
+| Stage | Result | What happens | Time on the test film |
+|---|---|---|---|
+| 1 | Fast film, 960×544, with sound | Plan, pictures, every clip, one review of the whole film | 2:06 h |
+| 2 | 1080p master, 1920×1080 | Every clip is refined to 1920×1088. Each scene is turned into video in one go, then cropped. The sound stays from stage 1. | + 1:16 h |
+| 3 | 4K, 3840×2160 | Every clip is refined once more, then all pieces are blended together. The sound stays from stage 1. | + 2:16 h |
+
+Times: one film, 3 minutes, 22 clips, RTX 5090. Image making and reviews are included. Setup and reading these docs are not.
+
+## Choose how far to go
+
+| You want | Command |
+|---|---|
+| Straight to 1080p (normal) | `python tools/workbench.py init projects/watch --brief "..."` |
+| Stop after the fast film | add `--stage 1` |
+| Straight to 4K | add `--stage 3` |
+| Continue a finished stage 1 film to 1080p | `python tools/workbench.py stage projects/watch --to 2` |
+| Continue a stage 1 or stage 2 film to 4K | `python tools/workbench.py stage projects/watch --to 3` |
+
+After `stage`, start the work:
+
+```sh
+python tools/workbench.py run projects/watch --comfy-root "YOUR_COMFY_ROOT"
+```
+
+`run` does all technical steps in a row. It stops when a person or reviewer has to look, when a new clip is due, or at any error. `status` shows the finished files and the next step:
+
+```sh
+python tools/workbench.py status projects/watch
+```
+
+Good to know:
+
+- **Each stage needs the one before.** Going from 1 to 3 makes the 1080p master on the way. Stage 1 clips are never rendered again.
+- **Keep the folder and ComfyUI's `output` folder.** Stages 2 and 3 use the clips' internal data (latents) stored there. A finished MP4 alone can't be raised.
+- **You can lower the target**, with a reason: `stage projects/watch --to 2 --note "HD is enough"`. Work beyond that stage is set aside: its files stay, but going up again makes it anew.
+- **Change the target only with `stage`**, not by editing `production.json`.
+- Films made in pi-H3 fast mode have no stages.
+
+## How a film is made
+
+One agent, the *worker*, plans and makes the film. Each check goes to a *fresh reviewer*: a new agent that hasn't worked on the film and only reports what a viewer would notice.
+
+1. **Plan.** The worker writes `plan.md`: story, characters, room maps, props and their states, and every clip with its dialogue.
+2. **Plan check.** One fresh reviewer reads it and approves it, with conditions if needed. The worker fixes those, then records the approval.
+3. **Pictures.** Empty rooms, characters, props, then one start picture per scene.
+4. **Picture check.** All start pictures of a room are compared side by side before the first clip of that room.
+5. **Clips (stage 1).** Render one clip, let a fresh reviewer look at it, then `accept` or `retry`. After three failed tries, simplify the action. While one clip renders, the next pictures can already be checked.
+6. **Film check.** One fresh reviewer watches the whole stage 1 film with sound. Repairs happen now, because later stages keep the picture content.
+7. **Stage 2**, then a technical look: does it play, is the picture clean, is the sound in place? The story is not reviewed again.
+8. **Stage 3**, if wanted, with the same technical look.
+
+In a fully autonomous film the worker doesn't wait for you. It decides, and tells you at the end what it left open.
+
+The agent can't hear or watch like you. It looks at frames taken from the clip and reads a transcript of the speech. Tell your agent about faults it missed.
+
+## Three rules for pictures
+
+Most faults in the test film started in the pictures. These rules prevent them.
+
+**1. Room anchor.** Draw a simple map of each room in `plan.md`: what stands where, how high the furniture is, where the light comes from, and where the camera and people are. Make one picture of the empty room. Build **every** start picture from that empty room plus the characters' portrait and full-body pictures. Never build a start picture from another start picture, because small errors add up.
+
+**2. One comparison per room.** Before the first clip, put all start pictures of a room next to each other. Check: same walls, doors and furniture? Same heights, such as the counter against the people? Do people who talk to each other look in matching directions? Fix the pictures, not the clips.
+
+**3. Prop sheet.** List each important object and its states in a table in `plan.md`. Make one picture per state and add the right one to `refs` of the scene, after the people.
+
+```text
+| Prop         | State       | Picture               | Scenes |
+| Pocket watch | closed      | props/watch_shut.png  | 1, 2   |
+| Pocket watch | open, photo | props/watch_open.png  | 3, 4   |
+```
+
+```json
+{"image": "scene3.png",
+ "refs": ["anna_face.png", "anna_body.png", "props/watch_open.png"],
+ "shots": [{"prompt": "...", "frames": 243, "seed": 7}]}
+```
+
+## Planning numbers
+
+- A clip (one `shots` entry) has 124 to 345 frames at 24 frames per second, in steps of 17. 243 is a good default.
+- The first clip of a scene shows all its frames. Each following clip repeats 56 frames of the clip before it, so 56 fewer are new.
+- Those 56 frames are about 2.3 seconds. Place dialogue in a following clip **from second 5 on**, so no word is cut off.
+- Keep a scene to at most 6 clips of 243 frames. Longer scenes need more memory in stage 2 and are untested.
+- About 22 clips in 4 scenes make 3 minutes.
+- Change the room between scenes when the story allows it. That hides small differences.
+
+## If something goes wrong
+
+| Problem | What to do |
+|---|---|
+| A clip shows a fault | `retry projects/watch --job s1-0-2 --note "what was wrong and what changes"`, then edit the prompt or seed |
+| A stage 2 or 3 step failed | Read the message and fix the cause. Then `next` does that step again, and `run` continues. |
+| "CUDA out of memory" | Stop. Close other GPU programs and restart ComfyUI before you retry. |
+| Not enough RAM in stage 3 | A normal 4K piece needs about 60 GB of free RAM. Set `"uhd_window": 90` in `production.json` for shorter pieces (about 40 GB, untested). If pieces already exist, `retry` the first `uhddec` job. |
+| An unfinished 4K film from v0.2.0 | Retry from its first `uhd` job. The new method can't use the old pieces. |
+| ComfyUI was restarted during a job, and `next` keeps waiting | Stop the command, then `retry` that job. |
+| The controller crashed | Make sure it's no longer running, then move `controller.lock` away. |

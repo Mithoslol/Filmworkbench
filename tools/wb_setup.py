@@ -65,7 +65,9 @@ def inventory(plan,choice,root=None,online=False,verify=False):
                 if wants_refs:fast.references(g,['character.png'])
                 graphs.append(g)
     else:
-        names=['s11','s12','s21','s22','decode']+(['uhd'] if plan.get('uhd') else [])
+        names=['s11','s12','s21','s22','decode']
+        stop=plan.get('stage') or (3 if plan.get('uhd') else 2)
+        names=names[:2] if stop==1 else names+(['uhd','uhddec'] if stop==3 else [])
         graphs=[copy.deepcopy(GRAPHS[n]) for n in names]
     # Clip selectors are generated assets, not installation prerequisites.
     checked_info=copy.deepcopy(info)
@@ -82,6 +84,9 @@ def inventory(plan,choice,root=None,online=False,verify=False):
     if not online:report['issues'].append('Node versions and backend loader paths unverified; repeat setup --online when your single local backend is running')
     report['images']=image_inventory(choice,info,root)
     report['ready']=not report['issues'] and not report['images']['issues']
+    if plan['mode']!='fast':
+        report['model_targets']={name:'models/'+spec['folder']+'/'+name for name,spec in report['models'].items()}
+        return report
     report['preferred_fast']='OBVPM PMD: less colour drift in one five-link test; obtain provider software/license yourself'
     report['free_fast']='standard: complete pi-H3 DWD path without any paid extension'
     report['chosen_fast']=fast.route(plan)
@@ -99,12 +104,13 @@ def configure(a):
     if root:choice['comfy_root']=str(root)
     if choice.get('obvpm_settings') and choice.get('fast_route')=='obvpm':
         choice['obvpm_settings']=str(Path(choice['obvpm_settings']).resolve())
-    plan=dict(mode=a.mode,uhd=a.uhd,fast_route=choice.get('fast_route','standard'))
+    if a.mode=='fast' and (a.uhd or getattr(a,'stage',None)):raise ValueError('Stages 1 to 3 (and 4K) belong to quality mode')
+    plan=dict(mode=a.mode,uhd=a.uhd,stage=getattr(a,'stage',None),fast_route=choice.get('fast_route','standard'))
     if a.mode!='fast':plan.pop('fast_route')
     report=inventory(plan,choice,root,getattr(a,'online',False),getattr(a,'verify',False))
     print(json.dumps(report,indent=2))
-    if choice.get('image_route') not in IMAGES or choice.get('fast_route') not in fast.ROUTES:
-        raise ValueError('Choose explicitly: setup --image-route subscription|local|provided --fast-route standard|obvpm. Nothing was selected or downloaded.')
+    if choice.get('image_route') not in IMAGES or a.mode=='fast' and choice.get('fast_route') not in fast.ROUTES:
+        raise ValueError('Choose explicitly: setup --image-route subscription|local|provided, and for --mode fast also --fast-route standard|obvpm. Nothing was selected or downloaded.')
     choice['last_inventory']=report
     save(PREFERENCES,choice)
     print('Saved local choices. Repeat setup to rescan or change them. Missing prerequisites still need attention.')
@@ -112,11 +118,11 @@ def configure(a):
 
 def apply(plan):
     choice=selected()
-    if choice.get('image_route') not in IMAGES or choice.get('fast_route') not in fast.ROUTES:
+    if choice.get('image_route') not in IMAGES or plan['mode']=='fast' and choice.get('fast_route') not in fast.ROUTES:
         # A first invocation gives the actual inventory before requesting choices.
         report=inventory(plan,choice)
         print(json.dumps(report,indent=2))
-        raise ValueError('First start: run setup and choose image and Fast routes. No download or project created.')
+        raise ValueError('First start: run setup and choose the image route (for fast mode also the Fast route). No download or project created.')
     plan['image_route']=choice['image_route']
     if plan['mode']=='fast' and choice['fast_route']=='obvpm':
         if not choice.get('obvpm_settings'):raise ValueError('Configure your own local --obvpm-settings, or explicitly select standard')

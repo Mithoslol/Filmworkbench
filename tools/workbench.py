@@ -11,16 +11,24 @@ from wb_graph import GRAPHS, requirements, api
 import wb_setup
 import wb_fast
 from wb_receipt import load, save, sha
-from wb_jobs import binding, schedule, key, run_job, visible
+from wb_backend import RenderFailed
+from wb_jobs import binding, schedule, key, run_job, visible, dims, target, S1_FORMATS
 
-def preset(brief,mode,uhd,family,guided):
-    if mode=='fast' and uhd:raise ValueError('Deno requires Quality S2 latents')
-    return dict(brief=brief,mode=mode,uhd=uhd,family=family,review='guided' if guided else 'autonomous',
-                scenes=[dict(image='opening.png',refs=[],shots=[dict(prompt='',frames=243,seed=1234)])])
+STAGES={1:('preview','stage 1, fast film'),2:('master','stage 2, 1080p master'),3:('final4k','stage 3, 4K')}
+TECHNICAL=('s2','decode','uhd','uhddec','preview','master','final4k')
+
+def preset(brief,mode,uhd,family,guided,s1_format=None,stage=None):
+    if mode=='fast' and (uhd or stage):raise ValueError('Stages 1 to 3 (and 4K) belong to quality mode')
+    if mode=='fast' and s1_format:raise ValueError('--s1-format belongs to quality mode')
+    if uhd and stage not in (None,3):raise ValueError('--uhd means --stage 3')
+    plan=dict(brief=brief,mode=mode,family=family,review='guided' if guided else 'autonomous',
+              scenes=[dict(image='opening.png',refs=[],shots=[dict(prompt='',frames=243,seed=1234)])])
+    if mode=='quality':plan.update(stage=stage or (3 if uhd else 2),s1_format=s1_format or '960x544')
+    return plan
 
 def doctor(a,plan=None):
     if plan is None:
-        plan=preset('',a.mode,a.uhd,a.family,a.guided)
+        plan=preset('',a.mode,a.uhd,a.family,a.guided,stage=a.stage)
         if a.mode=='fast':
             choice=wb_setup.selected()
             chosen=getattr(a,'fast_route',None) or choice.get('fast_route','standard')
@@ -42,7 +50,7 @@ def doctor(a,plan=None):
         k=job[0]
         if k in ('s1','s2'):names.add(k+str(min(2,job[2]+1)))
         if k=='fast':names.add('stock4' if plan['scenes'][job[1]].get('stock4') else 'fast')
-        if k in ('decode','uhd'):names.add(k)
+        if k in ('decode','uhd','uhddec'):names.add(k)
     graphs=[copy.deepcopy(GRAPHS[k]) for k in sorted(names)]
     if plan['mode']=='quality':
         graphs.append({'ref':dict(class_type='ImageScaleToTotalPixels',inputs=dict(image=['ref',0],
@@ -52,7 +60,11 @@ def doctor(a,plan=None):
     if a.online:
         try:info=api('/object_info')
         except OSError:pass
+    saved=wb_setup.selected().get('comfy_root')
+    if a.comfy_root is None and saved:a.comfy_root=Path(saved)
     result=requirements(graphs,info,a.comfy_root,a.verify,plan.get('models'))
+    if info is None and not a.comfy_root:
+        result['issues'].append('Nothing was checked on this computer. Add --comfy-root PATH (model files) and --online (add-ons).')
     if a.online and info is None:result['issues'].append('Start your local ComfyUI at 127.0.0.1:8188 and repeat.')
     print(json.dumps(result,indent=2))
     if result['issues']:raise ValueError('Resolve the listed issues. No models were installed.')
@@ -64,20 +76,92 @@ def attestation(a,plan):
         raise ValueError('Reviewer must be user (guided) or FAMILY/reviewer-id (autonomous)')
     return dict(by=a.by,note=a.note,at=time.time())
 
+HASHES={}
+def unchanged(path,digest):
+    """Hash a file once per process. A long run would otherwise reread every take before every job."""
+    info=os.stat(path)
+    mark=(info.st_size,info.st_mtime_ns)
+    if HASHES.get(path,(None,))[0]!=mark:HASHES[path]=(mark,sha(path))
+    return HASHES[path][1]==digest
+
+def affected(job,records,plan,jobs):
+    """Records that a retry sets aside. Earlier stages pull everything after them; the 4K steps only what uses them."""
+    names={key(j):j for j in jobs}
+    j=names.get(job,('old',))
+    keys=list(records)
+    if j[0]=='uhd':hit=lambda k:k==job or k=='final4k' or names.get(k,('',))[0]=='uhddec' and names[k][1:3]==j[1:]
+    elif j[0]=='uhddec':hit=lambda k:k in (job,'final4k') or records[k]['binding'].get('uhd_window',plan.get('uhd_window',158))!=plan.get('uhd_window',158)
+    elif j[0] in ('master','final4k'):hit=lambda k:k in (job,'final4k')
+    elif j[0]=='old':return keys[keys.index(job):]
+    else:
+        order=list(names)
+        hit=lambda k:k not in order or order.index(k)>=order.index(job)
+    return [k for k in keys if hit(k)]
+
 def checked(p,plan,st,jobs):
     records=st['records']
-    if list(records)!=[key(j) for j in jobs[:len(records)]]:
-        raise ValueError('Schedule changed. Retry from first affected job using original plan.')
-    for j,r in zip(jobs,records.values()):
+    unknown=set(records)-{key(j) for j in jobs}
+    if unknown:
+        raise ValueError('Schedule changed. Retry from the first affected job: '+next(k for k in records if k in unknown))
+    for j in jobs:
+        r=records.get(key(j))
+        if r is None:return j
         if r['binding']!=binding(p,plan,j):raise ValueError('Changed inputs. Retry '+key(j))
         for field in ('file','latent'):
-            if field in r and sha(r[field])!=r[field+'_sha']:raise ValueError('Changed output. Retry '+key(j))
+            if field in r and not unchanged(r[field],r[field+'_sha']):raise ValueError('Changed output. Retry '+key(j))
         for item in r.get('artifacts',[]):
-            if sha(item['file'])!=item['sha']:raise ValueError('Changed context artifact. Retry '+key(j))
+            if not unchanged(item['file'],item['sha']):raise ValueError('Changed context artifact. Retry '+key(j))
         if not r.get('accepted'):return j
-    return jobs[len(records)] if len(records)<len(jobs) else None
+    return None
+
+def set_stage(p,plan,st,to,note):
+    """Change how far this film goes. Raising it keeps every accepted take; lowering it needs a reason."""
+    if plan['mode']!='quality':raise ValueError('Only quality films have stages')
+    before=target(plan)
+    if to<before and not note:raise ValueError('Give the reason for the lower stage with --note')
+    new=copy.deepcopy(plan)
+    new.pop('uhd',None)
+    new['stage']=to
+    jobs=schedule(new)
+    records=st['records']
+    beyond=[k for k in records if k not in {key(j) for j in jobs}]
+    if beyond and to>=before:raise ValueError(f'Retry {beyond[0]} first. It belongs to an older version of this film.')
+    if beyond:st.setdefault('retries',[]).append(dict(note=note,records={k:records.pop(k) for k in beyond}))
+    save(p/'production.json',new)
+    st['stage']=to
+    st.setdefault('stages',[]).append(dict(before=before,to=to,note=note,at=time.time()))
+    st.pop('delivered',None)
+    last=records.get(key(jobs[-1]),{})
+    if last.get('accepted'):st['delivered']=dict(sha=last['file_sha'],elapsed_since_init_s=time.time()-st['started'])
+    print(f'Target is now {STAGES[to][1]}.')
+
+def report(records):
+    for job,name in STAGES.values():
+        if records.get(job,{}).get('accepted'):print(f'Finished {name}:',records[job]['file'])
+
+def run(a):
+    """Do all technical jobs in a row. Stop at the target, at the next review, at the next take, or at any error."""
+    while True:
+        p=a.project.resolve()
+        plan=load(p/'production.json')
+        st=load(p/'progress.json')
+        jobs=schedule(plan)
+        job=checked(p,plan,st,jobs) if st.get('plan') else None
+        if job:
+            r=st['records'].get(key(job))
+            if r and 'file' in r:
+                print(key(job),'review '+r['file'],'- then accept or retry')
+                return
+            if r and r.get('failure'):raise ValueError(f'{key(job)} failed before: {r["failure"]} Fix the cause, then use next or retry.')
+            if job[0] not in TECHNICAL:
+                print(key(job),'is a new take. Check its image and prompt, then use next.')
+                return
+        a.cmd='next'
+        project(a)
+        if job is None:return
 
 def project(a):
+    if a.cmd=='run':return run(a)
     p=a.project.resolve()
     plan=load(p/'production.json')
     jobs=schedule(plan)
@@ -90,16 +174,22 @@ def project(a):
             if j[0] in ('s1','fast'):binding(p,plan,j)
         print(sum(wb_fast.visible(plan,i,s) for c in plan['scenes'] for i,s in enumerate(c['shots']))/24,'seconds')
         return
+    if a.cmd=='stage':
+        set_stage(p,plan,st,a.to,a.note)
+        persist()
+        return
     if a.cmd=='approve':
         if st.get('plan'):raise ValueError('Plan already approved. Update pending prompts and log corrections.')
         if not (p/'plan.md').read_text('utf8').strip():raise ValueError('Write plan.md')
         st['plan']=dict(sha=sha(p/'plan.md'),review=attestation(a,plan),initial=copy.deepcopy(plan))
+        if plan['mode']=='quality':st['stage']=target(plan)
         persist()
         return
     if a.cmd=='retry':
         if not a.note:raise ValueError('Give the correction and reason with --note')
         keys=list(records)
-        old=keys[keys.index(a.job):]
+        if a.job not in keys:raise ValueError(f'No result for {a.job} yet. Existing jobs: '+', '.join(keys))
+        old=affected(a.job,records,plan,jobs)
         st.setdefault('retries',[]).append(dict(note=a.note,records={k:records.pop(k) for k in old}))
         st.pop('delivered',None)
         persist()
@@ -107,11 +197,12 @@ def project(a):
     if not st.get('plan'):
         if a.cmd=='status':print('Plan review required');return
         raise ValueError('Review plan.md, then approve')
-    if st['plan']['sha']!=sha(p/'plan.md') or any(plan[f]!=st['plan']['initial'][f] for f in ('brief','family','review','mode')):
-        raise ValueError('Approved story, brief, mode and reviewer family are fixed')
-    if st['plan']['initial'].get('uhd') and not plan.get('uhd'):
-        raise ValueError('Approved UHD request is still open. Keep the 1080p master.')
+    if st['plan']['sha']!=sha(p/'plan.md') or any(plan.get(f)!=st['plan']['initial'].get(f) for f in ('brief','family','review','mode','s1_format')):
+        raise ValueError('Approved story, brief, mode, s1_format and reviewer family are fixed')
+    if plan['mode']=='quality' and target(plan)!=st.get('stage',target(st['plan']['initial'])):
+        raise ValueError('Change the target only with: workbench.py stage PROJECT --to 1|2|3')
     job=checked(p,plan,st,jobs)
+    if a.cmd=='status':report(records)
     if job is None:
         print('Delivered:',records[key(jobs[-1])]['file'])
         return
@@ -141,11 +232,12 @@ def project(a):
         counts=[visible('quality',i,s) for i,s in enumerate(plan['scenes'][c]['shots'])]
         parts=[Path(records[key(('s2',c,i))]['file']) for i in range(len(counts))]
         result=concat(parts,counts,p/'runs'/r['id']/'seams.mp4')
-        probe(result,sum(counts),1952,1088)
+        probe(result,sum(counts),*dims(plan)[1])
         r.update(file=str(result),file_sha=sha(result))
         persist()
         print(name, result, 'review every seam before acceptance')
         return
+    if not a.comfy_root and wb_setup.selected().get('comfy_root'):a.comfy_root=Path(wb_setup.selected()['comfy_root'])
     cpu=job[0] in ('preview','master','final4k')
     if not cpu and (not a.comfy_root or not (a.comfy_root/'input').is_dir() or not (a.comfy_root/'output').is_dir()):
         raise ValueError('Specify --comfy-root with input and output subdirectories')
@@ -153,6 +245,11 @@ def project(a):
         r=dict(binding=binding(p,plan,job),id=uuid.uuid4().hex,started=time.time())
         if job[0] in ('fast','s1'):r['input_review']=attestation(a,plan)
         records[name]=r
+        persist()
+    elif cpu or r.get('render_failed'):
+        # A half-written or failed attempt stays in its folder. This attempt gets a new one.
+        r.pop('render_failed',None)
+        r['id']=uuid.uuid4().hex
         persist()
     out=p/'runs'/r['id']
     out.mkdir(parents=True,exist_ok=True)
@@ -162,24 +259,28 @@ def project(a):
         path,latent=run_job(p,plan,records,job,a.comfy_root,out)
     except Exception as exc:
         r['failure']=str(exc)
+        if isinstance(exc,RenderFailed):r['render_failed']=True
         persist()
         raise
     r.update(file=str(path),file_sha=sha(path),elapsed_s=time.time()-r['started'])
+    r.pop('failure',None)
     if latent:r.update(latent=str(latent),latent_sha=sha(latent))
-    if job[0] in ('s2','decode','uhd') and plan['review']=='autonomous':
+    if job[0] in ('s2','decode','uhd','uhddec'):
         r['accepted']=dict(by='technical',note='Decoded media and checked format, frame count and expected streams')
     persist()
     print(name,path, 'technical check passed' if 'accepted' in r else 'review required')
 
 def main(argv=None):
+    if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(line_buffering=True)   # show progress in logs
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest='cmd',required=True)
-    for cmd in ('setup','init','doctor','approve','status','check','next','accept','retry','decode-fallback'):
+    for cmd in ('setup','init','doctor','approve','status','check','next','run','accept','retry','stage','decode-fallback'):
         p=sub.add_parser(cmd)
         if cmd not in ('setup','doctor'):p.add_argument('project',type=Path)
         if cmd in ('setup','init','doctor'):
             p.add_argument('--mode',choices=['quality','fast'],default='quality')
-            p.add_argument('--uhd',action='store_true')
+            p.add_argument('--stage',type=int,choices=[1,2,3],help='how far quality goes: 1 fast film, 2 1080p master (default), 3 4K')
+            p.add_argument('--uhd',action='store_true',help='same as --stage 3')
             p.add_argument('--family',choices=['codex','claude','local'],default='codex')
             p.add_argument('--guided',action='store_true')
         if cmd=='setup':
@@ -187,15 +288,20 @@ def main(argv=None):
             p.add_argument('--fast-route',choices=wb_fast.ROUTES)
             p.add_argument('--image-ready',action='store_true')
             p.add_argument('--obvpm-settings')
-        if cmd=='init':p.add_argument('--brief',required=True)
+        if cmd=='init':
+            p.add_argument('--brief',required=True)
+            p.add_argument('--s1-format',choices=list(S1_FORMATS),help='stage 1 frame size, default 960x544')
+        if cmd=='stage':
+            p.add_argument('--to',type=int,choices=[1,2,3],required=True)
+            p.add_argument('--note')
         if cmd=='doctor':
             p.add_argument('--stock4',action='store_true')
             p.add_argument('--fast-route',choices=wb_fast.ROUTES)
-        if cmd in ('setup','check','doctor','next'):p.add_argument('--comfy-root',type=lambda s:Path(s).resolve())
+        if cmd in ('setup','check','doctor','next','run'):p.add_argument('--comfy-root',type=lambda s:Path(s).resolve())
         if cmd in ('setup','check','doctor'):
             p.add_argument('--online',action='store_true')
             p.add_argument('--verify',action='store_true')
-        if cmd in ('approve','next','accept','retry','decode-fallback'):
+        if cmd in ('approve','next','run','accept','retry','decode-fallback'):
             p.add_argument('--by')
             p.add_argument('--note')
         if cmd in ('accept','retry'):p.add_argument('--job',required=True)
@@ -203,15 +309,20 @@ def main(argv=None):
     if a.cmd=='setup':return wb_setup.configure(a)
     if a.cmd=='doctor':return doctor(a)
     if a.cmd=='init':
-        plan=preset(a.brief,a.mode,a.uhd,a.family,a.guided)
+        plan=preset(a.brief,a.mode,a.uhd,a.family,a.guided,a.s1_format,a.stage)
         wb_setup.apply(plan)
         a.project.mkdir(parents=True)
         save(a.project/'production.json',plan)
         save(a.project/'progress.json',dict(started=time.time(),records={}))
         print('Write plan.md and complete production.json.')
         return
+    if not (a.project/'production.json').is_file():raise ValueError(f'No film project at {a.project}')
     lock=a.project/'controller.lock'
-    with lock.open('x') as f:f.write(str(os.getpid()))
+    if a.cmd=='status':return project(a)
+    try:
+        with lock.open('x') as f:f.write(str(os.getpid()))
+    except FileExistsError:
+        raise ValueError(f'Another command is working on this film (process {lock.read_text()}). If that process has ended, move {lock} away.') from None
     try:project(a)
     finally:lock.unlink()
 

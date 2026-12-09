@@ -1,5 +1,23 @@
 # Production time and review evidence
 
+## The three-stage path of v0.3.0
+
+One measured film, 9 December 2026: 3:00.75 minutes, 22 clips in 4 scenes, RTX 5090 with 128 GB RAM, 32 stage 1 renders including 10 retries.
+
+| Reached | Time since the start |
+|---|---:|
+| Plan approved, pictures made, stage 1 film accepted | 2:06 |
+| 1080p master accepted | 3:22 |
+| 4K film finished | 5:38 |
+
+The clock started after the agent had read its instructions. Image making, reviews and retries are included. In stage 3, refining and decoding took about 1 h 45 on the graphics card. Putting the pieces together took about 30 minutes; the released version does that several times faster.
+
+In one viewer's blind comparison of short sections, the 1080p stage 2 picture (8.5) was preferred to simply enlarging stage 1 (7.7) and to two video upscalers (8 and 7.5).
+
+## Earlier measurements
+
+The rest of this page is about the paths of v0.2.0 and older.
+
 A three-minute film is three minutes on screen. Producing it can take hours. The numbers below are observations from the maintainer's private workstation and agent workflows, **not a measured whole-film median or a time guarantee for the current public runner**. Reference hardware: Windows, RTX 5090 32 GB, 128 GB RAM. Agent/model availability, scene complexity, dialogue, retries, setup and GPU contention change the result.
 
 ## Quality S2 is already available without a paid node pack

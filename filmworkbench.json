@@ -1,13 +1,13 @@
 {
   "name": "Filmworkbench",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": "https://github.com/martinsommer3-oss/Filmworkbench",
-  "release": "https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.2.0",
+  "release": "https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.3.0",
   "human_entrypoint": "README.md",
   "agent_entrypoint": "AGENTS.md",
   "technical_overview": "docs/NEW_FILM.md",
   "model_manifest": "tools/rezepte/weights.json",
-  "node_installation": "docs/DEPENDENCIES.md",
+  "node_installation": "docs/SETUP.md",
   "node_inventory": "docs/node_dependencies.json",
   "validated_backend_revisions": "docs/backend_source_snapshot.json",
   "examples_catalog": "examples/catalog.json",
@@ -59,7 +59,17 @@
     "offline": "python tools/workbench.py doctor",
     "backend_check": "python tools/workbench.py doctor --online",
     "create_film": "python tools/workbench.py init projects/my-film --brief \"Your film idea\"",
-    "fast": "--mode fast",
-    "deno": "--uhd"
-  }
+    "stop_after_fast_film": "--stage 1",
+    "straight_to_4k": "--stage 3",
+    "continue_to_stage": "python tools/workbench.py stage projects/my-film --to 2",
+    "run_technical_jobs": "python tools/workbench.py run projects/my-film --comfy-root YOUR_COMFY_ROOT",
+    "pi_h3_fast_mode": "--mode fast"
+  },
+  "default_stage": 2,
+  "stages": {
+    "1": "fast film 960x544",
+    "2": "1080p master",
+    "3": "4K"
+  },
+  "starter_prompts": "docs/STARTER_PROMPTS.md"
 }

@@ -3,6 +3,21 @@ from pathlib import Path
 from wb_backend import *
 from wb_graph import compiled
 import wb_fast as fast
+import wb_uhd as uhd
+
+# s1_format -> (stage 1 frame size, stage 2 frame size). The master is always cropped to 1920x1080.
+S1_FORMATS={'864x480':((864,480),(1952,1088)),'960x544':((960,544),(1920,1088))}
+
+def dims(plan):
+    """Frame sizes of stages 1 and 2. A plan without s1_format keeps the size used before v0.3.0."""
+    return S1_FORMATS[plan.get('s1_format','864x480')]
+
+def target(plan):
+    """Last stage this film should reach: 1 fast film, 2 1080p master, 3 4K."""
+    n=plan.get('stage',3 if plan.get('uhd') else 2)
+    if n not in (1,2,3) or isinstance(n,bool):raise ValueError('stage must be 1, 2 or 3')
+    if plan.get('uhd') and n!=3:raise ValueError('Plan asks for uhd and for stage '+str(n)+'. Keep only stage.')
+    return n
 
 def asset(p,name):
     path=(p/name).resolve()
@@ -15,11 +30,17 @@ def schedule(plan):
     fast.route(plan)
     fast.chain_warning(plan)
     if mode not in ('fast','quality') or (mode=='fast' and plan.get('uhd')):
-        raise ValueError('Choose quality, quality plus UHD, or fast')
+        raise ValueError('Choose quality (stage 1, 2 or 3) or fast')
+    if mode=='fast' and 'stage' in plan:raise ValueError('Stages 1 to 3 belong to quality mode. Fast mode has no stages.')
+    if mode=='fast' and 's1_format' in plan:raise ValueError('s1_format belongs to quality mode')
+    if plan.get('s1_format','864x480') not in S1_FORMATS:raise ValueError('s1_format must be 960x544 or 864x480')
+    if plan.get('uhd_window',158) not in uhd.WINDOWS:raise ValueError('uhd_window must be 158 or 90')
+    stop=target(plan) if mode=='quality' else 2
+    s2w,s2h=dims(plan)[1]
     scenes=plan['scenes']
     if not scenes:raise ValueError('Plan at least one scene')
     jobs=[]
-    for stage in (['fast'] if mode=='fast' else ['s1','s2']):
+    for stage in (['fast'] if mode=='fast' else ['s1','s2'] if stop>1 else ['s1']):
         for c,scene in enumerate(scenes):
             if not 1<=len(scene['shots'])<=10:raise ValueError('Use 1 to 10 shots per scene')
             if scene.get('stock4') and mode!='fast':raise ValueError('Stock4 is a fast retake')
@@ -41,14 +62,16 @@ def schedule(plan):
                 jobs.append((stage,c,i))
             if stage=='s2' and len(scene['shots'])>1:
                 count=sum(visible(mode,i,s) for i,s in enumerate(scene['shots']))
-                if count*1952*1088*12>40e9:
+                if count*s2w*s2h*12>40e9:
                     raise ValueError('Joint decode exceeds 40 GB. Plan shorter chains before rendering.')
                 jobs.append(('decode',c))
         jobs.append(('preview',) if stage=='s1' else ('master',))
-    if plan.get('uhd'):
-        for c,scene in enumerate(scenes):
-            for i,s in enumerate(scene['shots']):
-                jobs.extend(('uhd',c,i,j) for j,_ in enumerate(windows(s['frames'],56 if i else 0)))
+    if stop==3:
+        # Refine every link first, then decode: the models are loaded once per group.
+        links=[(c,i,s) for c,scene in enumerate(scenes) for i,s in enumerate(scene['shots'])]
+        jobs.extend(('uhd',c,i) for c,i,s in links)
+        for c,i,s in links:
+            jobs.extend(('uhddec',c,i,j) for j,_ in enumerate(uhd.windows(s['frames'],i,plan.get('uhd_window',158))))
         jobs.append(('final4k',))
     return jobs
 
@@ -58,6 +81,7 @@ def binding(p,plan,job):
     stage=job[0]
     base=dict(mode=plan['mode'],review=plan['review'],family=plan['family'],brief=plan['brief'],
               model_map=plan.get('models',{}))
+    if 's1_format' in plan:base['s1_format']=plan['s1_format']
     if stage in ('fast','s1','s2','uhd'):
         scene=plan['scenes'][job[1]]
         s=scene['shots'][job[2]]
@@ -66,23 +90,12 @@ def binding(p,plan,job):
         base.update(shot=s,stock4=scene.get('stock4',False),files=[[n,sha(asset(p,n))] for n in names])
         if stage=='fast' and fast.route(plan)=='obvpm':
             base.update(fast_route='obvpm',provider_settings_sha=sha(Path(plan['obvpm_settings'])))
+    if stage=='uhddec':base['uhd_window']=plan.get('uhd_window',158)
     if stage=='master':
         base.update(finish=plan.get('finish',{}),light=[[c.get('match_light',True),c.get('flicker',[])] for c in plan['scenes']])
         for role in ('score','repaired_audio'):
             if base['finish'].get(role):base[role]=sha(asset(p,base['finish'][role]))
     return base
-
-def slice_uhd(path,dest,frames,first):
-    import wb_latent as L
-    data,meta=L.st_lesen(path)
-    v=data['video']
-    if v.shape!=(1,24,L.tokens_fuer_bilder(frames),68,122):
-        raise ValueError('Expected the original 1952x1088 S2 AV latent')
-    a=first//17*5
-    b=L.ton_token(first)
-    part=dict(video=v[:,:,a:a+27,:,1:-1],audio=data['audio'][...,b:b+150])
-    if part['audio'].shape[-1]!=150:raise ValueError('Insufficient S2 audio tokens')
-    L.st_schreiben(str(dest),part,meta)
 
 def run_job(p,plan,records,job,root,out):
     stage=job[0]
@@ -102,13 +115,12 @@ def run_job(p,plan,records,job,root,out):
                 parts.extend(file('s1',c,i) for i in range(len(n)))
                 counts.extend(n)
             elif stage=='final4k':
-                # Batch per shot to avoid opening dozens of UHD decoders simultaneously.
-                small=[]
+                links=[]
                 for i,s in enumerate(scene['shots']):
-                    ws=list(windows(s['frames'],56 if i else 0))
-                    small.append(concat([file('uhd',c,i,j) for j in range(len(ws))],[w[2] for w in ws],
-                                        out/f'u{c}_{i}.mp4',False,'crop=3840:2160:0:8'))
-                parts.append(concat(small,n,out/f'scene{c}.mp4',False))
+                    ws=uhd.windows(s['frames'],i,plan.get('uhd_window',158))
+                    links.append(dict(frames=s['frames'],files=[(first,count,file('uhddec',c,i,j))
+                                                               for j,(first,count) in enumerate(ws)]))
+                parts.append(uhd.assemble(links,out/f'scene{c}.mp4',sum(n)))
                 counts.append(sum(n))
             elif mode=='quality':
                 parts.append(file('decode',c) if len(n)>1 else file('s2',c,0))
@@ -129,7 +141,7 @@ def run_job(p,plan,records,job,root,out):
                 parts.append(movie);counts.append(sum(n))
         if stage=='preview':
             concat(parts,counts,result)
-            wh=(864,480)
+            wh=dims(plan)[0]
         else:
             scale='crop=1920:1080' if stage=='master' and mode=='quality' else None
             picture=concat(parts,counts,out/'picture.mp4',mode=='fast',scale,True)
@@ -163,18 +175,26 @@ def run_job(p,plan,records,job,root,out):
     if stage=='decode':
         import wb_latent as L
         n=sum(sizes[c])
-        gb=L.ram_gb(n,1952,1088)
+        s2wh=dims(plan)[1]
+        gb=L.ram_gb(n,*s2wh)
         if gb>40 or (L.ram_frei_gb() or 0)<gb+6:
             raise ValueError(f'Joint decode needs about {gb+6:.1f} GB free RAM. Shorten scene or free RAM.')
         combined=L.gesamt_latent([dict(nr=i+1,bilder=k,s2_latent=rec('s2',c,i)['latent']) for i,k in enumerate(sizes[c])])
         L.st_schreiben(str(staged),{k:combined[k] for k in ('video','audio')},combined['meta'])
         g=compiled('decode',1,{},ns,slots={'ld':(ns,1)})
         path=render(g,'sv',root,out,mapping)
-        probe(path,n,1952,1088)
+        probe(path,n,*s2wh)
         return path,None
     i=job[2]
     s=scene['shots'][i]
     n=sizes[c][i]
+    if stage=='uhddec':
+        first,count=uhd.windows(s['frames'],i,plan.get('uhd_window',158))[job[3]]
+        uhd.slice_window(file('uhd',c,i),rec('s2',c,i)['latent'],root/'output',ns,s['frames'],first,count)
+        g=compiled('uhddec',1,{},ns,slots={'lr':(ns+'_r',1),'ls':(ns+'_s',1)})
+        path=render(g,'sv_vierk',root,out,mapping)
+        probe(path,count,3840,2176,False)
+        return path,None
     opening=asset(p,scene['image'])
     stock=scene.get('stock4',False)
     if stage=='fast' and fast.route(plan)=='obvpm':
@@ -187,14 +207,15 @@ def run_job(p,plan,records,job,root,out):
         slots['ld_s1']=slot('s1',i)
         if i:slots['ld2']=slot(stage,i-1)
     if stage=='uhd':
-        window=list(windows(s['frames'],56 if i else 0))[job[3]]
-        slice_uhd(rec('s2',c,i)['latent'],staged,s['frames'],window[0])
+        window=uhd.noise([x['frames'] for x in scene['shots']],i)
+        uhd.crop_s2(rec('s2',c,i)['latent'],staged,s['frames'])
         slots={'load':(ns,1)}
     from wb_backend import stage as upload
     g=compiled('stock4' if stock else stage,i+1,s,ns,upload(root,opening),
         [upload(root,asset(p,r)) for r in scene.get('refs',[])],
-        [upload(root,asset(p,r)) for r in s.get('voices',[])],slots,window)
-    path=render(g,{'s1':'s1_save','s2':'31','fast':'41','uhd':'sv_vierk'}[stage],root,out,mapping)
+        [upload(root,asset(p,r)) for r in s.get('voices',[])],slots,window,dims(plan) if 's1_format' in plan else None)
+    if stage=='uhd':return render(g,'save',root,out,mapping,True),None
+    path=render(g,{'s1':'s1_save','s2':'31','fast':'41'}[stage],root,out,mapping)
     if stage=='fast':
         probe(path,s['frames'],1344,768)
         a=int(i>0)
@@ -204,8 +225,5 @@ def run_job(p,plan,records,job,root,out):
            '-c:v','libx264','-preset','fast','-crf','17','-c:a','aac','-b:a','192k',result)
         probe(result,n,1344,768)
         return result,None
-    if stage=='uhd':
-        probe(path,window[2],3840,2176,False)
-        return path,None
-    probe(path,n,*((864,480) if stage=='s1' else (1952,1088)))
+    probe(path,n,*dims(plan)[0 if stage=='s1' else 1])
     return path,root/'output'/(ns+'_'+stage)/f'clip_{i+1:05}.safetensors'

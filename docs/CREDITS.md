@@ -10,6 +10,9 @@ Filmworkbench combines existing model/node work with a project-folder workflow a
 | lightx2v | Turbo-8 continuation LoRA | [Turbo weights](https://huggingface.co/lightx2v/Minimax-h3-Turbo) |
 | NikoDemon80 | Motion Context, AV latent save/load and context trimming | [H3 Motion Context](https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context) |
 | LBH-123-AI | Learned latent upscale implementation and checkpoint | [Nodes](https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler) · [Weights](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler) |
+| Deno2026 | 4K: DenoMix weights and tiled sampler, called by our add-on but not included (GPL-3.0) | [Nodes](https://github.com/Deno2026/comfyui-deno-custom-nodes) · [Weights](https://huggingface.co/Deno2026/MiniMax-H3-DenoMix) |
+| Zironic | 4K: attention and memory optimizations | [H3-Optimizations](https://github.com/Zironic/H3-Optimizations) |
+| RunningHubAI | 4K: pruned DMD LoRA | [Weights](https://huggingface.co/RunningHubAI/rh-minimax-h3-dmd-ref2va-8step-turbo-pruned.safetensors-lora) |
 | roycho87 | Context/keystone nodes used in historical chains | [geiru_context_suite](https://github.com/roycho87/geiru_context_suite) |
 | OBVPM / chanon | Timeline and two-stage workflow work informing the production setup; historical stage helper | [Timeline project](https://github.com/chanon/comfyui-obvpm-timeline) · [u/obvpm's workflow post](https://www.reddit.com/r/StableDiffusion/comments/1x4z41u/updated_obvpm_timeline_workflow_v014007/) |
 
