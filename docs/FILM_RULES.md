@@ -52,6 +52,8 @@ Evidence: three blind pairs out of three, two films, stage 1. One take spoke an 
 ## 3. Acting
 
 - **One small behaviour per line.** Write how the line is said and what the face does, next to the line: `raising his eyes as he begins, says in a low, tight voice: <d>...</d>`. Keep it plain: ordinary lines need nothing more.
+- **When in doubt, quieter (must).** H3 plays exactly the mood you write. So give each person one basic mood per scene, such as `hurt, but quiet`, and note it in the plan. It changes only in small steps, and only because of something the viewer sees or hears right then. Someone gets loud at most once in a film, and only if the plan says so. Action and horror may be louder.
+  - Evidence: one blind pair, stage 1. The quiet version of a quarrel won against one that rose step by step to a single loud line. In an earlier film the same quarrel jumped from calm to shouting, and the director found it too much.
 - **Emotional moments (must).** When someone is moved, or reacts to what they hear or see, in a close-up or medium shot, write the reaction as it unfolds: the eyes first, then the head or lips. Use one or two small signs, never more. Add one quiet breath to `overall_soundscape` and, if the person speaks, say what goes on inside them (below). Nowhere else: not in wide shots, not in ordinary talk. The plan marks these moments.
   - Listener: `When he has finished, her eyes move first, down to the watch, then her head follows a little, and she swallows once.` Sound: `one quiet breath from <Subject 1> after the line`
   - Speaker: `Her eyes react first, widening on the photograph; only then her lips part with one short, caught breath.` Line: `says almost in a whisper, unsteady with disbelief: <d>...</d>`
@@ -129,7 +131,7 @@ The checks have limits, so that they don't eat the time:
 
 | When | What is checked |
 |---|---|
-| **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
+| **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
 | **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? |
 | **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Do faces, hands and objects stay right? Are all words there, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
 | **4. Every finished scene**, as a whole | Cuts and joins: actions shown twice, jumps in position, light or speed. Do this while the next scene renders. |
