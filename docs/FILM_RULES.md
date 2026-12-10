@@ -25,7 +25,7 @@ H3 speaks at a fixed pace, in German about 0.28 seconds per word. It doesn't str
 
 1. **Write the exchange first**, then divide it into clips. Keep a question and its answer in the same clip.
 2. **Fit the clip to the talk.** Seconds needed = start + words × 0.28 + 1.2 per change of speaker + 1 at the end. Start is 0.5 in the first clip of a scene and 5 in a continuation. Multiply by 24 and round up to a valid length (124, 141, 158 … 345). So 243 frames hold about three short lines in a first clip, but only one or two (about 10 words) in a continuation. For more, use 260 to 345 frames. Prefer fewer, fuller clips: many short ones cost more renders and checks.
-3. **Line, cut, answer.** Put the cut where the line should end, plus 0.3 s. Cut to a close-up of the person who answers, and write `Right after the cut, ... answers at once`. Aim for 1 to 1.5 seconds between speakers.
+3. **Line, cut, answer.** Put the cut where the line should end, plus 0.3 s. Cut to a close-up of the person who answers, and write `Right after the cut, ... answers at once`. Aim for 1 to 1.5 seconds between speakers. Only in an emotional moment (section 3) leave out `answers at once`: the reaction comes first, so plan about 2 seconds more.
 4. **In a continuation clip** the first 56 frames (2.3 s) repeat the clip before. Start the first line at second 5; the lines after it follow closely. A join therefore costs about 4 seconds without speech. Put it where the scene can use a reaction or an action, never between a question and its answer. This silence alone is no reason to retry.
 5. **A pause lasts as long as something new happens in it.** Someone does, sees, understands or decides something. Once that has arrived, go on. Every cause gets its effect: a question an answer, news a reaction that fits its weight. After a heavy line stay on the listener for two to three seconds, so that it lands. Don't aim for a fixed length, and don't cut every pause: talk without any air sounds chopped.
 6. **If a line is dropped, the clip gets shorter too.** Otherwise someone stares in silence for the time the line would have taken.
@@ -113,7 +113,7 @@ The checks have limits, so that they don't eat the time:
 |---|---|
 | **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
 | **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? |
-| **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does something new happen in a silence over 3 seconds? |
+| **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Do faces, hands and objects stay right? Are all words there, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
 | **4. Every finished scene**, as a whole | Cuts and joins: actions shown twice, jumps in position, light or speed. Do this while the next scene renders. |
 | **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what the story is and where they stumbled. Then they judge the pauses (below). Only then do they read the plan and compare. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
 
@@ -143,6 +143,7 @@ A reviewer who is only told to look for faults misses things. So the worker writ
 | **Room** | Same door, window and lamp in the same place as in the first wide shot? Is the door still open or shut as before? |
 | **Place** | Is each person where the clip before left them, still sitting or standing? |
 | **Prop** | Same object in the first close-up and in this one: size, parts, lid open or shut, what is inside? Who holds it? |
+| **Reaction** | After his line, do her eyes move down to the watch, as planned? |
 | **Meaning** | Can the person really see what they react to? Does the photograph face them? |
 
 Rules for the answers:

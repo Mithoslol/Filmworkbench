@@ -8,7 +8,7 @@ Build the film's images before submitting clips. The video runner accepts finish
 4. Put the reviewed opening image in `scene.image`. In quality mode, `scene.refs` lists, as single pictures: portrait and full body of each visible character, then the empty views of the room, then the current state of important props. In the prompt describe only the side of the room a shot shows. `<Picture 1>` in the prompt means the first entry of `refs`; `image` isn't counted. In Fast, put the character reference images or a reviewed identity sheet for each character in `scene.refs`. These feed identity references at strength 0.7. Empty `refs: []` still works. Fast voice-reference conditioning is unavailable; sound is native to the clip.
 
 ```json
-{"image":"images/kitchen_opening.png","refs":["images/anna_portrait.png","images/anna_body.png","images/ben_portrait.png","images/ben_body.png"],
+{"image":"images/kitchen_opening.png","refs":["images/anna_portrait.png","images/anna_body.png","images/ben_portrait.png","images/ben_body.png","images/kitchen_a_empty.png","images/kitchen_b_empty.png"],
  "shots":[{"prompt":"Your scene directions","frames":243,"seed":1234}]}
 ```
 

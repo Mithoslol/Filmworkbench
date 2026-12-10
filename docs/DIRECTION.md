@@ -52,20 +52,20 @@ A scrape of metal on wood, rain at the windows. No voices.
 non_diegetic_music: N/A
 ```
 
-Example continuation from the v0.3.0 test film, shortened, with the line in English. Pictures 1–4 are the portrait and full body of both people. Note the room described in words, the cut, the line after second 5 and the mouth closing afterwards. This older example has only one line; if someone answers, add the answer right after a cut, as below it.
+Example continuation based on the v0.3.0 test film, shortened, with the line in English. Pictures 1–4 are the portrait and full body of both people, 5 and 6 the [two empty views of the room](FILM_RULES.md#two-views-per-room-must-stages-1-to-3), which that film didn't have yet. Each shot describes only the side it shows. Note the cut, the line after second 5 and the mouth closing afterwards. This older example has only one line; if someone answers, add the answer right after a cut, as below it.
 
 ```text
 subject_definitions:
 <Subject 1> is a woman of about forty-two with dark brown hair tied back, wearing a bottle-green wool coat over a grey knit sweater, shown in <Picture 1> and <Picture 2>; only the person is taken from these pictures.
 <Subject 2> is an old watchmaker with white hair, a short beard and thin gold glasses, wearing a leather apron, shown in <Picture 3> and <Picture 4>; only the person is taken from these pictures.
-<Subject 3> is the small workshop at dusk: a long dark oak counter with a green desk lamp, a back wall of wooden clocks, and opposite it the glazed shop door beside a window.
+<Subject 3> is the small workshop at dusk, one room with two sides. Clock side, behind <Subject 2>: a back wall of wooden clocks. Shop front side, behind <Subject 1>: a window on the left, a closed glazed shop door on the right. Between them stands a long dark oak counter with a green desk lamp. It is shown in <Picture 5> (clock side) and <Picture 6> (shop front side); both pictures are empty and only the room is taken from them.
 summary:
 [reference generation + temporal continuation] Continue the supplied AV motion context. Two shots inside <Subject 3>: <Subject 1> asks for a moment of time.
 retention_analysis:
 <Subject 1>, <Subject 2> and <Subject 3> stay the same throughout.
 detailed_description:
-Continue the established wide shot from behind the counter without restarting the action.
-[Shot 2] At 00:03.500, the camera cuts to a static medium close-up of <Subject 1> at the counter, the glazed shop door and the window behind her. She looks at <Subject 2>. At 00:05.000 <Subject 1> (S1), with a calm, low, slightly husky female voice, says: <d>[English] It won't take long. Please.</d> Her lips match the words, then she closes her lips.
+Continue the established wide shot from behind the counter toward the shop front side as in <Picture 6>, without restarting the action.
+[Shot 2] At 00:03.500, the camera cuts to a static medium close-up of <Subject 1> at the counter, seen toward the shop front side as in <Picture 6>: the window on the left behind her, the closed glazed shop door on the right behind her. She looks at <Subject 2>. At 00:05.000 <Subject 1> (S1), with a calm, low, slightly husky female voice, says: <d>[English] It won't take long. Please.</d> Her lips match the words, then she closes her lips.
 In the final frame: medium close-up of <Subject 1> at the counter, the shop door behind her.
 overall_soundscape:
 Steady ticking of many wall clocks in a small quiet room.
@@ -77,7 +77,7 @@ For Fast, compose the cast and room together in the first image and describe the
 The answer, as another shot (adjust the time to where the line should end, plus 0.3 s):
 
 ```text
-[Shot 3] At 00:07.500, the camera cuts to a close-up of <Subject 2> in front of the wall of clocks. Right after the cut, raising his eyes to <Subject 1> as he begins, <Subject 2> (S2), with a dry, warm old male voice, answers at once: <d>[English] Then show me.</d> His lips match the words, then he closes his lips.
+[Shot 3] At 00:07.500, the camera cuts to a close-up of <Subject 2>, seen toward the clock side as in <Picture 5>: the wall of clocks behind him. Right after the cut, raising his eyes to <Subject 1> as he begins, <Subject 2> (S2), with a dry, warm old male voice, answers at once: <d>[English] Then show me.</d> His lips match the words, then he closes his lips.
 ```
 
 In every check, name the room faults first: a wall or door that changed, furniture at another height, people who look past each other, a figure that seems pasted in front of the room.

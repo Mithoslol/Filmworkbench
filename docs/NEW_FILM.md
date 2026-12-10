@@ -44,7 +44,7 @@ Write `plan.md`: story, style, floor map of each room, characters, the prop tabl
 Then fill in `production.json`. A *scene* is a chain of clips in one place. A *shot* is one generated clip and may contain cuts.
 
 ```json
-{"image": "opening.png", "refs": ["anna_portrait.png", "anna_body.png", "watch_open.png"], "shots": [
+{"image": "opening.png", "refs": ["anna_portrait.png", "anna_body.png", "shop_a_empty.png", "shop_b_empty.png", "watch_open.png"], "shots": [
   {"prompt": "Opening directions", "frames": 243, "seed": 100},
   {"prompt": "Continuation directions", "frames": 243, "seed": 101}
 ]}
@@ -92,7 +92,7 @@ python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language en --report t
 
 `--language` is the film's language. Without [Whisper](SETUP.md#6-check) you can't check speech; tell the user to listen to it.
 
-The reviewer looks for: wrong or changing faces, hands and objects; a room that changes; people who jump or look past each other; furniture at another height; a prop in the wrong state; silences in which nothing new happens; missing, wrong or cut-off words; mouths moving without speech. Nothing else.
+Give the reviewer the room map, the prop table, the marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. That is the whole list.
 
 After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer goes through all of it without knowing the plan, then compares it with the plan, including both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
 
@@ -104,7 +104,7 @@ python tools/wb_pauses.py list FILM.mp4 --report film.json --out pauses
 python tools/wb_pauses.py trim FILM.mp4 --report film.json --remove 63.0-67.8 --out FILM_shorter.mp4
 ```
 
-`trim` makes a new file and leaves the film alone. Use the same `--remove` list on the 1080p and 4K film.
+`trim` makes a new file and leaves the film alone. Note the `--remove` list in `corrections.md` and use it on the 1080p and 4K film too.
 
 ## 5. Stages 2 and 3
 
@@ -119,7 +119,7 @@ If decoding a scene fails, find the cause and `retry` once. If it fails again, `
 
 ## 6. Deliver
 
-Give the user the file paths from `status`, the time it took and what isn't perfect. Keep "MiniMax H3" in the credits; the runner adds it.
+Give the user the file paths from `status` (if you trimmed pauses, the shortened file of each instead), the time it took and what isn't perfect. Keep "MiniMax H3" in the credits; the runner adds it.
 
 ## Finishing options
 
