@@ -52,7 +52,7 @@ Then fill in `production.json`. A *scene* is a chain of clips in one place. A *s
 
 - `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then the empty views of the room, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages.
 - `frames` is 124, 141, 158 … 345 (24 per second). A continuation repeats 56 frames, so its new part is 56 shorter.
-- `"voices": ["anna.wav"]` is optional: up to three voice samples per clip, `<Audio 1>` in the prompt. The test film used none. It described each voice in the same words in every prompt, and that held well enough. To make a sample, cut a clean line from a finished clip.
+- `"voices": ["anna.wav"]` lists up to three voice samples per clip; the first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)), and the runner stops if the entry is missing. Use `[]` if everyone in the clip speaks for the first time. `"voice_samples": false` at the top level turns the rule off.
 - Plan at most 6 clips per scene; that's tested. With 243 frames the runner refuses more than 8.
 
 Have a fresh reviewer read the plan. Fix what they ask, at most twice. Then:
@@ -82,6 +82,12 @@ python tools/workbench.py retry projects/watch --job s1-0-0 --note "hand passes 
 ```
 
 `s1-0-0` is stage 1, first scene, first clip. `retry` sets that job and everything built on it aside; files stay. Retry first, then edit. Write the prompt of a continuation from what the last clip really shows at its end.
+
+After the first talking clip, cut a voice sample per speaker. Take the times from the transcript. Seeking before `-i` keeps it exact:
+
+```sh
+ffmpeg -ss 2.5 -t 3.2 -i CLIP.mp4 -vn -ac 1 -ar 44100 projects/watch/anna.wav
+```
 
 Make frames for the reviewer, about one per half second, and a transcript:
 

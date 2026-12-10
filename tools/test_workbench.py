@@ -28,6 +28,24 @@ class FilmTests(unittest.TestCase):
         p['scenes'][0]['shots']*=5
         with self.assertRaisesRegex(ValueError,'40 GB'):jobs.schedule(p)
 
+    def test_voice_samples(self):
+        p=wb.preset('','quality',False,'claude',False)
+        a=p['scenes'][0]['shots'][0]
+        a['prompt']='<d>[English] Hello.</d>'
+        b=copy.deepcopy(a)
+        p['scenes'].append(dict(image='opening.png',refs=[],shots=[b,dict(prompt='She walks.',frames=243,seed=1)]))
+        jobs.voice_gate(p,('s1',0,0))
+        jobs.voice_gate(p,('s1',1,1))
+        with self.assertRaisesRegex(ValueError,'voice samples'):jobs.voice_gate(p,('s1',1,0))
+        b['voices']=['anna.wav']
+        with self.assertRaisesRegex(ValueError,'<Audio 1>'):jobs.voice_gate(p,('s1',1,0))
+        b['prompt']+=' <Audio 1>'
+        jobs.voice_gate(p,('s1',1,0))
+        b['voices']=[]
+        jobs.voice_gate(p,('s1',1,0))
+        del b['voices'],p['voice_samples']
+        jobs.voice_gate(p,('s1',1,0))
+
     def test_fast_lengths(self):
         p=wb.preset('','fast',False,'codex',False)
         c=p['scenes'][0]

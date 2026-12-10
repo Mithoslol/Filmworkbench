@@ -12,7 +12,7 @@ import wb_setup
 import wb_fast
 from wb_receipt import load, save, sha
 from wb_backend import RenderFailed
-from wb_jobs import binding, schedule, key, run_job, visible, dims, target, S1_FORMATS
+from wb_jobs import binding, schedule, key, run_job, visible, dims, target, voice_gate, S1_FORMATS
 
 STAGES={1:('preview','stage 1, fast film'),2:('master','stage 2, 1080p master'),3:('final4k','stage 3, 4K')}
 TECHNICAL=('s2','decode','uhd','uhddec','preview','master','final4k')
@@ -23,7 +23,7 @@ def preset(brief,mode,uhd,family,guided,s1_format=None,stage=None):
     if uhd and stage not in (None,3):raise ValueError('--uhd means --stage 3')
     plan=dict(brief=brief,mode=mode,family=family,review='guided' if guided else 'autonomous',
               scenes=[dict(image='opening.png',refs=[],shots=[dict(prompt='',frames=243,seed=1234)])])
-    if mode=='quality':plan.update(stage=stage or (3 if uhd else 2),s1_format=s1_format or '960x544')
+    if mode=='quality':plan.update(stage=stage or (3 if uhd else 2),s1_format=s1_format or '960x544',voice_samples=True)
     return plan
 
 def doctor(a,plan=None):
@@ -242,6 +242,7 @@ def project(a):
     if not cpu and (not a.comfy_root or not (a.comfy_root/'input').is_dir() or not (a.comfy_root/'output').is_dir()):
         raise ValueError('Specify --comfy-root with input and output subdirectories')
     if not r:
+        voice_gate(plan,job)
         r=dict(binding=binding(p,plan,job),id=uuid.uuid4().hex,started=time.time())
         if job[0] in ('fast','s1'):r['input_review']=attestation(a,plan)
         records[name]=r

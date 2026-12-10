@@ -32,6 +32,23 @@ H3 speaks at a fixed pace, in German about 0.28 seconds per word. It doesn't str
 
 Rules 2 and 3 together won a blind test against the old form, but with one scene in the first clip of a chain. In continuation clips they are untested. Fast mode cuts its clips differently, so there rule 4 doesn't apply.
 
+### One voice per person (must, stages 1 to 3)
+
+Without a sample H3 invents the voice again in later clips, often deeper, like an audiobook reader. So give it one:
+
+1. Render the first talking clip as usual. When it is accepted, cut one clean line per speaker out of it: 2 to 5 seconds, normal mood, nobody else talking.
+2. From then on, every clip in which that person speaks gets the sample in `voices`, and the prompt binds it. Keep the voice description in the same words. Silent clips get no sample.
+3. Whoever speaks for the first time later gets a sample from that clip.
+
+| Section of the prompt | Add |
+|---|---|
+| `subject_definitions` | `<Audio 1> is the voice-timbre reference for <Subject 1>.` |
+| `summary` | `[reference generation + audio reference]`; in a continuation `[reference generation + audio reference + temporal continuation]` |
+| `retention_analysis` | `<Audio 1>: reference - its vocal timbre guides the dialogue delivery of <Subject 1> without copying the original signal or its words.` |
+| The line | `<Subject 1> (S1), in the same voice referenced from <Audio 1>, with her low, warm voice, says ...` |
+
+Evidence: three blind pairs out of three, two films, stage 1. One take spoke an extra sound before its line and one said a word wrong, so read the transcript.
+
 ## 3. Acting
 
 - **One small behaviour per line.** Write how the line is said and what the face does, next to the line: `raising his eyes as he begins, says in a low, tight voice: <d>...</d>`. Keep it plain: ordinary lines need nothing more.

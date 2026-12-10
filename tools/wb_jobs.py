@@ -77,6 +77,18 @@ def schedule(plan):
 
 def key(job):return '-'.join(map(str,job))
 
+def voice_gate(plan,job):
+    """Every talking clip after the first one names its voice samples. Older projects don't set voice_samples."""
+    if not plan.get('voice_samples') or job[0]!='s1':return
+    s=plan['scenes'][job[1]]['shots'][job[2]]
+    talking=[(c,i) for c,scene in enumerate(plan['scenes']) for i,x in enumerate(scene['shots']) if '<d>' in x['prompt']]
+    if job[1:] not in talking or job[1:]==talking[0]:return
+    if 'voices' not in s:
+        raise ValueError(f'{key(job)} has dialogue but no voice samples. Cut a clean line per speaker from a finished clip and list '
+                         'the files in "voices". Use [] if everyone in this clip speaks for the first time.')
+    for n in range(1,len(s['voices'])+1):
+        if f'<Audio {n}>' not in s['prompt']:raise ValueError(f'{key(job)}: the prompt never uses <Audio {n}>')
+
 def binding(p,plan,job):
     stage=job[0]
     base=dict(mode=plan['mode'],review=plan['review'],family=plan['family'],brief=plan['brief'],

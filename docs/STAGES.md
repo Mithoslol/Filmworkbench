@@ -48,7 +48,7 @@ One agent, the *worker*, plans and makes the film. Each check goes to a *fresh r
 2. **Plan check.** One fresh reviewer reads it and approves it, with conditions if needed. The worker fixes those, then records the approval.
 3. **Pictures.** Empty rooms from both sides, characters, props, then one start picture per scene.
 4. **Picture check.** All start pictures of a room are compared side by side before the first clip of that room: people, room, furniture height, eyelines, props.
-5. **Clips (stage 1).** Render one clip, let a fresh reviewer look at it, then `accept` or `retry`. After three failed tries, simplify the action. When a scene is finished, a fresh reviewer looks at it as a whole while the next one renders.
+5. **Clips (stage 1).** Render one clip, let a fresh reviewer look at it, then `accept` or `retry`. After three failed tries, simplify the action. After the first talking clip, the worker cuts a voice sample per speaker for all later clips. When a scene is finished, a fresh reviewer looks at it as a whole while the next one renders.
 6. **Film check.** One fresh reviewer goes through the whole stage 1 film, first without knowing the plan, then with it. Repairs happen now, because later stages keep the picture content.
 7. **Stage 2**, then a technical look: does it play, is the picture clean, is the sound in place? The story is not reviewed again.
 8. **Stage 3**, if wanted, with the same technical look.
