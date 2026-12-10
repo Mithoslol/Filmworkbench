@@ -82,7 +82,8 @@ Invent a room once, then only put people and props into it. H3 makes up every si
 4. **In each shot, describe only the side that is visible:** `seen from behind the counter toward the shop front side as in <Picture 6>: the window on the left behind her, the closed door on the right behind her.` Text alone isn't enough.
 5. **Start each chain on its widest shot.** Close-ups come inside the clip.
 6. **In dialogue keep each person on the same side of the frame.** The room turns around, the people don't: both cameras stand on the same side of the line between them, as over a shoulder.
-7. **When a new chain continues the action**, put the last frame of the clip before beside the start picture. Place, posture, hands and props must match. If not, make the start picture again.
+7. **Same place, same moment: keep the chain running. New place or a clear jump in time: new start picture.** Where possible, end the last clip of a chain on a wide view that shows people and props. H3 makes the reverse shots inside the clip.
+   A chain holds about a minute, or the 1080p decode runs out of memory. So plan the change of place or time before that. If the action has to go on in a new chain, put the last frame of the clip before beside the new start picture and check where each person stands first, then posture, hands and props. If something doesn't match, make the picture again.
 
 Add a third view only if a side wall matters, the room changes for good, or the place is an irregular one outdoors. The pictures hold the room, not the people's places: those still belong in the prompt. H3 takes at most nine reference pictures.
 
