@@ -4,7 +4,6 @@ from array import array
 from fractions import Fraction
 import math
 import re
-from statistics import median
 import subprocess
 import sys
 
@@ -26,7 +25,8 @@ def window_levels(samples, start, end):
 
 
 def loud_windows(levels):
-    threshold = max(median(levels) * 10 ** 0.6, 1e-12)
+    # Quiet level = 10th percentile + 10 dB. A median counts faint word endings as room tone and mirrors them.
+    threshold = max(sorted(levels)[len(levels) // 10] * 10, 1e-12)
     return [value > threshold for value in levels]
 
 
