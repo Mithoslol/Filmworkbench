@@ -50,7 +50,7 @@ Then fill in `production.json`. A *scene* is a chain of clips in one place. A *s
 ]}
 ```
 
-- `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages.
+- `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then the empty views of the room, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages.
 - `frames` is 124, 141, 158 … 345 (24 per second). A continuation repeats 56 frames, so its new part is 56 shorter.
 - `"voices": ["anna.wav"]` is optional: up to three voice samples per clip, `<Audio 1>` in the prompt. The test film used none. It described each voice in the same words in every prompt, and that held well enough. To make a sample, cut a clean line from a finished clip.
 - Plan at most 6 clips per scene; that's tested. With 243 frames the runner refuses more than 8.

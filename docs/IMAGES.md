@@ -3,9 +3,9 @@
 Build the film's images before submitting clips. The video runner accepts finished local image files; it does not call an image service. Bring your own images or configure an authorized image tool in your chat host.
 
 1. Make a portrait and a full-body reference for each fictional character, with consistent face and clothes. Keep movable story props on separate reference sheets.
-2. Make an **empty location view**: architecture, fixed furniture, light and camera position, without people. Keep this as a reusable room reference.
+2. Make an **empty location view**: architecture, fixed furniture, light and camera position, without people. Keep this as a reusable room reference. If the film shows the room from both sides, make [a second empty view](FILM_RULES.md#two-views-per-room-must-stages-1-to-3) looking back.
 3. Generate each scene's **opening frame from those references**: the location, portrait/full-body references of the visible characters, and relevant props. Specify where each character stands or sits, their facing direction, camera and the actual starting state. Plan the intended change separately in the clip directions. This is reference-conditioned image generation. Check the generated placement before video; do not assume that mentioning a character in the video prompt will place them correctly.
-4. Put the reviewed opening image in `scene.image`. In quality mode, `scene.refs` lists, as single pictures: portrait and full body of each visible character, then the current state of important props. The room is already in the opening image; describe it in words in the prompt, or add the empty room as a last reference. `<Picture 1>` in the prompt means the first entry of `refs`; `image` isn't counted. In Fast, put the character reference images or a reviewed identity sheet for each character in `scene.refs`. These feed identity references at strength 0.7. Empty `refs: []` still works. Fast voice-reference conditioning is unavailable; sound is native to the clip.
+4. Put the reviewed opening image in `scene.image`. In quality mode, `scene.refs` lists, as single pictures: portrait and full body of each visible character, then the empty views of the room, then the current state of important props. In the prompt describe only the side of the room a shot shows. `<Picture 1>` in the prompt means the first entry of `refs`; `image` isn't counted. In Fast, put the character reference images or a reviewed identity sheet for each character in `scene.refs`. These feed identity references at strength 0.7. Empty `refs: []` still works. Fast voice-reference conditioning is unavailable; sound is native to the clip.
 
 ```json
 {"image":"images/kitchen_opening.png","refs":["images/anna_portrait.png","images/anna_body.png","images/ben_portrait.png","images/ben_body.png"],
@@ -18,7 +18,7 @@ For Fast, use character identity references here, not an empty-room or prop shee
 
 In the v0.3.0 test film most faults came from the start pictures. Three rules prevent them ([examples](STAGES.md#three-rules-for-pictures)):
 
-1. **Room anchor.** Always start from the empty room picture plus the characters' portrait and full-body pictures, and from the floor map in `plan.md`. Never use one start picture to make another.
+1. **Room anchor.** Always start from the empty room picture of the same viewing direction plus the characters' portrait and full-body pictures, and from the floor map in `plan.md`. Never use one start picture to make another. H3 gets the empty views too: [two views per room](FILM_RULES.md#two-views-per-room-must-stages-1-to-3).
 2. **One comparison per room** before its first clip: all its start pictures side by side. Same walls, doors and furniture, same heights, matching eyelines.
 3. **Prop sheet.** One picture per state of an important object, listed in the prop table, and added to `refs` of the scenes that show that state.
 

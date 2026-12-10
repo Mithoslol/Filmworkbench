@@ -4,7 +4,7 @@ These rules apply to every film, in all three stages (fast film, 1080p, 4K) and 
 
 | Level | What it means | Applies to |
 |---|---|---|
-| **Must** | Do it, or note in the plan why this film can't | Dialogue rhythm, emotional moments (section 3), the five checks |
+| **Must** | Do it, or note in the plan why this film can't | Dialogue rhythm, emotional moments (section 3), two views per room (section 4), the five checks |
 | **Choose** | Pick a form, and give the reason in one sentence in the plan | Scene forms, camera |
 
 No rule stops an autonomous film. After three tries on a clip, simplify it, go on, and report what stayed open.
@@ -70,6 +70,23 @@ The [example recipes](https://github.com/martinsommer3-oss/Filmworkbench/tree/ma
 
 Inside a continuous scene, never insert a shot that was rendered separately.
 
+### Two views per room (must, stages 1 to 3)
+
+Invent a room once, then only put people and props into it. H3 makes up every side of a room it hasn't been shown, and that is when doors, windows and lamps move.
+
+1. **Two empty pictures per room**, before any start picture. **A** is the main view: eye level, from the middle or wherever most of the room is visible. **B** is the reverse, from A plus the room map. Compare them side by side: what is on the right in A is on the left in B, the furniture has the same height, doors and lights are in the same state. If the film never looks back, A is enough. If B still doesn't match after two tries, tell the scene without the reverse.
+2. **Every start picture** is the empty view of its own direction plus people and props. Write: `Insert the people. Nothing in the room moves, grows or disappears.` Say where each person sits or stands, how tall they are against the furniture, and whether doors are open or shut.
+3. **Give H3 both empty views** in every clip of that room: list them in the scene's `refs`, after the people. Define the room with them:
+   `<Subject 3> is the workshop, one room with two sides. Clock side, behind <Subject 2>: ... Shop front side, behind <Subject 1>: a tall window on the left, a closed door on the right. It is shown in <Picture 5> (clock side) and <Picture 6> (shop front side); both pictures are empty and only the room is taken from them.`
+4. **In each shot, describe only the side that is visible:** `seen from behind the counter toward the shop front side as in <Picture 6>: the window on the left behind her, the closed door on the right behind her.` Text alone isn't enough.
+5. **Start each chain on its widest shot.** Close-ups come inside the clip.
+6. **In dialogue keep each person on the same side of the frame.** The room turns around, the people don't: both cameras stand on the same side of the line between them, as over a shoulder.
+7. **When a new chain continues the action**, put the last frame of the clip before beside the start picture. Place, posture, hands and props must match. If not, make the start picture again.
+
+Add a third view only if a side wall matters, the room changes for good, or the place is an irregular one outdoors. The pictures hold the room, not the people's places: those still belong in the prompt. H3 takes at most nine reference pictures.
+
+Evidence: one room, one spot in the film, stage 1. With both empty views the reverse showed the right room with two seeds out of two, without them with none. With only better text, door and window were on the right sides but looked different. The director chose the version with the pictures in a blind pair and called the room in four start pictures made this way `super constant`; one man came out a little slighter. In this test B came from an earlier picture of the room with the people removed. A whole film made this way is still to come.
+
 ## 5. Camera (choose)
 
 A camera that holds still is the safe default. Name the move, its size and speed, and what the picture ends on. Tested in short silent clips, stage 1:
@@ -78,7 +95,7 @@ A camera that holds still is the safe default. Name the move, its size and speed
 |---|---|---|---|
 | Over the shoulder, low angle, high angle, insert of an object, wide shot, push in, pull out | Zoom in, arc shot, roll | Truck (sideways), pan, pedestal, tilt followed by a cut, shift of focus | Point of view through someone's eyes |
 
-A move that shows something outside the start picture makes H3 invent the room. In a known room, cut to a prepared picture instead. Don't circle around a quiet person (advice, untested).
+A move that shows something outside the start picture makes H3 invent the room. In a known room, cut to a view H3 has been given as a reference picture instead (section 4). Don't circle around a quiet person (advice, untested).
 
 ## 6. The five checks (must)
 
@@ -94,7 +111,7 @@ The checks have limits, so that they don't eat the time:
 | When | What is checked |
 |---|---|
 | **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Can a viewer follow who wants what, and why things change? |
-| **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with the room map and the reference pictures. Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? |
+| **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? |
 | **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does a silence over 3 seconds have a visible reason? |
 | **4. Every finished scene**, as a whole | Cuts and joins: actions shown twice, jumps in position, light or speed. Do this while the next scene renders. |
 | **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what the story is and where they stumbled. Only then do they read the plan and compare. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |

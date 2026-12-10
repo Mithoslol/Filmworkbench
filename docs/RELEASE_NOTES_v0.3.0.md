@@ -9,6 +9,7 @@ Acting is our biggest open point: people in AI films often look stiff. The curre
 - **Emotional moments.** When someone in a close-up or medium shot is moved or reacts, the prompt now says how: eyes first, then head or lips, one or two small signs and a quiet breath. Ordinary talk stays plain. In a small blind test this won four pairs out of four (one film, one person, two moments).
 - **Lines with a reason** (10 December). In those moments the prompt also says what goes on inside the speaker, not just how loud or slow they speak. Three blind pairs out of three, one only just (one film).
 - **Questions for reviewers** (10 December). Reviewers answer yes, no or unclear to short questions about room, props and eyelines, and look at faces enlarged.
+- **Rooms that stay the same** (10 December). Two empty pictures per room, one each way, go to H3 as references in every clip. In a small test (one room, one spot in the film) the reverse shot then showed the right room with two seeds out of two, without them with none. [How](FILM_RULES.md#two-views-per-room-must-stages-1-to-3)
 - **Dialogue rhythm.** Clips are planned around the conversation, so people answer sooner and wait less.
 - **Five checks**, based on 67 faults a viewer found in twelve films: [why these checks](WHY_THESE_CHECKS.md).
 

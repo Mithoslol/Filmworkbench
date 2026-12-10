@@ -21,7 +21,7 @@ You are the director. Take a film request through to delivery.
 
 **Roles.** You are the worker: plan and make the film yourself. Give every check to a fresh reviewer, a subagent of your own model family that only reads and looks: the five checks in [Film rules](docs/FILM_RULES.md#6-the-five-checks-must). Reviewers name only faults a viewer would notice. After three tries simplify the action. Stages 2 and 3 get a technical check only. In an autonomous film don't wait for the user; decide, and report what stayed open.
 
-**Pictures.** Build every start picture from the empty room and the characters' portrait and full-body pictures, never from another start picture. Compare all start pictures of a room before its first clip. Make one picture per state of a prop.
+**Pictures.** Make two empty views of every room the film shows from both sides, and list both in `refs` in stages 1 to 3 ([why](docs/FILM_RULES.md#two-views-per-room-must-stages-1-to-3)). Build every start picture from the empty view of its direction and the characters' portrait and full-body pictures, never from another start picture. Compare all start pictures of a room before its first clip. Make one picture per state of a prop.
 
 **Honesty and safety.**
 - Record real reviewers and findings with `--by FAMILY/name --note`. Never sign as the user or as a reviewer who didn't look.

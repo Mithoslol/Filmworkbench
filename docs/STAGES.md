@@ -46,7 +46,7 @@ One agent, the *worker*, plans and makes the film. Each check goes to a *fresh r
 
 1. **Plan.** The worker writes `plan.md`: story, characters, room maps, props and their states, and every clip with its dialogue.
 2. **Plan check.** One fresh reviewer reads it and approves it, with conditions if needed. The worker fixes those, then records the approval.
-3. **Pictures.** Empty rooms, characters, props, then one start picture per scene.
+3. **Pictures.** Empty rooms from both sides, characters, props, then one start picture per scene.
 4. **Picture check.** All start pictures of a room are compared side by side before the first clip of that room: people, room, furniture height, eyelines, props.
 5. **Clips (stage 1).** Render one clip, let a fresh reviewer look at it, then `accept` or `retry`. After three failed tries, simplify the action. When a scene is finished, a fresh reviewer looks at it as a whole while the next one renders.
 6. **Film check.** One fresh reviewer goes through the whole stage 1 film, first without knowing the plan, then with it. Repairs happen now, because later stages keep the picture content.
@@ -63,11 +63,11 @@ What each check looks for is in [Film rules](FILM_RULES.md#6-the-five-checks-mus
 
 Many faults in the test film started in the pictures. These rules help prevent them.
 
-**1. Room anchor.** Draw a simple map of each room in `plan.md`: what stands where, how high the furniture is, where the light comes from, and where the camera and people are. Make one picture of the empty room. Build **every** start picture from that empty room plus the characters' portrait and full-body pictures. Never build a start picture from another start picture, because small errors add up.
+**1. Room anchor.** Draw a simple map of each room in `plan.md`: what stands where, how high the furniture is, where the light comes from, and where the camera and people are. Make two pictures of the empty room, the main view and the view back (one is enough if the film never looks back). Give both to H3 in `refs`. Build **every** start picture from the empty view of the same direction plus the characters' portrait and full-body pictures. Never build a start picture from another start picture, because small errors add up.
 
 **2. One comparison per room.** Before the first clip, put all start pictures of a room next to each other. Check: same walls, doors and furniture? Same heights, such as the counter against the people? Do people who talk to each other look in matching directions? Fix the pictures, not the clips.
 
-**3. Prop sheet.** List each important object and its states in a table in `plan.md`. Make one picture per state and add the right one to `refs` of the scene, after the people.
+**3. Prop sheet.** List each important object and its states in a table in `plan.md`. Make one picture per state and add the right one to `refs` of the scene, after the people and the room.
 
 ```text
 | Prop         | State       | Picture               | Scenes |
@@ -77,7 +77,7 @@ Many faults in the test film started in the pictures. These rules help prevent t
 
 ```json
 {"image": "scene3.png",
- "refs": ["anna_face.png", "anna_body.png", "props/watch_open.png"],
+ "refs": ["anna_face.png", "anna_body.png", "shop_a_empty.png", "shop_b_empty.png", "props/watch_open.png"],
  "shots": [{"prompt": "...", "frames": 243, "seed": 7}]}
 ```
 
