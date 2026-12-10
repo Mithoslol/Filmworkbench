@@ -92,9 +92,19 @@ python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language en --report t
 
 `--language` is the film's language. Without [Whisper](SETUP.md#6-check) you can't check speech; tell the user to listen to it.
 
-The reviewer looks for: wrong or changing faces, hands and objects; a room that changes; people who jump or look past each other; furniture at another height; a prop in the wrong state; long silences in which nothing happens; missing, wrong or cut-off words; mouths moving without speech. Nothing else.
+The reviewer looks for: wrong or changing faces, hands and objects; a room that changes; people who jump or look past each other; furniture at another height; a prop in the wrong state; silences in which nothing new happens; missing, wrong or cut-off words; mouths moving without speech. Nothing else.
 
 After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer goes through all of it without knowing the plan, then compares it with the plan, including both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
+
+Before that check, look for [pauses that run empty](FILM_RULES.md#pauses-in-check-5):
+
+```sh
+python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language en --report film.json
+python tools/wb_pauses.py list FILM.mp4 --report film.json --out pauses
+python tools/wb_pauses.py trim FILM.mp4 --report film.json --remove 63.0-67.8 --out FILM_shorter.mp4
+```
+
+`trim` makes a new file and leaves the film alone. Use the same `--remove` list on the 1080p and 4K film.
 
 ## 5. Stages 2 and 3
 

@@ -4,7 +4,7 @@ These rules apply to every film, in all three stages (fast film, 1080p, 4K) and 
 
 | Level | What it means | Applies to |
 |---|---|---|
-| **Must** | Do it, or note in the plan why this film can't | Dialogue rhythm, emotional moments (section 3), two views per room (section 4), the five checks |
+| **Must** | Do it, or note in the plan why this film can't | Dialogue rhythm and pauses, emotional moments (section 3), two views per room (section 4), the five checks |
 | **Choose** | Pick a form, and give the reason in one sentence in the plan | Scene forms, camera |
 
 No rule stops an autonomous film. After three tries on a clip, simplify it, go on, and report what stayed open.
@@ -27,7 +27,8 @@ H3 speaks at a fixed pace, in German about 0.28 seconds per word. It doesn't str
 2. **Fit the clip to the talk.** Seconds needed = start + words × 0.28 + 1.2 per change of speaker + 1 at the end. Start is 0.5 in the first clip of a scene and 5 in a continuation. Multiply by 24 and round up to a valid length (124, 141, 158 … 345). So 243 frames hold about three short lines in a first clip, but only one or two (about 10 words) in a continuation. For more, use 260 to 345 frames. Prefer fewer, fuller clips: many short ones cost more renders and checks.
 3. **Line, cut, answer.** Put the cut where the line should end, plus 0.3 s. Cut to a close-up of the person who answers, and write `Right after the cut, ... answers at once`. Aim for 1 to 1.5 seconds between speakers.
 4. **In a continuation clip** the first 56 frames (2.3 s) repeat the clip before. Start the first line at second 5; the lines after it follow closely. A join therefore costs about 4 seconds without speech. Put it where the scene can use a reaction or an action, never between a question and its answer. This silence alone is no reason to retry.
-5. **Stay on the listener** for two to three seconds after a line that hits (advice, hardly tested). A pause needs a reason that can be seen: a look, a decision, a hand movement that belongs to the talk.
+5. **A pause lasts as long as something new happens in it.** Someone does, sees, understands or decides something. Once that has arrived, go on. Every cause gets its effect: a question an answer, news a reaction that fits its weight. After a heavy line stay on the listener for two to three seconds, so that it lands. Don't aim for a fixed length, and don't cut every pause: talk without any air sounds chopped.
+6. **If a line is dropped, the clip gets shorter too.** Otherwise someone stares in silence for the time the line would have taken.
 
 Rules 2 and 3 together won a blind test against the old form, but with one scene in the first clip of a chain. In continuation clips they are untested. Fast mode cuts its clips differently, so there rule 4 doesn't apply.
 
@@ -110,13 +111,26 @@ The checks have limits, so that they don't eat the time:
 
 | When | What is checked |
 |---|---|
-| **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Can a viewer follow who wants what, and why things change? |
+| **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
 | **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? |
-| **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does a silence over 3 seconds have a visible reason? |
+| **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does something new happen in a silence over 3 seconds? |
 | **4. Every finished scene**, as a whole | Cuts and joins: actions shown twice, jumps in position, light or speed. Do this while the next scene renders. |
-| **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what the story is and where they stumbled. Only then do they read the plan and compare. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
+| **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what the story is and where they stumbled. Then they judge the pauses (below). Only then do they read the plan and compare. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
 
 Check 5 works best that way round: in a test on six films, a reviewer who watched first, with a transcript, found 16 of 28 faults the director had named. An earlier check that started with the plan, without a transcript, found none fully and six in part. The first reviewer also named many faults that didn't matter.
+
+### Pauses, in check 5
+
+`tools/wb_pauses.py list` finds every pause of 2 seconds or more and makes pictures of it, with the line before and after. The reviewer answers for each one:
+
+1. **Cause:** what sets it off?
+2. **Effect:** what do we see because of it? Is an answer or reaction missing?
+3. **Last new thing:** at which second does something new happen for the last time?
+4. **Verdict:** fits, too long (from, to), too short, or reaction missing. If in doubt, it stays.
+
+Too long: remove the empty stretch with `wb_pauses.py trim`. It only does so at a hard cut that is already there, so no jump appears. In the middle of a shot leave the pause, unless it loses the viewer. Reaction missing: that needs a new take, so it counts as a serious fault only if the viewer loses the story. Make a new transcript of the shortened film: every word must still be there. Use the same list for the 1080p and 4K film. With music from `finish.score`, don't shorten afterwards: the music would jump.
+
+Evidence, one film: the director found the shortened version of a scene more natural in a blind pair. A reviewer who didn't know that judged 13 pauses, found the one the director had named and let 8 stand. The director hasn't confirmed the other verdicts.
 
 ### Questions for checks 3 to 5
 
