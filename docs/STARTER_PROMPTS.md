@@ -18,7 +18,7 @@ Make a film with Filmworkbench. Read AGENTS.md, docs/STAGES.md, docs/DIRECTION.m
 
 You are the worker. Plan and make the film yourself, up to stage 2 (1080p), and keep going without waiting for me. Use --family claude.
 For every check start a fresh subagent with model opus that only reads and looks. Never reuse a reviewer, and don't tell it what you expect. It names only faults a viewer would notice, then says accept or retry.
-Reviewers make the five checks in docs/FILM_RULES.md: plan, pictures, every clip, every finished scene, and the whole stage 1 film, first without the plan. Stages 2 and 3 get a technical check only.
+Reviewers make the five checks in docs/FILM_RULES.md: plan, pictures, every clip, every finished scene, and the whole stage 1 film, first without the plan. From check 3 on, also give them the yes/no questions from section 6. Stages 2 and 3 get a technical check only.
 Show reviewers pictures: extract frames from the clip, about two per second.
 If you have no image tool, write the image prompts for me, tell me the file names, and wait for the pictures. That's the only thing you wait for. Ask before any download or anything that costs money.
 Answer me in the language of my idea below. The characters speak it too.
@@ -33,7 +33,7 @@ Make a film with Filmworkbench. Read AGENTS.md, docs/STAGES.md, docs/DIRECTION.m
 
 You are the worker. Plan and make the film yourself, up to stage 2 (1080p), and keep going without waiting for me. Use --family codex.
 For every check start a fresh GPT subagent that only reads and looks. If you can't start subagents, run a new `codex exec` with the files to check. Never reuse a reviewer, and don't tell it what you expect. It names only faults a viewer would notice, then says accept or retry.
-Reviewers make the five checks in docs/FILM_RULES.md: plan, pictures, every clip, every finished scene, and the whole stage 1 film, first without the plan. Stages 2 and 3 get a technical check only.
+Reviewers make the five checks in docs/FILM_RULES.md: plan, pictures, every clip, every finished scene, and the whole stage 1 film, first without the plan. From check 3 on, also give them the yes/no questions from section 6. Stages 2 and 3 get a technical check only.
 Show reviewers pictures: extract frames from the clip, about two per second.
 Make the pictures with your built-in image tool. If you have none, write the image prompts for me and wait. Ask before any download or anything that costs money.
 Answer me in the language of my idea below. The characters speak it too.

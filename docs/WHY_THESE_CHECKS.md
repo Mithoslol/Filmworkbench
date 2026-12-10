@@ -41,6 +41,8 @@ So the [dialogue rules](FILM_RULES.md#2-dialogue-rhythm-must) now plan clips aro
 
 The second step is about reactions. In [emotional moments](FILM_RULES.md#3-acting) the prompt now says how a feeling shows: eyes first, then head or lips, one or two small signs and a quiet breath. In a blind test this beat the old prompt in four pairs out of four (one film, one person, two moments). Ordinary lines stay plain, because too many gestures look fidgety.
 
+The third step is the line itself. In those moments the prompt says what goes on inside the speaker: not `says slowly`, but `astonished, as if the memory only now comes back to him`. The viewer preferred this in three blind pairs out of three, one of them only just. That is a small test: one film, and the new version always played first.
+
 Some of the stiffness is probably a limit of the model.
 
 ## Limits

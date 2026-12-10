@@ -34,13 +34,25 @@ Rules 2 and 3 together won a blind test against the old form, but with one scene
 ## 3. Acting
 
 - **One small behaviour per line.** Write how the line is said and what the face does, next to the line: `raising his eyes as he begins, says in a low, tight voice: <d>...</d>`. Keep it plain: ordinary lines need nothing more.
-- **Emotional moments (must).** When someone is moved, or reacts to what they hear or see, in a close-up or medium shot, write the reaction as it unfolds: the eyes first, then the head or lips. Use one or two small signs, never more. Add one quiet breath to `overall_soundscape` and, if the person speaks, the tone of the line. Nowhere else: not in wide shots, not in ordinary talk. The plan marks these moments.
+- **Emotional moments (must).** When someone is moved, or reacts to what they hear or see, in a close-up or medium shot, write the reaction as it unfolds: the eyes first, then the head or lips. Use one or two small signs, never more. Add one quiet breath to `overall_soundscape` and, if the person speaks, say what goes on inside them (below). Nowhere else: not in wide shots, not in ordinary talk. The plan marks these moments.
   - Listener: `When he has finished, her eyes move first, down to the watch, then her head follows a little, and she swallows once.` Sound: `one quiet breath from <Subject 1> after the line`
   - Speaker: `Her eyes react first, widening on the photograph; only then her lips part with one short, caught breath.` Line: `says almost in a whisper, unsteady with disbelief: <d>...</d>`
   - This won four blind pairs out of four (one film, one person, two moments, stage 1).
+  - **The speaker's line says what goes on inside them**, not just how loud or slow they speak:
+
+    | Instead of | Write |
+    |---|---|
+    | `says slowly to <Subject 1>: <d>...</d>` | `says to <Subject 1>, astonished, as if the memory only now comes back to him: <d>...</d>` |
+    | `clearly and audibly says warmly to <Subject 1>: <d>...</d>` | `clearly and audibly says tenderly to <Subject 1>, almost in passing, hiding how moved he is: <d>...</d>` |
+
+    - **One short phrase** between `says` and the line. One feeling, happening now: remembering, hoping, hiding something. No backstory, and no list of feelings.
+    - **Keep the line audible.** Keep `clearly and audibly` if the prompt has it. The new lines came out 0.3 to 2.3 dB quieter in the test. If a line is hard to hear or the transcript misses it, drop `quietly` or `whisper` and keep the feeling.
+    - **The fixed voice description names the sound of the voice, not a mood.** `calm` works against a frightened line (advice, untested).
+    - Evidence: three blind pairs, same seed, only this wording changed. Two clear wins and one near tie, in which the line kept exactly the same timing. One film, stage 1; the new version always played first.
 - **Cause, cut, reaction.** Show the cause, then cut to a close-up of the reaction. The person keeps the same place and looks in the same direction.
+- **Eyeline (advice, untested).** If one person sits and the other stands, say where the partner's eyes are: `<Subject 1> lowers her chin and looks down to the left into the eyes of <Subject 2>, who sits lower than she stands.` If the start picture shows the two talking, it already has this look.
 - **Give listeners something to do**, calmly: lips closed, breathing, eyes on the speaker. Give hands a task or a place.
-- **Don't overdo it.** Lists of gestures, extra blinking and strong emotion words made people fidgety in the tests.
+- **Don't overdo it.** Lists of gestures, extra blinking and strong emotion words made people fidgety in the tests. The one short phrase above is enough.
 
 ## 4. Scene forms (choose)
 
@@ -81,12 +93,36 @@ The checks have limits, so that they don't eat the time:
 
 | When | What is checked |
 |---|---|
-| **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Can a viewer follow who wants what, and why things change? |
+| **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Can a viewer follow who wants what, and why things change? |
 | **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with the room map and the reference pictures. Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? |
 | **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does a silence over 3 seconds have a visible reason? |
 | **4. Every finished scene**, as a whole | Cuts and joins: actions shown twice, jumps in position, light or speed. Do this while the next scene renders. |
 | **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what the story is and where they stumbled. Only then do they read the plan and compare. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
 
 Check 5 works best that way round: in a test on six films, a reviewer who watched first, with a transcript, found 16 of 28 faults the director had named. An earlier check that started with the plan, without a transcript, found none fully and six in part. The first reviewer also named many faults that didn't matter.
+
+### Questions for checks 3 to 5
+
+A reviewer who is only told to look for faults misses things. So the worker writes short yes/no questions from the plan, the room map and the prop states: about five per clip for check 3, about ten per scene for checks 4 and 5. In check 5 the reviewer gets them only after the first viewing. Cover these:
+
+| Ask | Example |
+|---|---|
+| **Eyeline** | With the face enlarged beside the full frame: does her gaze meet his eyes, or pass above or beside them? Is his head higher or lower than hers? |
+| **Furniture** | Does the counter reach the standing woman at the same point of the body in the first wide shot and in this one? |
+| **Room** | Same door, window and lamp in the same place as in the first wide shot? Is the door still open or shut as before? |
+| **Place** | Is each person where the clip before left them, still sitting or standing? |
+| **Prop** | Same object in the first close-up and in this one: size, parts, lid open or shut, what is inside? Who holds it? |
+| **Meaning** | Can the person really see what they react to? Does the photograph face them? |
+
+Rules for the answers:
+
+- **Yes, no or unclear**, with a time. Name the two clips to compare; most faults only show side by side.
+- **Ask what the plan says, not what you suspect.** A hint spoils the check.
+- **Unclear isn't a pass.** Look at that moment again, enlarged. If it stays unclear, report it.
+- **A no isn't automatically a retry.** Only a fault a viewer would notice counts, within the limits above.
+
+Evidence: on one film, against four faults the director had named, a reviewer with a question list found three. One without it found two and half of a third; the difference was the height of the counter. Both missed a wrong eyeline, probably because the faces in their frames were too small. That list had 220 questions; this short form is untested.
+
+Enlarging the face helps: in a blind test with 4 bad and 7 good frames, small frames caught 1 bad one and gave 1 false alarm; with the face enlarged it was 3 and none, with one unclear.
 
 Reviewers see frames and read a transcript. They can't judge how a voice sounds.
