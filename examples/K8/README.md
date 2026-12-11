@@ -1,6 +1,6 @@
 # A creature emerges from a lake
 
-[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench_K8_S2.mp4) · 28.54 seconds · 1952×1088
+[Watch / download the S2 video](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.1.0/Filmworkbench_K8_S2.mp4) · 28.54 seconds · 1952×1088
 
 Start with an empty lake and provide a reference for the intended visible creature and scale. Reveal head, neck and back, then continue from the emerged state.
 

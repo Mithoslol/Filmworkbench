@@ -133,7 +133,7 @@ Add `finish` at the top level of `production.json`:
 
 | Field | Meaning |
 |---|---|
-| `score` | Music file you may use. Good for scenes with little sound of their own. |
+| `score` | Music file you may use. Off by default; only if the user wants music. |
 | `gain_db` | Fixed loudness change |
 | `bridges` | `false` turns off the smoothing of background sound between clips |
 | `repaired_audio` | A replaced soundtrack: stereo WAV, 48 kHz, exactly 2,000 samples per frame |

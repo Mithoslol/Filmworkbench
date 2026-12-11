@@ -97,6 +97,7 @@ Many faults in the test film started in the pictures. These rules help prevent t
 | A clip shows a fault | `retry projects/watch --job s1-0-2 --note "what was wrong and what changes"`, then edit the prompt or seed |
 | A stage 2 or 3 step failed | Read the message and fix the cause. Then `next` does that step again, and `run` continues. |
 | "CUDA out of memory" | Stop. Close other GPU programs and restart ComfyUI before you retry. |
+| A 4K clip shows coloured pixel balls or smears, but its 1080p version is clean | Seen once in 70 clips: the 2D latent upscaler broke a few frames. Swapping in the 3D latent upscaler repaired that clip (experimental, not built in). Until then, keep the 1080p version of that clip. |
 | Not enough RAM in stage 3 | A normal 4K piece needs about 60 GB of free RAM. Set `"uhd_window": 90` in `production.json` for shorter pieces (about 40 GB, untested). If pieces already exist, `retry` the first `uhddec` job. |
 | An unfinished 4K film from v0.2.0 | Retry from its first `uhd` job. The new method can't use the old pieces. |
 | ComfyUI was restarted during a job, and `next` keeps waiting | Stop the command, then `retry` that job. |

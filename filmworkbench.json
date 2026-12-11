@@ -1,8 +1,8 @@
 {
   "name": "Filmworkbench",
-  "version": "0.3.0",
-  "repository": "https://github.com/martinsommer3-oss/Filmworkbench",
-  "release": "https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.3.0",
+  "version": "0.3.1",
+  "repository": "https://github.com/Mithoslol/Filmworkbench",
+  "release": "https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.1",
   "human_entrypoint": "README.md",
   "agent_entrypoint": "AGENTS.md",
   "technical_overview": "docs/NEW_FILM.md",

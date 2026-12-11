@@ -1,6 +1,6 @@
 # Exterior, cockpit, exterior
 
-[Watch / download the S2 video](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench_K6_S2.mp4) · 30.38 seconds · 1952×1088
+[Watch / download the S2 video](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.1.0/Filmworkbench_K6_S2.mp4) · 30.38 seconds · 1952×1088
 
 Use consistent ship designs and a cockpit containing the known characters. Keep exterior windows distant or reflective. Here a continuous cockpit wide avoids invented extra planets from internal cuts.
 

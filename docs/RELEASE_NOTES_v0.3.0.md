@@ -1,6 +1,6 @@
 # Filmworkbench v0.3.0
 
-9 December 2026. Version [0.2.0](https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.2.0) stays available.
+9 December 2026. Version [0.2.0](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.2.0) stays available.
 
 ## Update, 9 December 2026: working on better acting
 
@@ -16,7 +16,7 @@ Acting is our biggest open point: people in AI films often look stiff. The curre
 
 All of it is in the [film rules](FILM_RULES.md). We haven't tried it on a whole film yet, and some stiffness is probably a limit of the model.
 
-To get it, download the [current version](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/heads/main.zip). The v0.3.0 ZIP doesn't contain it.
+To get it, download the [current version](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip). The v0.3.0 ZIP doesn't contain it.
 
 Ask for a film, and you now get it in three stages: first a fast film, then 1080p, then 4K if you want.
 

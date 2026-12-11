@@ -54,6 +54,7 @@ Evidence: three blind pairs out of three, two films, stage 1. One take spoke an 
 - **One small behaviour per line.** Write how the line is said and what the face does, next to the line: `raising his eyes as he begins, says in a low, tight voice: <d>...</d>`. Keep it plain: ordinary lines need nothing more.
 - **When in doubt, quieter (must).** H3 plays exactly the mood you write. So give each person one basic mood per scene, such as `hurt, but quiet`, and note it in the plan. It changes only in small steps, and only because of something the viewer sees or hears right then. Someone gets loud at most once in a film, and only if the plan says so. Action and horror may be louder.
   - Evidence: one blind pair, stage 1. The quiet version of a quarrel won against one that rose step by step to a single loud line. In an earlier film the same quarrel jumped from calm to shouting, and the director found it too much.
+  - Worth trying, not a rule: note one peak in the plan and what leads up to it. In short genre scenes, horror and comedy played too small were the weak ones. No whole film has been made this way yet.
 - **Emotional moments (must).** When someone is moved, or reacts to what they hear or see, in a close-up or medium shot, write the reaction as it unfolds: the eyes first, then the head or lips. Use one or two small signs, never more. Add one quiet breath to `overall_soundscape` and, if the person speaks, say what goes on inside them (below). Nowhere else: not in wide shots, not in ordinary talk. The plan marks these moments.
   - Listener: `When he has finished, her eyes move first, down to the watch, then her head follows a little, and she swallows once.` Sound: `one quiet breath from <Subject 1> after the line`
   - Speaker: `Her eyes react first, widening on the photograph; only then her lips part with one short, caught breath.` Line: `says almost in a whisper, unsteady with disbelief: <d>...</d>`
@@ -86,7 +87,7 @@ Evidence: three blind pairs out of three, two films, stage 1. One take spoke an 
 | A creature or reveal | Show the place, then let it appear in one action | K8 |
 | A walk with several actions | Chain in one place, wide view when the position changes | Market |
 
-The [example recipes](https://github.com/martinsommer3-oss/Filmworkbench/tree/main/recipes) contain the prompts and pictures. They were made with an older runner: copy the form and the prompt style, not the commands or settings. Each has worked at least once; none is a guarantee.
+The [example recipes](https://github.com/Mithoslol/Filmworkbench/tree/main/recipes) contain the prompts and pictures. They were made with an older runner: copy the form and the prompt style, not the commands or settings. Each has worked at least once; none is a guarantee.
 
 Inside a continuous scene, never insert a shot that was rendered separately.
 
@@ -100,13 +101,13 @@ Invent a room once, then only put people and props into it. H3 makes up every si
    `<Subject 3> is the workshop, one room with two sides. Clock side, behind <Subject 2>: ... Shop front side, behind <Subject 1>: a tall window on the left, a closed door on the right. It is shown in <Picture 5> (clock side) and <Picture 6> (shop front side); both pictures are empty and only the room is taken from them.`
 4. **In each shot, describe only the side that is visible:** `seen from behind the counter toward the shop front side as in <Picture 6>: the window on the left behind her, the closed door on the right behind her.` Text alone isn't enough.
 5. **Start each chain on its widest shot.** Close-ups come inside the clip.
-6. **In dialogue two people stand straight opposite each other, and each camera looks over a shoulder.** Both cameras stay on the same side of the line between them, so each person keeps the same side of the frame. Don't place them far apart to the left and right and then look from the front and from the back: they seem to swap places. (Straight opposite is untested.)
+6. **In dialogue two people stand straight opposite each other, and each camera looks over a shoulder.** Both cameras stay on the same side of the line between them, so each person keeps the same side of the frame. Don't place them far apart to the left and right and then look from the front and from the back: they seem to swap places.
 7. **Same place, same moment: keep the chain running. New place or a clear jump in time: new start picture.** Where possible, end the last clip of a chain on a wide view that shows people and props. H3 makes the reverse shots inside the clip.
    A chain holds about a minute, or the 1080p decode runs out of memory. So plan the change of place or time before that. If the action has to go on in a new chain, put the last frame of the clip before beside the new start picture and check where each person stands first, then posture, hands and props. If something doesn't match, make the picture again.
 
 Add a third view only if a side wall matters, the room changes for good, or the place is an irregular one outdoors. The pictures hold the room, not the people's places: those still belong in the prompt. H3 takes at most nine reference pictures.
 
-Evidence: one room, one spot in the film, stage 1. With both empty views the reverse showed the right room with two seeds out of two, without them with none. With only better text, door and window were on the right sides but looked different. The director chose the version with the pictures in a blind pair and called the room in four start pictures made this way `super constant`; one man came out a little slighter. In this test B came from an earlier picture of the room with the people removed. A whole film made this way is still to come.
+Evidence: one room, one spot in the film, stage 1. With both empty views the reverse showed the right room with two seeds out of two, without them with none. With only better text, door and window were on the right sides but looked different. The director chose the version with the pictures in a blind pair and called the room in four start pictures made this way `super constant`; one man came out a little slighter. In this test B came from an earlier picture of the room with the people removed. Since then one whole film was made with these rules (three places); its director gave it 8.8 out of 10.
 
 ## 5. Camera (choose)
 

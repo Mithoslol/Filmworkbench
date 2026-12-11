@@ -29,7 +29,7 @@
     "subtitle_file": "subtitles/K1.en.srt",
     "subtitles": "English burned in; original German audio preserved",
     "release_asset": "Filmworkbench_K1_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K1_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K1_S2.mp4"
   },
   {
     "id": "K2",
@@ -60,7 +60,7 @@
     "subtitle_file": "subtitles/K2.en.srt",
     "subtitles": "English burned in; original German audio preserved",
     "release_asset": "Filmworkbench_K2_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K2_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K2_S2.mp4"
   },
   {
     "id": "K3",
@@ -94,7 +94,7 @@
     "subtitle_file": "subtitles/K3.en.srt",
     "subtitles": "English burned in; original German audio preserved",
     "release_asset": "Filmworkbench_K3_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K3_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K3_S2.mp4"
   },
   {
     "id": "K4",
@@ -128,7 +128,7 @@
     "subtitle_file": "subtitles/K4.en.srt",
     "subtitles": "English burned in; original German audio preserved",
     "release_asset": "Filmworkbench_K4_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K4_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K4_S2.mp4"
   },
   {
     "id": "K6",
@@ -162,7 +162,7 @@
     "subtitle_file": "subtitles/K6.en.srt",
     "subtitles": "English burned in; original German audio preserved",
     "release_asset": "Filmworkbench_K6_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K6_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K6_S2.mp4"
   },
   {
     "id": "K7",
@@ -194,7 +194,7 @@
     "subtitle_file": "subtitles/K7.en.srt",
     "subtitles": "English burned in; original German audio preserved",
     "release_asset": "Filmworkbench_K7_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K7_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K7_S2.mp4"
   },
   {
     "id": "K8",
@@ -222,7 +222,7 @@
     },
     "subtitles": "No German dialogue to translate; original S2 file retained",
     "release_asset": "Filmworkbench_K8_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K8_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K8_S2.mp4"
   },
   {
     "id": "K9",
@@ -250,7 +250,7 @@
     },
     "subtitles": "No German dialogue to translate; original S2 file retained",
     "release_asset": "Filmworkbench_K9_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K9_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_K9_S2.mp4"
   },
   {
     "id": "MARKET",
@@ -264,7 +264,7 @@
     "stage": "S2",
     "acceptance": "original selected S1 sequence accepted; no separate S2 user acceptance claimed",
     "release_asset": "Filmworkbench_MARKET_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_MARKET_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_MARKET_S2.mp4"
   },
   {
     "id": "FANTASY",
@@ -279,6 +279,6 @@
     "subtitles": "English burned in; original German audio preserved",
     "subtitle_file": "docs/fantasy_en.srt",
     "release_asset": "Filmworkbench_FANTASY_S2.mp4",
-    "release_url": "https://github.com/martinsommer3-oss/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_FANTASY_S2.mp4"
+    "release_url": "https://github.com/Mithoslol/Filmworkbench-Starter/releases/download/v0.1.0/Filmworkbench_FANTASY_S2.mp4"
   }
 ]

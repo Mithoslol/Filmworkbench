@@ -4,9 +4,9 @@ Tell a chat agent what film you want. The agent (Claude Code, OpenAI Codex or a 
 
 > Make a three-minute film: a woman brings her late father's pocket watch to an old watchmaker, and he recognises it.
 
-Write in your own language. The agent answers in it, and the characters speak it too, unless you ask for something else. (Our test films speak German. Other languages should work, but we haven't tested them.)
+Write in your own language. The agent answers in it, and the characters speak it too, unless you ask for something else. (Our test films speak German, our short test scenes also English. Other languages should work, but we haven't tested them.)
 
-**Version 0.3.0** · [What's new](#whats-new-in-v030) · [Download](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.2.0](https://github.com/martinsommer3-oss/Filmworkbench/releases/tag/v0.2.0)
+**Version 0.3.1** · [What's new](#whats-new-in-v031) · [Download](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.3.0](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.0)
 
 ## Three stages
 
@@ -29,7 +29,7 @@ The targets come from one test film (3 minutes, 22 clips, RTX 5090), which took 
 - **Faults caught early.** We counted 67 faults a viewer found in twelve AI films and built five checks around them. [Which faults, which checks](docs/WHY_THESE_CHECKS.md)
 - **Sharper later.** The same takes become 1080p and 4K.
 
-None of this is perfect. The biggest open point is acting, which still looks a little robotic at times. [What we're doing about it](docs/WHY_THESE_CHECKS.md#still-open-robotic-acting)
+None of this is perfect. Acting has become much better, but a line or a face still goes stiff now and then. [What helps](docs/WHY_THESE_CHECKS.md#still-open-robotic-acting)
 
 ## What you need
 
@@ -41,11 +41,22 @@ None of this is perfect. The biggest open point is acting, which still looks a l
 
 ## Start
 
-1. [Download the current version](https://github.com/martinsommer3-oss/Filmworkbench/archive/refs/heads/main.zip) (v0.3.0 plus the newest film rules) and unpack it.
+1. [Download the current version](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) (v0.3.1) and unpack it.
 2. Install ComfyUI, the add-ons and the models once: [Setup](docs/SETUP.md). This takes a while, mostly downloads.
 3. Open the unpacked folder in your agent and paste the [starter prompt](docs/STARTER_PROMPTS.md) for Claude Code, Codex or a local model. Add your idea.
 
 The agent asks only for what it can't know, such as how you want to make the pictures. Say "work with me step by step" if you want to approve each clip yourself.
+
+## What's new in v0.3.1
+
+**Believable acting.** This version is about people, not pixels. Stiff acting is our biggest open point, so most of our tests since 0.3.0 went there:
+
+- **Dialogue with rhythm.** People answer when they should and stop waiting for the clip to end. Silences stay only as long as something happens in them.
+- **Feelings with a cause.** Each person has one basic mood per scene, which changes in small steps and for a reason you can see. In emotional moments the prompt says what goes on inside the speaker, not just "sad" or "loud".
+- **Rooms that hold.** Two empty pictures per room go to H3 with every clip, so the reverse shot shows the same room.
+- **Voices that stay the same**, through a short sample per person.
+
+Our last test film got 8.8 out of 10 from its director. The one before it, made with some of these rules, got 7 to 7.5. They are different stories, so this doesn't prove the rules did it. [Release notes](docs/RELEASE_NOTES_v0.3.1.md)
 
 ## What's new in v0.3.0
 

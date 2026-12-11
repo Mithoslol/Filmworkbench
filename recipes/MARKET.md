@@ -2,7 +2,7 @@
 
 [Video and workflow overview](../examples/MARKET/README.md)
 
-[Watch the English-subtitled S2 example](https://github.com/martinsommer3-oss/Filmworkbench/releases/download/v0.1.0/Filmworkbench_MARKET_S2.mp4).
+[Watch the English-subtitled S2 example](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.1.0/Filmworkbench_MARKET_S2.mp4).
 
 Four connected clips: arrival, buying an apple, a camera orbit, departure. The selected S1 sequence received positive user feedback; this is not a separate approval of every S2 detail. Its 1,144 story frames run for 47.67 seconds; the subtitled S2 export includes a two-second credit.
 
