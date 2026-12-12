@@ -74,8 +74,9 @@ def main():
     p.add_argument('--cache',type=Path,help='Staging download directory; retained for resumable HF downloads')
     args=p.parse_args()
     if not (args.comfy_root/'models').is_dir(): p.error('--comfy-root must contain an existing models directory')
-    mapping=r.read_model_map(args.model_map)
-    selected=entries(args.all or args.uhd)+(uhd_entries() if args.uhd else [])
+    extra=uhd_entries() if args.uhd else []
+    mapping=r.read_model_map(args.model_map,extra_names=(m['name'] for m in extra))
+    selected=entries(args.all or args.uhd)+extra
     model_roots={}
     categories={m['folder'] for m in entries(True)}
     for item in args.model_root:

@@ -1,6 +1,7 @@
 """Model installation failure paths and portable starter contracts."""
 import copy
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -49,6 +50,27 @@ class SetupTests(unittest.TestCase):
             _,graphs=r.prepare('mapping')
             r.apply_model_map(graphs,r.read_model_map(p))
             self.assertEqual(graphs['S1']['1']['inputs']['unet_name'],'H3/'+name)
+
+    def test_uhd_model_map(self):
+        models=m.entries(True)+m.uhd_entries()
+        mapping={x['name']:'custom/'+x['name'] for x in models}
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d).resolve()
+            (root/'models').mkdir()
+            p=root/'map.json'
+            p.write_text(json.dumps(mapping),encoding='utf-8')
+            argv=['setup_models.py','--comfy-root',d,'--model-map',str(p)]
+            for flags in ([],['--all']):
+                with patch('sys.argv',argv+flags), self.assertRaises(ValueError):
+                    m.main()
+            with patch('sys.argv',argv+['--uhd']), patch('sys.stdout',new_callable=io.StringIO) as out:
+                self.assertEqual(m.main(),0)
+                rows=[json.loads(line) for line in out.getvalue().splitlines()]
+                self.assertEqual([Path(row['target']) for row in rows],
+                    [root/'models'/x['folder']/mapping[x['name']] for x in models])
+                for invalid in ({'unknown.bin':'custom/file'}, {models[-1]['name']:r'custom\..\bad'}):
+                    p.write_text(json.dumps(invalid),encoding='utf-8')
+                    with self.assertRaises(ValueError): m.main()
 
     def test_missing_weight_reports_download_source(self):
         item=m.entries()[0]

@@ -73,7 +73,7 @@ python setup_models.py --comfy-root "COMFY" --all
 ```
 
 - Before reporting a missing file, check the selected root, subfolders, external paths and the name ComfyUI's loader actually offers. Add `--verify` to check sizes and SHA-256 offline.
-- For [existing models elsewhere](MODELS.md#existing-models-in-subdirectories), use `--model-root "CATEGORY=PATH"` for a category folder. The installer's `--model-map model-map.json` accepts only the seven base filenames. For the four extra 4K files, use their standard loader names with this helper.
+- For [existing models elsewhere](MODELS.md#existing-models-in-subdirectories), use `--model-root "CATEGORY=PATH"` for a category folder. The installer's `--model-map model-map.json` accepts the seven base filenames. With `--uhd` it also accepts the four extra 4K filenames.
 - Set any loader-relative names under `models` in `production.json` before the first take, including planned upgrades. Changing the map later can invalidate accepted work. Confirm the names with `check PROJECT --comfy-root "COMFY" --online` once the inputs exist. Generic setup and doctor checks use standard names.
 - Give the exact filename, expected folder, approximate size and source. For example, [MiniMax H3 Hybrid b25–49 INT8](MODELS.md#files-and-destinations) is `minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors` in `models/diffusion_models/`, about 21 GB.
 - Check licences and any Hugging Face terms. The seven files for stages 1 and 2 total 54.5 GB. 4K adds four files (23.8 GB). Allow about 110 GB or 157 GB of disk space respectively including the staging copy in `COMFY/.filmworkbench-downloads`, plus room for outputs.

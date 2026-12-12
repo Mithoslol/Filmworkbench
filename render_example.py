@@ -52,10 +52,11 @@ def prepare(run_id):
         graphs[stage] = graph
     return example, graphs
 
-def read_model_map(path):
+def read_model_map(path, *, extra_names=()):
     if path is None: return {}
     mapping=load(path)
     known={m['name'] for m in load(ROOT/'docs/model_sources.json')['models']}
+    known.update(extra_names)
     if not isinstance(mapping,dict): raise ValueError('Model map must be a JSON object')
     for name,value in mapping.items():
         if name not in known or not isinstance(value,str) or not value:
