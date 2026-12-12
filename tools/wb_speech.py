@@ -26,7 +26,8 @@ def main():
                             condition_on_previous_text=False,fp16=False)
     gaps=pauses(result,len(audio)/16000)
     save(a.report,dict(file_sha=sha(a.video),language=a.language,transcript=result,pauses=gaps))
-    sys.stdout.reconfigure(encoding='utf-8')
+    if hasattr(sys.stdout,'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
     print(result['text'])
     for start,end in gaps:print(f'Silence {end-start:.1f} s, from {start} to {end}')
 
