@@ -4,7 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
-- [Version 0.3.1 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.1.zip): the current version. [Release notes](RELEASE_NOTES_v0.3.1.md).
+- [Version 0.3.2 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.2.zip): the current version. [Release notes](RELEASE_NOTES_v0.3.2.md).
+- [Version 0.3.1 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.1.zip): acting, dialogue and room continuity. [Release notes](RELEASE_NOTES_v0.3.1.md).
 - [Version 0.3.0 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.0.zip): the earlier version with all earlier examples. [Release notes](RELEASE_NOTES_v0.3.0.md).
 - [Version 0.2.0 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.2.0.zip).
 - [Historical v0.1.2 ZIP](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.1.2/Filmworkbench-v0.1.2-starter.zip) includes code, documentation, original recipe graphs, full-resolution reference inputs and workflow overviews.

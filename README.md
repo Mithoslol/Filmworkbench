@@ -8,7 +8,7 @@ If your agent doesn't read project instructions automatically, start with `Read 
 
 The agent plans the shots and checks each clip. MiniMax H3 renders video and sound on your graphics card through ComfyUI. By default, the agent and the characters use your language. You can ask for a different dialogue language. We tested German films and short English scenes.
 
-**[Download v0.3.1](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.1.zip)** · [What's new](#whats-new-in-v031) · [Current development snapshot](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.3.0](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.0)
+**[Download v0.3.2](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.2.zip)** · [What's new](#whats-new-in-v032) · [Current development snapshot](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.3.1](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.1)
 
 ## Three stages
 
@@ -43,9 +43,13 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 ## Start
 
-1. [Download the v0.3.1 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.1.zip) and unpack it.
+1. [Download the v0.3.2 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.2.zip) and unpack it.
 2. Open the folder in your agent and describe the film. See [starter prompts](docs/STARTER_PROMPTS.md) for your client. Add "work with me step by step" to approve each clip.
 3. Follow [Setup](docs/SETUP.md) with your agent for any missing parts. A first installation can take a while, mostly downloads.
+
+## What's new in v0.3.2
+
+The [setup guide](docs/SETUP.md) helps your agent find existing models and explain what's missing. If you add a take after assembling a film, the workbench now flags an outdated preview or fast master and tells you where to resume. The 4K installer also accepts custom model paths. [Release notes](docs/RELEASE_NOTES_v0.3.2.md)
 
 ## What's new in v0.3.1
 
