@@ -49,7 +49,7 @@ Then fill in `production.json`. A *scene* is a chain of clips in one place. A *s
 - `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then the empty views of the room, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages.
 - `frames` is 124, 141, 158 … 345 (24 per second). A continuation repeats 56 frames, so its new part is 56 shorter.
 - `"voices": ["anna.wav"]` lists up to three voice samples per clip; the first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)), and the runner stops if the entry is missing. Use `[]` if everyone in the clip speaks for the first time. `"voice_samples": false` at the top level turns the rule off.
-- Plan at most 6 clips per scene; that's tested. With 243 frames the runner refuses more than 8.
+- Before approval, check [visible frames per scene](STAGES.md#planning-numbers) for 1080p or 4K, even if you start with stage 1 and plan to upgrade later. Six clips of 243 frames are a tested guide. Six of 345 exceed the stage 2 limit.
 
 Have a fresh reviewer read the plan. [Check 1](FILM_RULES.md#6-the-five-checks-must) allows one correction round. Record the actual decision after review.
 

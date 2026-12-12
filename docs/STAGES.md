@@ -34,8 +34,8 @@ python tools/workbench.py status projects/watch
 
 Good to know:
 
-- **Each stage needs the one before.** Going from 1 to 3 makes the 1080p master on the way. Stage 1 clips are never rendered again.
-- **Keep the folder and ComfyUI's `output` folder.** Stages 2 and 3 use the clips' internal data (latents) stored there. A finished MP4 alone can't be raised.
+- **Each stage needs the one before.** Going from 1 to 3 makes the 1080p master on the way. Raising the target reuses intact, accepted takes if [every scene fits stage 2](#planning-numbers).
+- **Keep the project, all inputs and ComfyUI's `output` folder.** Stages 2 and 3 use the clips' internal data (latents) stored there. A finished MP4 alone can't be raised.
 - **You can lower the target**, with a reason: `stage projects/watch --to 2 --note "HD is enough"`. Work beyond that stage is set aside: its files stay, but going up again makes it anew.
 - **Change the target only with `stage`**, not by editing `production.json`.
 - Films made in pi-H3 fast mode have no stages.
@@ -86,9 +86,23 @@ Many faults in the test film started in the pictures. These rules help prevent t
 - A clip (one `shots` entry) has 124 to 345 frames at 24 frames per second, in steps of 17. 243 is a good default; match a talking clip to its dialogue.
 - The first clip of a scene shows all its frames. Each following clip repeats 56 frames of the clip before it, so 56 fewer are new.
 - Those 56 frames are about 2.3 seconds. Place the first line of a following clip **at second 5**, so no word is cut off. See [dialogue rhythm](FILM_RULES.md#2-dialogue-rhythm-must).
-- Keep a scene to at most 6 clips of 243 frames. Longer scenes need more memory in stage 2 and are untested.
+- Six clips of 243 frames per scene are a tested guide. Quality allows 1 to 10 clips, subject to the memory check below.
 - About 22 clips in 4 scenes make 3 minutes.
 - Change the room between scenes when the story allows it. That hides small differences.
+
+### Will this scene fit 1080p or 4K?
+
+Before approving a quality plan, count each scene separately. Stage 2 decodes a chain of clips together. Stage 3 goes through stage 2. For a stage 1 film you might upgrade, do the same calculation now. The runner skips this check for stage 1 alone. The separate pi-H3 fast mode has no upgrade path.
+
+**Visible frames** = sum of `frames` minus 56 for each clip after the first. On the 17-frame grid the largest totals that fit are 1,586 for 960×544 starts (1,920×1,088 decode) and 1,569 for 864×480 starts (1,952×1,088 decode, also used when `s1_format` is absent).
+
+| Clips in one scene | Visible frames | Fits stage 2 at the default size? |
+|---|---:|---|
+| 6 × 345 | 1,790 | No |
+| 8 × 243 | 1,552 | Yes |
+| 9 × 243 | 1,739 | No |
+
+The planner allows up to 40 billion bytes per joint decode (`visible frames × decode width × height × 12`). At runtime the runner also checks available system RAM with `psutil.virtual_memory().available` and requires another 6 GB free. At the default size 1,586 frames need about 45.76 GB free. Adding 17 frames gives 1,603 and exceeds the planning limit even with more RAM. If necessary, shorten a beat or start another scene at a natural change of time or place.
 
 ## If something goes wrong
 

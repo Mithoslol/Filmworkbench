@@ -20,7 +20,7 @@ A film is made of short clips. Stage 1 makes all of them, so you get the whole f
 | 2 | **1080p master**: the same film in full HD, 1920×1080 | about 4 hours |
 | 3 | **4K**: the same film in 3840×2160 | about 6 hours |
 
-A normal request runs through to stage 2. You can stop after stage 1 and continue days later, or go on to 4K at any time. Nothing is filmed again: each stage refines the takes you already have. [How the stages work](docs/STAGES.md)
+A normal request runs through stage 2. You can continue a quality film later if you keep its inputs, project and ComfyUI outputs, including latents. For 1080p or 4K, check that [each scene fits stage 2](docs/STAGES.md#planning-numbers) before you film it.
 
 The targets come from one test film (3 minutes, 22 clips, RTX 5090), which took 2:06, 3:22 and 5:38 hours.
 
@@ -78,7 +78,7 @@ Our last test film got 8.8 out of 10 from its director. The one before it, made 
 
 | Say | What happens |
 |---|---|
-| "stop after stage 1" | Fast film only. Continue later with "take it to 1080p". |
+| "stop after stage 1" | Fast film only. To keep 1080p open, [plan for stage 2](docs/STAGES.md#planning-numbers). |
 | "in 4K" | Straight through to stage 3. |
 | "fast mode" or "pi-H3" | The older [pi-H3 fast mode](docs/FAST.md), 1344×768. It needs its own models. It can't be raised to stage 2 or 3. |
 | "with full review" | The [v0.2.0 quality path](docs/NEW_FILM.md#full-review) with more review steps. Slower. |
