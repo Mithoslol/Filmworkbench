@@ -127,5 +127,11 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None):
                 issues.add('Wrong model version: '+name)
         elif verify or (root and info is None):
             issues.add('Missing locally: '+name+' (external model paths require separate hash verification)')
-    return dict(issues=sorted(issues),backend_checked=info is not None,hash_check_requested=verify,
+    report=dict(issues=sorted(issues),backend_checked=info is not None,hash_check_requested=verify,
                 models={m:WEIGHTS[m] for m in sorted(models)},nodes={k:source(k) for k in sorted(nodes)})
+    # The wrapper looks up Deno at runtime. /object_info can omit nodes on a metadata error.
+    deno='DenoMiniMaxH3TiledSampler'
+    if 'FilmworkbenchChainTiledSampler' in nodes and info is not None and deno not in info:
+        report['warnings']=[f'4K requires {deno}, which ComfyUI did not list. '
+                            f'Check the ComfyUI log and Deno setup before rendering: {source(deno)}']
+    return report

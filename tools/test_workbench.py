@@ -81,6 +81,22 @@ class FilmTests(unittest.TestCase):
         report=g.requirements([copy.deepcopy(g.GRAPHS['uhd'])],{})
         self.assertTrue(any('Old LBH' in v for v in report['issues']))
 
+    def test_chain_sampler_dependency(self):
+        deno='DenoMiniMaxH3TiledSampler'
+        wrapper='FilmworkbenchChainTiledSampler'
+        uhd=g.GRAPHS['uhd']
+        def check(graph,info):
+            with patch('wb_graph.subprocess.check_output',return_value='12.0'):
+                return g.requirements([copy.deepcopy(graph)],info)
+        report=check(uhd,{wrapper:{}})
+        self.assertIn(deno,' '.join(report['warnings']))
+        self.assertNotIn(deno,' '.join(report['issues']))
+        self.assertFalse(check(uhd,None).get('warnings'))
+        self.assertFalse(check(uhd,{wrapper:{},deno:{}}).get('warnings'))
+        self.assertIn(wrapper,' '.join(check(uhd,{deno:{}})['issues']))
+        for name in ('s11','s12','s21','s22','decode','fast'):
+            self.assertFalse(check(g.GRAPHS[name],{wrapper:{}}).get('warnings'),name)
+
     def test_decode_fallback_needs_two_failures(self):
         def fake(p,plan,records,job,root,out):
             if job[0]=='decode':raise RuntimeError('mock memory limit')
