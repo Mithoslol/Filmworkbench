@@ -113,6 +113,43 @@ class FilmTests(unittest.TestCase):
             with self.assertRaises(ValueError):cli('next')
             cli('accept','--job','decode-0',*review)
 
+    def test_preview_requires_all_first_stage_takes(self):
+        p=Path(self.setup_folder.name)
+        (p/'opening.png').write_bytes(b'test')
+        plan=wb.preset('test','quality',False,'codex',False,stage=1)
+        first=plan['scenes'][0]
+        first['shots'][0]['prompt']='Opening'
+        def accepted(job):
+            return dict(binding=jobs.binding(p,plan,job),accepted=True)
+        records={'s1-0-0':accepted(('s1',0,0))}
+        state=dict(records=records)
+        preview=accepted(('preview',))
+        preview.update(file='old.mp4',file_sha='old')
+        for scene in (False,True):
+            with self.subTest(new_scene=scene):
+                plan['scenes']=[copy.deepcopy(first)]
+                if scene:plan['scenes'].append(copy.deepcopy(first))
+                else:plan['scenes'][0]['shots'].append(dict(first['shots'][0],prompt='Ending'))
+                pending=('s1',1,0) if scene else ('s1',0,1)
+                name=jobs.key(pending)
+                schedule=jobs.schedule(plan)
+                self.assertEqual(wb.checked(p,plan,state,schedule),pending)
+                records['preview']=preview
+                with self.assertRaisesRegex(ValueError,name):
+                    wb.checked(p,plan,state,schedule)
+                with self.assertRaisesRegex(ValueError,name):
+                    wb.set_stage(p,plan,state,2,None)
+                self.assertFalse((p/'production.json').exists())
+                records[name]=dict(binding=jobs.binding(p,plan,pending))
+                with self.assertRaisesRegex(ValueError,name):
+                    wb.checked(p,plan,state,schedule)
+                del records[name]
+                self.assertEqual(wb.affected('preview',records,plan,schedule),['preview'])
+                del records['preview']
+                records[name]=accepted(pending)
+                self.assertEqual(wb.checked(p,plan,state,schedule),('preview',))
+                del records[name]
+
     def test_reviews_resume_retry(self):
         def fake(p,plan,records,job,root,out):
             f=out/'movie'; f.write_bytes(b'test')
