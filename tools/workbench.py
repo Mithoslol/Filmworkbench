@@ -98,24 +98,25 @@ def affected(job,records,plan,jobs):
         hit=lambda k:k not in order or order.index(k)>=order.index(job)
     return [k for k in keys if hit(k)]
 
-def check_preview_inputs(records,jobs):
-    """A saved preview cannot contain a take that is still outstanding."""
-    preview=records.get('preview',{})
-    if 'file' not in preview and not preview.get('accepted'):return
+def check_assembly_inputs(records,jobs):
+    """A saved quality preview or fast master cannot contain an outstanding take."""
+    take,film=('fast','master') if jobs and jobs[0][0]=='fast' else ('s1','preview')
+    saved=records.get(film,{})
+    if 'file' not in saved and not saved.get('accepted'):return
     for job in jobs:
-        if job[0]!='s1':break
+        if job[0]!=take:break
         name=key(job)
         if not records.get(name,{}).get('accepted'):
-            raise ValueError(f'Preview is out of date: {name} has not been accepted. '
-                             'For appended takes use retry PROJECT --job preview --note "added takes". '
-                             'This sets aside the preview and later stages. For edited takes retry the first change.')
+            raise ValueError(f'{film.capitalize()} is out of date: {name} has not been accepted. '
+                             f'For appended takes use retry PROJECT --job {film} --note "added takes". '
+                             f'This sets aside the {film} and any later stages. For edited takes retry the first change.')
 
 def checked(p,plan,st,jobs):
     records=st['records']
     unknown=set(records)-{key(j) for j in jobs}
     if unknown:
         raise ValueError('Schedule changed. Retry from the first affected job: '+next(k for k in records if k in unknown))
-    check_preview_inputs(records,jobs)
+    check_assembly_inputs(records,jobs)
     for j in jobs:
         r=records.get(key(j))
         if r is None:return j
@@ -137,7 +138,7 @@ def set_stage(p,plan,st,to,note):
     new['stage']=to
     jobs=schedule(new)
     records=st['records']
-    check_preview_inputs(records,jobs)
+    check_assembly_inputs(records,jobs)
     beyond=[k for k in records if k not in {key(j) for j in jobs}]
     if beyond and to>=before:raise ValueError(f'Retry {beyond[0]} first. It belongs to an older version of this film.')
     if beyond:st.setdefault('retries',[]).append(dict(note=note,records={k:records.pop(k) for k in beyond}))
