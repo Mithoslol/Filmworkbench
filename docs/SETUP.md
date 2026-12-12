@@ -1,16 +1,34 @@
 # Setup, once
 
-You can do this yourself or ask your agent: "Read docs/SETUP.md and set this up with me. Ask before each download." Nothing here installs itself.
+Open the unpacked folder in your agent and describe the film. If needed, start with `Read AGENTS.md.` The agent can help with setup. Ask before installing, downloading, uploading private material or spending money. Check model permissions and quotas first.
 
-Commands are for a terminal in the Filmworkbench folder. Replace `COMFY` with the path of your ComfyUI folder, the one that contains `models`, `input` and `output`. Use `/` in paths, also on Windows.
+## Before running commands
 
-Tested on Windows with an RTX 5090 (32 GB) and 128 GB RAM. The maintainer's installation grew over time; a completely fresh one hasn't been tested from start to finish.
+1. Check what the agent can do here. Can it read and write files, run commands, see pictures, make or edit them, and start an independent reviewer? If it can only chat, prepare the story, shot list and picture prompts with filenames and required references. Without independent review, offer guided approval.
+2. Look for an existing project, its images and `.workbench-setup.json` in the Filmworkbench folder. For an existing `production.json`, keep its choices and use `status PROJECT` after step 1. A project with `film.json` follows the [older workflow](GATES.md).
+3. Check the saved or user-specified ComfyUI location. If missing or ambiguous, ask which folder to use. Avoid a system-wide search. Replace `COMFY` below with the folder containing `models`, `input` and `output`. Use forward slashes even on Windows.
+
+Work from the Filmworkbench folder unless indicated. Skip installed components. If ComfyUI is already running, go from step 1 to [step 6](#6-check) and investigate only the gaps.
+
+### Smaller cards
+
+Can you use 8, 12 or 16 GB of VRAM? The complete workflow is unverified on these cards. A single clip on a smaller card tells us little about continuing a scene with references, sound and saved latents through 1080p. Check the exact model, loaders, hardware and target stage. Never silently substitute a different model or precision. Stage 1 still needs the main H3 weights.
+
+Tested on Windows with an RTX 5090 (32 GB) and 128 GB RAM. A completely fresh installation hasn't been tested end to end.
 
 ## 1. Programs
 
-- Python 3.11 or newer, then: `python -m pip install numpy psutil`
-- [FFmpeg](https://ffmpeg.org/download.html). Both `ffmpeg` and `ffprobe` must work in the terminal.
-- [Git](https://git-scm.com/downloads)
+Check the Python environment that will run Filmworkbench first. If NumPy is missing, even `doctor` can fail to start.
+
+```sh
+python --version
+python -c "import sys; print(sys.executable); import numpy, psutil"
+ffprobe -version
+ffmpeg -encoders
+ffmpeg -filters
+```
+
+Use Python 3.11 or newer. For missing modules, install with `python -m pip install numpy psutil` after approval. Check that [FFmpeg](https://ffmpeg.org/download.html) lists `libx264` and `drawtext`. The add-on commands use [Git](https://git-scm.com/downloads).
 
 ## 2. ComfyUI
 
@@ -40,25 +58,36 @@ git -C "COMFY/custom_nodes/H3-Optimizations" checkout --detach cc4bac0220a7b6102
 
 Stage 3 also needs a small add-on that is part of this project. Copy the folder `comfyui_nodes/filmworkbench_chain_noise` into `COMFY/custom_nodes/`.
 
+For 4K read `warnings` in the online report even when `ready` is true. If ComfyUI doesn't list `DenoMiniMaxH3TiledSampler`, check the Deno installation and node registration before rendering. The bundled add-on calls that sampler at runtime.
+
 Each add-on keeps its own licence. If one has a `requirements.txt`, install it with ComfyUI's Python.
 
 Already have an add-on in another version? Try it first with the check in step 6 before you change anything.
 
 ## 4. Models
 
-Read the [model page](MODELS.md) and the licences. You may need to accept terms on Hugging Face first. Then:
+With an existing `COMFY/models` folder, list the quality files and sources without downloading. Use `--uhd` instead of `--all` for 4K. With neither flag the helper targets the older dialogue example.
+
+```sh
+python setup_models.py --comfy-root "COMFY" --all
+```
+
+- Before reporting a missing file, check the selected root, subfolders, external paths and the name ComfyUI's loader actually offers. Add `--verify` to check sizes and SHA-256 offline.
+- For [existing models elsewhere](MODELS.md#existing-models-in-subdirectories), use `--model-root "CATEGORY=PATH"` for a category folder. The installer's `--model-map model-map.json` accepts only the seven base filenames. For the four extra 4K files, use their standard loader names with this helper.
+- Set any loader-relative names under `models` in `production.json` before the first take, including planned upgrades. Changing the map later can invalidate accepted work. Confirm the names with `check PROJECT --comfy-root "COMFY" --online` once the inputs exist. Generic setup and doctor checks use standard names.
+- Give the exact filename, expected folder, approximate size and source. For example, [MiniMax H3 Hybrid b25–49 INT8](MODELS.md#files-and-destinations) is `minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors` in `models/diffusion_models/`, about 21 GB.
+- Check licences and any Hugging Face terms. The seven files for stages 1 and 2 total 54.5 GB. 4K adds four files (23.8 GB). Allow about 110 GB or 157 GB of disk space respectively including the staging copy in `COMFY/.filmworkbench-downloads`, plus room for outputs.
+
+After approval, install the Hugging Face CLI if missing. Use the download command only for an approved model set. Keep any external path and map options from verification. The helper verifies the files.
 
 ```sh
 python -m pip install -U huggingface_hub
-python setup_models.py --comfy-root "COMFY" --all
 python setup_models.py --comfy-root "COMFY" --all --download
 ```
 
-The first `setup_models` call only shows the list. The second downloads seven files (54.5 GB) and checks them. For 4K use `--uhd` instead of `--all`; it adds four files (23.8 GB). The downloads stay in `COMFY/.filmworkbench-downloads` until you delete them, so plan for about twice the space.
-
 ## 5. Start ComfyUI
 
-Run this in the ComfyUI folder, with ComfyUI's Python, and leave the window open:
+Reuse your authorized local instance. Only if it isn't running, start it from the ComfyUI folder with ComfyUI's Python and leave the window open.
 
 ```sh
 python main.py --listen 127.0.0.1 --port 8188 --offline
@@ -68,23 +97,25 @@ The address must be `127.0.0.1:8188`. Run only one ComfyUI and no other program 
 
 ## 6. Check
 
+**Choose pictures first.** Reuse the saved choice if it works and is authorized. Check actual access even if the previous setup recorded it. If the route is wrong, agree on a suitable replacement before changing it. Replace `IMAGE_OPTIONS` below with one complete entry. Omit it to keep a valid saved choice.
+
+| Options | When to use them |
+|---|---|
+| `--image-route subscription --image-ready` | A working, authorized host image tool or adapter is available. Check quota and upload permission. |
+| `--image-route local --image-ready` | A working local Krea 2 and H3-Image workflow is configured. For other generators, supply the finished pictures via `provided`. |
+| `--image-route provided` | The pictures already exist or will be supplied separately. For each missing picture give a prompt, filename and required references. Wait for the files. |
+
+`--image-ready` records your confirmation. The video runner supplies no image generator. Follow the [picture sequence](IMAGES.md) from empty rooms and character references to scene openings.
+
+**Check the same root and target throughout.** Quality defaults to stage 2. Add `--stage 1` or `--stage 3` to both commands and to `init` for a different target. For pi-H3 use [Fast setup](FAST.md#first-use-and-saved-choices) with `--mode fast` and its own models and add-ons.
+
 ```sh
-python tools/workbench.py setup --comfy-root "COMFY" --online --image-route provided
+python tools/workbench.py setup --comfy-root "COMFY" --online IMAGE_OPTIONS
 python tools/workbench.py doctor --comfy-root "COMFY" --online
 ```
 
-Add `--stage 3` to both for 4K. `doctor` ends without an error when everything is there. Otherwise it names the missing file or add-on and where to get it.
+- `--online` checks the single local ComfyUI instance for node registrations and loader choices. Offline, omit the flag to inspect local files. Without a root or a backend, a fresh quality `doctor` has nothing to check. Distinguish files missing at a checked path from checks that never ran.
+- Inspect `ready`, `issues` and `images.issues` in the setup report. Setup saves a selection even when `ready` is false. A successful quality `doctor` alone proves neither image access nor speech recognition.
+- [Create the project](NEW_FILM.md#1-create-the-project) with the right family. `init` repeats an **offline** inventory. If only live checks are now unverified, rely on the matching online result. Recheck changes and investigate real gaps before rendering. No reinstall is needed just because the offline report says `ready: false`.
 
-`--image-route` says where your start pictures come from:
-
-| Value | Meaning |
-|---|---|
-| `subscription` | Your agent has its own image tool, for example in Codex. Add `--image-ready`. |
-| `local` | You have your own local image workflow (Krea 2, H3-Image). Add `--image-ready`. |
-| `provided` | You make the pictures elsewhere, such as in ChatGPT, and put them in the project folder. The agent writes the image prompts for you. |
-
-Optional: `python -m pip install openai-whisper` gives the reviewer a transcript of the speech. It needs a speech model too, for example [large-v3](https://github.com/openai/whisper#available-models-and-languages); pass its file with `--weights`.
-
-For the older pi-H3 fast mode you need other models and add-ons. Our download helper doesn't cover them: see [Fast mode](FAST.md#first-use-and-saved-choices).
-
-Next: [paste a starter prompt](STARTER_PROMPTS.md).
+Optional speech checks use `openai-whisper` (install with `python -m pip install openai-whisper` after approval) and trusted local [weights](https://github.com/openai/whisper#available-models-and-languages) via `--weights`. Ask before installing or downloading either. If unavailable, disclose which speech checks remain open and arrange a listening review.

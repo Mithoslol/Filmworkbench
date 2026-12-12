@@ -1,10 +1,12 @@
 # Filmworkbench: AI short films with MiniMax H3 and ComfyUI
 
-Tell a chat agent what film you want. The agent (Claude Code, OpenAI Codex or a local model) writes the story, plans the rooms and shots, and checks every clip. The video model MiniMax H3 renders picture and sound on your own graphics card, through ComfyUI.
+**Open the unpacked folder in Claude Code, OpenAI Codex or your local agent and write your idea in your language.** You can ask for help before installing anything.
 
 > Make a three-minute film: a woman brings her late father's pocket watch to an old watchmaker, and he recognises it.
 
-Write in your own language. The agent answers in it, and the characters speak it too, unless you ask for something else. (Our test films speak German, our short test scenes also English. Other languages should work, but we haven't tested them.)
+If your agent doesn't read project instructions automatically, start with `Read AGENTS.md.` The agent checks what you have and asks before installing, downloading, uploading private material or spending money. Even without video models you can work on the story and [picture plan](docs/IMAGES.md).
+
+The agent plans the shots and checks each clip. MiniMax H3 renders video and sound on your graphics card through ComfyUI. By default, the agent and the characters use your language. You can ask for a different dialogue language. We tested German films and short English scenes.
 
 **Version 0.3.1** · [What's new](#whats-new-in-v031) · [Download](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.3.0](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.0)
 
@@ -33,19 +35,17 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 ## What you need
 
-- **Graphics card:** tested only on an NVIDIA RTX 5090 (32 GB) with 128 GB RAM on Windows. Nobody has tested smaller cards for this release.
+- **Graphics card:** tested only on an NVIDIA RTX 5090 (32 GB) with 128 GB RAM on Windows. See [smaller cards](docs/SETUP.md#smaller-cards) for limits.
 - **Disk:** about 55 GB of model files for stages 1 and 2, plus 24 GB for 4K. Allow twice that while downloading.
-- **A chat agent** that can read files, run commands, look at pictures and start a second agent as reviewer.
-- **A way to make pictures.** Every scene starts from a still picture, and the characters and rooms need pictures too: about 10 to 20 for a three-minute film. Codex can make them itself. Claude Code can't by default: it writes the prompts, and you make the pictures in ChatGPT or another service. The times above assume the agent makes them.
+- **For autonomous production**, an agent with file and terminal access, vision and an independent reviewer. You can also approve work step by step.
+- **Pictures** of the characters, rooms and scene openings, typically 10 to 20 for three minutes. Use existing pictures, an authorized image tool or your own local workflow. [How to prepare them](docs/IMAGES.md). The times above assume the agent makes them.
 - **The models.** You download them for free from their makers. Check that their licences, above all that of MiniMax H3, allow your use.
 
 ## Start
 
 1. [Download the current version](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) (v0.3.1) and unpack it.
-2. Install ComfyUI, the add-ons and the models once: [Setup](docs/SETUP.md). This takes a while, mostly downloads.
-3. Open the unpacked folder in your agent and paste the [starter prompt](docs/STARTER_PROMPTS.md) for Claude Code, Codex or a local model. Add your idea.
-
-The agent asks only for what it can't know, such as how you want to make the pictures. Say "work with me step by step" if you want to approve each clip yourself.
+2. Open the folder in your agent and describe the film. See [starter prompts](docs/STARTER_PROMPTS.md) for your client. Add "work with me step by step" to approve each clip.
+3. Follow [Setup](docs/SETUP.md) with your agent for any missing parts. A first installation can take a while, mostly downloads.
 
 ## What's new in v0.3.1
 

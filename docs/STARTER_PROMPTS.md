@@ -1,72 +1,37 @@
 # Starter prompts
 
-Open the Filmworkbench folder in your agent, paste one of these prompts and replace the last line with your idea. Write that line in your language: the agent answers in it, and the characters speak it.
+Open the folder in your agent. If it reads project instructions automatically, just give it your idea. Otherwise paste this and replace the bracketed text in your language.
 
-All three do the same thing. One agent, the worker, plans and makes the film. A fresh reviewer, a second agent without the worker's history, makes five checks: plan, pictures, every clip, every finished scene, and the whole stage 1 film.
+```text
+Read AGENTS.md. Check what is available here and help me set up anything missing. Ask before installing, downloading, uploading private material or spending money. Make this film using my language for replies and dialogue unless I specify otherwise.
 
-Add a sentence for something other than 1080p:
+[Your idea]
+```
 
-- "Stop after stage 1." (fast film, about 2 hours for 3 minutes)
-- "Go on to stage 3." (4K, about 6 hours)
+The default is 1080p. Add "Stop after stage 1" or "Go on to 4K" to change it. Without an image tool or existing pictures, the agent should give you prompts, filenames and required references for the [pictures](IMAGES.md).
 
 ## Claude Code
 
-Use Claude Opus for the session.
-
-```text
-Make a film with Filmworkbench. Read AGENTS.md, docs/STAGES.md, docs/DIRECTION.md, docs/FILM_RULES.md, docs/NEW_FILM.md and docs/IMAGES.md first.
-
-You are the worker. Plan and make the film yourself, up to stage 2 (1080p), and keep going without waiting for me. Use --family claude.
-For every check start a fresh subagent with model opus that only reads and looks. Never reuse a reviewer, and don't tell it what you expect. It names only faults a viewer would notice, then says accept or retry.
-Reviewers make the five checks in docs/FILM_RULES.md: plan, pictures, every clip, every finished scene, and the whole stage 1 film, first without the plan. From check 3 on, also give them the yes/no questions from section 6. Stages 2 and 3 get a technical check only.
-Show reviewers pictures: extract frames from the clip, about two per second.
-If you have no image tool, write the image prompts for me, tell me the file names, and wait for the pictures. That's the only thing you wait for. Ask before any download or anything that costs money.
-Answer me in the language of my idea below. The characters speak it too.
-
-My idea: 
-```
+Use Claude Opus (`--family claude`) with a fresh Opus reviewer per check. A plain installation needs supplied pictures unless you configure an image tool or adapter.
 
 ## OpenAI Codex
 
-```text
-Make a film with Filmworkbench. Read AGENTS.md, docs/STAGES.md, docs/DIRECTION.md, docs/FILM_RULES.md, docs/NEW_FILM.md and docs/IMAGES.md first.
-
-You are the worker. Plan and make the film yourself, up to stage 2 (1080p), and keep going without waiting for me. Use --family codex.
-For every check start a fresh GPT subagent that only reads and looks. If you can't start subagents, run a new `codex exec` with the files to check. Never reuse a reviewer, and don't tell it what you expect. It names only faults a viewer would notice, then says accept or retry.
-Reviewers make the five checks in docs/FILM_RULES.md: plan, pictures, every clip, every finished scene, and the whole stage 1 film, first without the plan. From check 3 on, also give them the yes/no questions from section 6. Stages 2 and 3 get a technical check only.
-Show reviewers pictures: extract frames from the clip, about two per second.
-Make the pictures with your built-in image tool. If you have none, write the image prompts for me and wait. Ask before any download or anything that costs money.
-Answer me in the language of my idea below. The characters speak it too.
-
-My idea: 
-```
+Use `--family codex` with fresh GPT reviewers. If subagents are unavailable, use a fresh read-only `codex exec` for each check. Confirm image access and quota first.
 
 ## A local model
 
-This works on paper, but we haven't made a whole film this way. Your model needs:
-
-- **Vision.** It has to look at pictures. A text-only model can't check clips.
-- **Tools.** Its program must let it read and write files and run commands, over hours.
-- **A long memory.** The instructions and your growing film plan need a context of at least 64,000 tokens.
-- **Its own hardware.** Filmworkbench needs the whole 32 GB graphics card. Run the chat model on another computer or card, or unload it during every render.
-
-Smaller models tend to miss faults in pictures. We recommend step-by-step mode, so that you see each clip:
+**Suggested first run, guided stage 1 only.** This setup is untested for a whole film. Add the following to the prompt.
 
 ```text
-Make a film with Filmworkbench. Read AGENTS.md, docs/STAGES.md, docs/DIRECTION.md, docs/FILM_RULES.md, docs/NEW_FILM.md and docs/IMAGES.md first.
-
-You are the worker. Plan and make the film up to stage 1 and work with me step by step. Use --family local --guided --stage 1.
-For every check start a new conversation that only sees the files to check, if your program can do that. Make the five checks in docs/FILM_RULES.md; the reviewer names the faults a viewer would notice. Then show me the plan, pictures or clip and wait for my decision.
-Never start a render while you occupy the graphics card. Write the image prompts for me and wait for the pictures, unless you have an image tool.
-Answer me in the language of my idea below. The characters speak it too.
-
-My idea: 
+Use --family local --guided --stage 1. Show me the plan, pictures and each clip. Wait for my decisions. Use a fresh reviewer conversation when available and flag missing checks.
 ```
+
+Allow at least 64,000 tokens of context, vision, file access and commands over several hours. Run the chat model on another computer or unload it during every render. The runner checks other compute processes across all GPUs. The tested video setup uses a dedicated 32 GB card.
 
 ## Continue a film
 
 ```text
-Continue the film in projects/NAME with Filmworkbench and take it to stage 2. Read docs/STAGES.md first.
+Read AGENTS.md. Check the status of projects/NAME and continue that film to stage 2.
 ```
 
-Use "stage 3" for 4K.
+Replace `NAME` with the project name. Use "stage 3" for 4K. Keep the inputs and intermediate files and check [scene length](STAGES.md#planning-numbers).

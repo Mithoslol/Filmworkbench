@@ -9,7 +9,7 @@ The runner, `tools/workbench.py`, doesn't plan and contains no language model. I
 | Command | Purpose |
 |---|---|
 | `setup` | Show what is installed and save your choices |
-| `doctor` | Check everything a mode or stage needs |
+| `doctor` | Check the video dependencies for a mode or stage |
 | `init PROJECT --brief "..."` | Create the project folder |
 | `check PROJECT` | Check the plan and print the film's length |
 | `approve PROJECT` | Record the plan review |
@@ -23,19 +23,15 @@ The runner, `tools/workbench.py`, doesn't plan and contains no language model. I
 
 ## 1. Create the project
 
-The first time, save where ComfyUI is and how you make pictures:
+Follow [Setup](SETUP.md) before the first CLI call. Confirm the [picture route and online video checks](SETUP.md#6-check) for this target. For an existing project, read `production.json` and run `status PROJECT` instead of initializing again.
+
+For a new project replace `FAMILY` with `claude`, `codex` (the default) or `local` to match the actual worker. The family is fixed for that film. The following examples use Claude for reviewer names. Substitute your actual family and reviewer. In guided mode use `--by user` only after a real user decision.
 
 ```sh
-python tools/workbench.py setup --comfy-root "COMFY" --online --image-route provided
+python tools/workbench.py init projects/watch --family FAMILY --brief "A three-minute film about a pocket watch"
 ```
 
-The other choices are `subscription --image-ready` (your agent has an image tool) and `local --image-ready` ([Setup](SETUP.md#6-check)). Then:
-
-```sh
-python tools/workbench.py init projects/watch --family claude --brief "A three-minute film about a pocket watch"
-```
-
-`--family` is `claude`, `codex` (the default) or `local`, and can't change later. Add `--stage 1`, `--stage 3` or `--guided` as needed. Stage 1 renders at 960×544. `--s1-format 864x480` selects the smaller size of v0.2.0; its stage 2 is upscaled a little more and cropped.
+Add `--stage 1`, `--stage 3` or `--guided` as needed. Stage 1 renders at 960×544. `--s1-format 864x480` selects the smaller size of v0.2.0. Its stage 2 is upscaled a little more and cropped.
 
 ## 2. Plan
 
@@ -93,10 +89,10 @@ Make frames for the reviewer, about one per half second, and a transcript:
 
 ```sh
 ffmpeg -i CLIP.mp4 -vf "fps=2,scale=960:-1" frames_%02d.png
-python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language en --report transcript.json
+python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report transcript.json
 ```
 
-`--language` is the film's language. Without [Whisper](SETUP.md#6-check) you can't check speech; tell the user to listen to it.
+Replace `DIALOGUE_CODE` in clip and film commands with the spoken language code. For example, a German request defaults to German replies and `de` for speech. If that request specifies French dialogue, still reply in German but tag each spoken line `<d>[French] …</d>` and use `fr`. Keep visual directions in English. Never invent lines for a silent film. For mixed dialogue preserve each speaker's language and flag the limits of a single code for the whole film. Without [Whisper](SETUP.md#6-check), disclose missing transcript checks and arrange a listening review.
 
 Give the reviewer the room map, the prop table, the marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. That is the whole list.
 
@@ -105,7 +101,7 @@ After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer
 Before that check, look for [pauses that run empty](FILM_RULES.md#pauses-in-check-5):
 
 ```sh
-python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language en --report film.json
+python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report film.json
 python tools/wb_pauses.py list FILM.mp4 --report film.json --out pauses
 python tools/wb_pauses.py trim FILM.mp4 --report film.json --remove 63.0-67.8 --out FILM_shorter.mp4
 ```
