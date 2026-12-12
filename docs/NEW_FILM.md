@@ -116,19 +116,21 @@ python -c "from pathlib import Path; Path('projects/watch/review/preview-try1').
 python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report projects/watch/review/preview-try1/film-transcript.json
 ```
 
+Before `list` or `trim`, compare the transcript's `file_sha` with the SHA-256 of the actual `FILM.mp4`. The pause tool does not check this. On mismatch, transcribe the right file first. Use a separate transcript for each stage, since even an aligned replacement soundtrack can change the words.
+
 Inspect [pauses that run empty](FILM_RULES.md#pauses-in-check-5) with the reviewer.
 
 ```sh
 python tools/wb_pauses.py list FILM.mp4 --report projects/watch/review/preview-try1/film-transcript.json --out projects/watch/review/preview-try1/pauses
 ```
 
-Trim only an approved pause at an existing hard cut. Replace the example interval with the agreed times in seconds.
+Trim only an approved pause at an existing hard cut. Replace the example interval with the agreed times in seconds. Skip trimming with `finish.score` to avoid a music jump.
 
 ```sh
 python tools/wb_pauses.py trim FILM.mp4 --report projects/watch/review/preview-try1/film-transcript.json --remove 63.0-67.8 --out projects/watch/review/preview-try1/shorter.mp4
 ```
 
-`trim` makes a new file and leaves the film alone. Note the `--remove` list in `corrections.md` and use it on the 1080p and 4K film too.
+Keep the original. Record the `--remove` list in `corrections.md` and apply it to each later stage's uncut source. Compare the actual `removed_frames` intervals (start inclusive, end exclusive) and remaining `frames` in each `shorter.mp4.trim.json`. The tool can move an endpoint to a nearby cut. Resolve any differences before delivery. Transcribe each shortened file into a fresh report, compare the words, and check picture and sound across both sides of each new join.
 
 ## 5. Stages 2 and 3
 
@@ -148,7 +150,12 @@ If decoding a scene fails, find the cause and `retry` once. If it fails again, `
 
 ## 6. Deliver
 
-Give the user the file paths from `status` (if you trimmed pauses, the shortened file of each instead), the time it took and what isn't perfect. Keep "MiniMax H3" in the credits; the runner adds it.
+Check the actual ending of **every file you hand over** for the “MiniMax H3” credit. The runner adds it to the last 48 frames of `master` and `final4k`. The stage 1 `preview` has no automatic credit. Resolve missing credits before sharing. Keep internal originals intact.
+
+- **Unchanged file.** Use the accepted path from `status` and its existing `file_sha` in `progress.json`.
+- **Shortened file.** For each stage, record the exact delivery path and current SHA-256, source job, source path and SHA-256, and the path to `.trim.json` in `corrections.md` or the handover report. Match its `film_sha` to the source. Verify the shortened file against `output` in `shorter.mp4.provenance/receipt.json`. The runner's `delivered.sha` still identifies the accepted runner output. If a further edit changes the file, check and record the actual final version.
+
+Give the user the verified delivery paths, elapsed time and any remaining issues or checks you could not perform.
 
 ## Finishing options
 
