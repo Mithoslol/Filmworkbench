@@ -51,7 +51,7 @@ Then fill in `production.json`. A *scene* is a chain of clips in one place. A *s
 - `"voices": ["anna.wav"]` lists up to three voice samples per clip; the first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)), and the runner stops if the entry is missing. Use `[]` if everyone in the clip speaks for the first time. `"voice_samples": false` at the top level turns the rule off.
 - Plan at most 6 clips per scene; that's tested. With 243 frames the runner refuses more than 8.
 
-Have a fresh reviewer read the plan. Fix what they ask, at most twice. Then:
+Have a fresh reviewer read the plan. [Check 1](FILM_RULES.md#6-the-five-checks-must) allows one correction round. Record the actual decision after review.
 
 ```sh
 python tools/workbench.py approve projects/watch --by claude/plan-reviewer --note "what they found"
@@ -73,37 +73,59 @@ python tools/workbench.py check projects/watch --comfy-root "COMFY" --online
 
 ```sh
 python tools/workbench.py next projects/watch --comfy-root "COMFY" --by claude/worker --note "start picture, prompt and end of the last clip checked"
+```
+
+After review choose **one** of the following actions, using the real reviewer and findings.
+
+```sh
 python tools/workbench.py accept projects/watch --job s1-0-0 --by claude/reviewer-1 --note "what they saw"
-python tools/workbench.py retry projects/watch --job s1-0-0 --note "hand passes through the cup; new seed, simpler action"
 ```
 
-`s1-0-0` is stage 1, first scene, first clip. `retry` sets that job and everything built on it aside; files stay. Retry first, then edit. Write the prompt of a continuation from what the last clip really shows at its end.
-
-After the first talking clip, cut a voice sample per speaker. Take the times from the transcript. Seeking before `-i` keeps it exact:
+For a retry, give the reason and the intended change.
 
 ```sh
-ffmpeg -ss 2.5 -t 3.2 -i CLIP.mp4 -vn -ac 1 -ar 44100 projects/watch/anna.wav
+python tools/workbench.py retry projects/watch --job s1-0-0 --note "hand passes through the cup, try a simpler action"
 ```
 
-Make frames for the reviewer, about one per half second, and a transcript:
+`s1-0-0` is stage 1, first scene, first clip. `retry` sets that job and everything built on it aside. Files stay. Retry first, then edit. Write the prompt of a continuation from what the last clip really shows at its end.
+
+After the first accepted talking clip, cut a voice sample per speaker using times from the transcript below. Keep earlier samples and use a new filename if replacing one.
 
 ```sh
-ffmpeg -i CLIP.mp4 -vf "fps=2,scale=960:-1" frames_%02d.png
-python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report transcript.json
+ffmpeg -n -ss 2.5 -t 3.2 -i CLIP.mp4 -vn -ac 1 -ar 44100 projects/watch/anna.wav
 ```
 
 Replace `DIALOGUE_CODE` in clip and film commands with the spoken language code. For example, a German request defaults to German replies and `de` for speech. If that request specifies French dialogue, still reply in German but tag each spoken line `<d>[French] …</d>` and use `fr`. Keep visual directions in English. Never invent lines for a silent film. For mixed dialogue preserve each speaker's language and flag the limits of a single code for the whole film. Without [Whisper](SETUP.md#6-check), disclose missing transcript checks and arrange a listening review.
+
+Make two frames per second for review and transcribe the actual clip. Use a fresh folder per job and attempt. Replace `s1-0-0-try1` throughout with `s1-0-1-try1` for the next clip or `s1-0-1-try2` for its retry. Stop if the folder exists and choose an unused name.
+
+```sh
+python -c "from pathlib import Path; Path('projects/watch/review/s1-0-0-try1').mkdir(parents=True)"
+ffmpeg -n -i CLIP.mp4 -vf "fps=2,scale=960:-1" projects/watch/review/s1-0-0-try1/frame_%03d.png
+python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report projects/watch/review/s1-0-0-try1/clip-transcript.json
+```
 
 Give the reviewer the room map, the prop table, the marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. That is the whole list.
 
 After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer goes through all of it without knowing the plan, then compares it with the plan, including both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
 
-Before that check, look for [pauses that run empty](FILM_RULES.md#pauses-in-check-5):
+Prepare the film transcript for check 5. Use a fresh folder per version (`preview-try1`, `master-try1`, `final4k-try1`, etc.). Leave the `pauses` subfolder for `list` to create. Reports and cut files must also have unused paths.
 
 ```sh
-python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report film.json
-python tools/wb_pauses.py list FILM.mp4 --report film.json --out pauses
-python tools/wb_pauses.py trim FILM.mp4 --report film.json --remove 63.0-67.8 --out FILM_shorter.mp4
+python -c "from pathlib import Path; Path('projects/watch/review/preview-try1').mkdir(parents=True)"
+python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report projects/watch/review/preview-try1/film-transcript.json
+```
+
+Inspect [pauses that run empty](FILM_RULES.md#pauses-in-check-5) with the reviewer.
+
+```sh
+python tools/wb_pauses.py list FILM.mp4 --report projects/watch/review/preview-try1/film-transcript.json --out projects/watch/review/preview-try1/pauses
+```
+
+Trim only an approved pause at an existing hard cut. Replace the example interval with the agreed times in seconds.
+
+```sh
+python tools/wb_pauses.py trim FILM.mp4 --report projects/watch/review/preview-try1/film-transcript.json --remove 63.0-67.8 --out projects/watch/review/preview-try1/shorter.mp4
 ```
 
 `trim` makes a new file and leaves the film alone. Note the `--remove` list in `corrections.md` and use it on the 1080p and 4K film too.
@@ -112,6 +134,11 @@ python tools/wb_pauses.py trim FILM.mp4 --report film.json --remove 63.0-67.8 --
 
 ```sh
 python tools/workbench.py run projects/watch --comfy-root "COMFY"
+```
+
+Check playback, picture and sound before recording a real acceptance.
+
+```sh
 python tools/workbench.py accept projects/watch --job master --by claude/worker --note "plays, clean, sound in place"
 ```
 
