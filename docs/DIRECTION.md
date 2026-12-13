@@ -16,6 +16,14 @@ Dialogue cuts follow [Film rules](FILM_RULES.md#2-dialogue-rhythm-must), not thi
 | Fantasy action | Seinen anime, 2–5 s | Establish the stakes, geography and balance of power before the confrontation. | An apprentice must keep a bridge open until the last traveller crosses. |
 | Comedy | Stylized 3D animation, 3–7 s | Show an expectation, break it, then allow a pause and reaction. | A concierge tries to maintain perfect service in a tilting hotel. |
 
+## Let the setting shape the scene
+
+**What can the characters do only here?** Try these ideas while planning, before you make the first picture. A quiet drama can stay at the table.
+
+- **Open or close on the place.** A lone lit window in the snow can make the next shot by the fire feel warmer. Often one exterior is enough. Could the room fit inside? If we can see in, match the windows, doors and furniture. If the view would give too much away, keep the interior out of sight and set the scene farther inside.
+- **Give someone a reason to move.** Even in three minutes, look for one journey worth showing. Why now? The last ferry sounds its horn. Two friends run for it, then one stops. That hesitation may tell us more than cutting straight to the dock.
+- **Let the surroundings affect the performance.** The longer the film, the less a change of backdrop does for two people talking. A bird answers a whistle. A jammed latch makes two rivals work together. When a prop returns, keep its appearance and pick up where the last shot left it, including who has it and what changed.
+
 ## Before you draw
 
 Choose one short story and one delivery version. Identify the change a viewer must understand, how the starting composition makes it possible, and which motions must be visible. Distinguish essential facts from details that may vary. Simplify a difficult interaction while preserving its dramatic purpose. Never base a prompt on a real person's name or a named screen character.

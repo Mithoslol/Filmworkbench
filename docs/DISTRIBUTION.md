@@ -4,7 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
-- [Version 0.3.2 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.2.zip): the current version. [Release notes](RELEASE_NOTES_v0.3.2.md).
+- [Version 0.3.3 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.3.zip): current release with optional directing advice. [Release notes](RELEASE_NOTES_v0.3.3.md).
+- [Version 0.3.2 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.2.zip): setup, dialogue language and resuming a film. [Release notes](RELEASE_NOTES_v0.3.2.md).
 - [Version 0.3.1 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.1.zip): acting, dialogue and room continuity. [Release notes](RELEASE_NOTES_v0.3.1.md).
 - [Version 0.3.0 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.0.zip): the earlier version with all earlier examples. [Release notes](RELEASE_NOTES_v0.3.0.md).
 - [Version 0.2.0 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.2.0.zip).

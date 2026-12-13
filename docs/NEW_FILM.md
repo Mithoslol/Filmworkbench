@@ -35,6 +35,8 @@ Add `--stage 1`, `--stage 3` or `--guided` as needed. Stage 1 renders at 960×54
 
 ## 2. Plan
 
+Before choosing shots, consider [what the characters can do only in this place](DIRECTION.md#let-the-setting-shape-the-scene). Use the ideas that serve the story.
+
 Write `plan.md`: story, style, floor map of each room, characters, the prop table, and every clip with its visible end state and dialogue. Test each important action: can it be shown in ten seconds? Simplify if not, but keep the point of the scene.
 
 Then fill in `production.json`. A *scene* is a chain of clips in one place. A *shot* is one generated clip and may contain cuts.
