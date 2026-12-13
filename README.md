@@ -1,8 +1,6 @@
 # Filmworkbench: AI short films with MiniMax H3 and ComfyUI
 
-<p align="center">
-  <video src="https://github.com/user-attachments/assets/28314750-615b-4287-a2f8-99b2154dd6a7" controls></video>
-</p>
+https://github.com/user-attachments/assets/28314750-615b-4287-a2f8-99b2154dd6a7
 
 **Cinema Is Alive**, a two-minute film made with Filmworkbench 0.3.1. Video, voices and sound: MiniMax H3, rendered locally on one RTX 5090. Start pictures: ChatGPT. Music: ElevenLabs. [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
 
