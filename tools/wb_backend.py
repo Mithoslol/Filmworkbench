@@ -1,6 +1,8 @@
 """Submit one render at a time, preserving the request and the server job ID."""
 import shutil
+import sys
 import time
+import urllib.error
 from pathlib import Path,PureWindowsPath
 from wb_graph import api,requirements
 from wb_receipt import save,load,sha,post,ff,probe
@@ -18,16 +20,29 @@ def stage(root,path):
 def render(g,node,root,out,mapping,latent=False):
     if not (root/'input').is_dir() or not (root/'output').is_dir():
         raise ValueError('Use the ComfyUI base directory containing input and output')
-    report=requirements([g],api('/object_info'),root,mapping=mapping)
-    if report['issues']:raise ValueError(report)
+    guard='Check the loopback backend and GPU processes before rendering: '
+    absent=guard+('no ComfyUI listens on 127.0.0.1:8188. Start it with --listen 127.0.0.1 --port 8188. '
+                  'A server on another address or port does not count.')
+    try:info=api('/object_info')
+    except urllib.error.URLError as exc:
+        if not isinstance(exc.reason,ConnectionError):raise
+        raise RuntimeError(absent) from None   # nothing answers: ComfyUI isn't running
     request=out/'graph.json'
     ticket=out/'submission.json'
+    # A job ComfyUI already has is fetched first, whatever this ffmpeg can do. A new job waits for the credit.
+    report=requirements([g],info,root,mapping=mapping,credit=not ticket.exists())
+    if report['issues']:raise ValueError(report)
+    notes=report.get('warnings',[])
+    for note in notes:print('WARNING:',note,file=sys.stderr,flush=True)
     if request.exists() and load(request)!=g:raise ValueError('Changed pending graph. Inspect the queue and retry.')
     if not ticket.exists():
         import subprocess
         import psutil
-        active=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,name,used_memory',
-                                        '--format=csv,noheader'],text=True)
+        try:
+            active=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,name,used_memory',
+                                            '--format=csv,noheader'],text=True,timeout=60)
+        except (OSError,subprocess.SubprocessError) as exc:
+            raise RuntimeError(guard+f'nvidia-smi did not answer ({exc}). The runner needs an NVIDIA card with its driver tools.') from None
         # The Codex desktop helper is not a second film/model producer.
         # Require both its executable name and the desktop package identity.
         def helper(row):
@@ -36,8 +51,16 @@ def render(g,node,root,out,mapping,latent=False):
             return path.name.lower()=='chatgpt.exe' and 'windowsapps' in parts and any(p.startswith('openai.codex_') for p in parts)
         listeners={c.pid for c in psutil.net_connections(kind='tcp')
                    if c.status=='LISTEN' and c.laddr.port==8188 and c.laddr.ip=='127.0.0.1'}
-        if not listeners or any(int(row.split(',')[0]) not in listeners for row in active.splitlines() if row.strip() and not helper(row)):
-            raise RuntimeError('Check the loopback backend and GPU processes before rendering.')
+        if not listeners:raise RuntimeError(absent)
+        others=[row.strip() for row in active.splitlines() if row.strip() and not helper(row) and int(row.split(',')[0]) not in listeners]
+        if others:
+            def short(row):   # not the folder: it may hold a user name, and people paste this message
+                pid,_,rest=row.partition(',')
+                name,_,used=rest.rpartition(',')
+                name=name.strip()
+                return f"{pid.strip()}, {name if name.startswith('[') else PureWindowsPath(name).name or name}, {used.strip()}"
+            raise RuntimeError(guard+'another program computes on the graphics card (process, name, memory): '+'; '.join(map(short,others))
+                               +'. End it first. Only one GPU job runs at a time.')
         queue=api('/queue')
         if queue['queue_running'] or queue['queue_pending']:
             raise ValueError('ComfyUI is busy. Wait for an idle queue.')
@@ -56,7 +79,8 @@ def render(g,node,root,out,mapping,latent=False):
     record=history[job]
     save(out/'history.json',record)
     if record['status']['status_str']!='success':
-        raise RenderFailed(f'Render failed. Inspect {out/"history.json"} first. After a CUDA or memory error restart ComfyUI.')
+        raise RenderFailed(f'Render failed. Inspect {out/"history.json"} first. After a CUDA or memory error restart ComfyUI.'
+                           +''.join(' Warned before: '+note for note in notes))
     if latent:
         v=g[node]['inputs']
         path=root/'output'/f"{v['filename_prefix']}_{v['clip_index']:05}.safetensors"

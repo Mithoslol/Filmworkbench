@@ -14,11 +14,13 @@ Times: one film, 3 minutes, 22 clips, RTX 5090. Image making and reviews are inc
 
 | You want | Command |
 |---|---|
-| Straight to 1080p (normal) | `python tools/workbench.py init projects/watch --brief "..."` |
+| Straight to 1080p (normal) | `python tools/workbench.py init projects/watch --family FAMILY --brief "..."` |
 | Stop after the fast film | add `--stage 1` |
 | Straight to 4K | add `--stage 3` |
 | Continue a finished stage 1 film to 1080p | `python tools/workbench.py stage projects/watch --to 2` |
 | Continue a stage 1 or stage 2 film to 4K | `python tools/workbench.py stage projects/watch --to 3` |
+
+`FAMILY` is `claude`, `codex` or `local`, whichever agent works on the film. Without it the runner assumes `codex`.
 
 After `stage`, start the work:
 
@@ -92,7 +94,7 @@ Many faults in the test film started in the pictures. These rules help prevent t
 
 ### Will this scene fit 1080p or 4K?
 
-Before approving a quality plan, count each scene separately. Stage 2 decodes a chain of clips together. Stage 3 goes through stage 2. For a stage 1 film you might upgrade, do the same calculation now. The runner skips this check for stage 1 alone. The separate pi-H3 fast mode has no upgrade path.
+Before approving a quality plan, count each scene separately. Stage 2 decodes a chain of clips together. Stage 3 goes through stage 2. For a stage 1 film you might upgrade, do the same calculation now. The runner doesn't refuse a longer scene for stage 1 alone, but `check` warns that it can't be raised later. The separate pi-H3 fast mode has no upgrade path.
 
 **Visible frames** = sum of `frames` minus 56 for each clip after the first. On the 17-frame grid the largest totals that fit are 1,586 for 960×544 starts (1,920×1,088 decode) and 1,569 for 864×480 starts (1,952×1,088 decode, also used when `s1_format` is absent).
 
@@ -103,6 +105,19 @@ Before approving a quality plan, count each scene separately. Stage 2 decodes a 
 | 9 × 243 | 1,739 | No |
 
 The planner allows up to 40 billion bytes per joint decode (`visible frames × decode width × height × 12`). At runtime the runner also checks available system RAM with `psutil.virtual_memory().available` and requires another 6 GB free. At the default size 1,586 frames need about 45.76 GB free. Adding 17 frames gives 1,603 and exceeds the planning limit even with more RAM. If necessary, shorten a beat or start another scene at a natural change of time or place.
+
+Free RAM the 1080p decode of one scene needs at the default size, for clips of 243 frames:
+
+| Clips in one scene | Visible frames | Free RAM needed |
+|---:|---:|---:|
+| 2 | 430 | 16.8 GB |
+| 3 | 617 | 21.5 GB |
+| 4 | 804 | 26.2 GB |
+| 5 | 991 | 30.8 GB |
+| 6 | 1,178 | 35.5 GB |
+| largest that fits | 1,586 | 45.8 GB |
+
+`check` compares these numbers, and the largest 4K piece, with the RAM that is free at that moment and prints a line starting with `WARNING:` for each scene that doesn't fit. A warning stops nothing. No warning is no promise either: by the time a scene is decoded, ComfyUI may hold models in RAM as well.
 
 ## If something goes wrong
 

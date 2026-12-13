@@ -12,7 +12,7 @@ The default is 1080p. Add "Stop after stage 1" or "Go on to 4K" to change it. Wi
 
 ## Claude Code
 
-Use Claude Opus (`--family claude`) with a fresh Opus reviewer per check. A plain installation needs supplied pictures unless you configure an image tool or adapter.
+Use the strongest Claude model you have (`--family claude`) with a fresh reviewer of the same model per check. A plain installation needs supplied pictures unless you configure an image tool or adapter.
 
 ## OpenAI Codex
 

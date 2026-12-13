@@ -1,4 +1,4 @@
-> This page covers the original example runner. For a new film follow [the current workflow](NEW_FILM.md).
+> This page covers the original example runner and the revisions it was checked with. For a new film install the add-on revisions in [Setup](SETUP.md#3-add-ons). The latent upscaler revision below is older than the one a new film needs.
 
 # Install the public node dependencies
 

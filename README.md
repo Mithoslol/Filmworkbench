@@ -1,5 +1,11 @@
 # Filmworkbench: AI short films with MiniMax H3 and ComfyUI
 
+<p align="center">
+  <video src="https://github.com/user-attachments/assets/28314750-615b-4287-a2f8-99b2154dd6a7" controls></video>
+</p>
+
+**Cinema Is Alive**, a two-minute film made with Filmworkbench 0.3.1. Video, voices and sound: MiniMax H3, rendered locally on one RTX 5090. Start pictures: ChatGPT. Music: ElevenLabs. [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
+
 **Open the unpacked folder in Claude Code, OpenAI Codex or your local agent and write your idea in your language.** You can ask for help before installing anything.
 
 > Make a three-minute film: a woman brings her late father's pocket watch to an old watchmaker, and he recognises it.
@@ -14,7 +20,7 @@ The agent plans the shots and checks each clip. MiniMax H3 renders video and sou
 
 A film is made of short clips. Stage 1 makes all of them, so you get the whole film early. You can stop there, or let it become sharper.
 
-| Stage | What you get | Time for a 3-minute film, from the start |
+| Stage | What you get | Time for a 3-minute film on an RTX 5090, from the start |
 |---|---|---|
 | 1 | **Fast film**: the complete film with sound, 960×544 | about 2 hours |
 | 2 | **1080p master**: the same film in full HD, 1920×1080 | about 4 hours |
@@ -33,13 +39,15 @@ The targets come from one test film (3 minutes, 22 clips, RTX 5090), which took 
 
 None of this is perfect. Acting has become much better, but a line or a face still goes stiff now and then. [What helps](docs/WHY_THESE_CHECKS.md#still-open-robotic-acting)
 
+**What to expect.** A watchable three-minute film with dialogue, made without you, that looks good but not flawless. In our test film a background changed in one scene. Its 22 clips took 32 tries. Read the [v0.3.0 release notes](docs/RELEASE_NOTES_v0.3.0.md) for limits.
+
 ## What you need
 
-- **Graphics card:** tested only on an NVIDIA RTX 5090 (32 GB) with 128 GB RAM on Windows. See [smaller cards](docs/SETUP.md#smaller-cards) for limits.
+- **Graphics card and memory:** tested only on an NVIDIA RTX 5090 (32 GB) with 128 GB of system RAM on Windows. Nothing smaller has been tried, and a smaller card has to load the same model files. 1080p and 4K also need free system RAM for decoding. See [smaller cards](docs/SETUP.md#smaller-cards) for what is known and what isn't.
 - **Disk:** about 55 GB of model files for stages 1 and 2, plus 24 GB for 4K. Allow twice that while downloading.
-- **For autonomous production**, an agent with file and terminal access, vision and an independent reviewer. You can also approve work step by step.
-- **Pictures** of the characters, rooms and scene openings, typically 10 to 20 for three minutes. Use existing pictures, an authorized image tool or your own local workflow. [How to prepare them](docs/IMAGES.md). The times above assume the agent makes them.
-- **The models.** You download them for free from their makers. Check that their licences, above all that of MiniMax H3, allow your use.
+- **For autonomous production**, an agent with file and terminal access, vision and an independent reviewer. It works for hours on one film, so check the usage limits of your subscription. You can also approve work step by step.
+- **Pictures** of the characters, rooms and scene openings, typically 10 to 20 for three minutes. Use existing pictures, an authorized image tool or your own local workflow. Not every agent can make pictures by itself. [How to prepare them](docs/IMAGES.md). The times above assume the agent makes them.
+- **The models.** You download them for free from their makers. Check that their licences allow your use. The [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) grants its rights only outside the European Union, the United Kingdom, the Republic of Korea and the United States. If you are there, ask MiniMax for a licence first. The author's personal authorization doesn't pass to you.
 
 ## Start
 
@@ -51,36 +59,7 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 **Director's note.** What can the characters do only here? The last ferry sounds its horn. Two friends run for it, then one stops. The [directing guide](docs/DIRECTION.md#let-the-setting-shape-the-scene) offers ways to open or close on a place, make a journey count and let the surroundings shape the acting. Your agent can use these ideas before making pictures. No extra shots or checks are required. [Release notes](docs/RELEASE_NOTES_v0.3.3.md)
 
-## What's new in v0.3.2
-
-The [setup guide](docs/SETUP.md) helps your agent find existing models and explain what's missing. If you add a take after assembling a film, the workbench now flags an outdated preview or fast master and tells you where to resume. The 4K installer also accepts custom model paths. [Release notes](docs/RELEASE_NOTES_v0.3.2.md)
-
-## What's new in v0.3.1
-
-**Believable acting.** This version is about people, not pixels. Stiff acting is our biggest open point, so most of our tests since 0.3.0 went there:
-
-- **Dialogue with rhythm.** People answer when they should and stop waiting for the clip to end. Silences stay only as long as something happens in them.
-- **Feelings with a cause.** Each person has one basic mood per scene, which changes in small steps and for a reason you can see. In emotional moments the prompt says what goes on inside the speaker, not just "sad" or "loud".
-- **Rooms that hold.** Two empty pictures per room go to H3 with every clip, so the reverse shot shows the same room.
-- **Voices that stay the same**, through a short sample per person.
-
-Our last test film got 8.8 out of 10 from its director. The one before it, made with some of these rules, got 7 to 7.5. They are different stories, so this doesn't prove the rules did it. [Release notes](docs/RELEASE_NOTES_v0.3.1.md)
-
-## What's new in v0.3.0
-
-**A faster way to a full-quality film.** In v0.2.0 a film passed many separate reviews. On one test film that took almost 7 hours just to reach the first complete cut. On another film of the same length the new path took about 2, because:
-
-- **Fewer review layers.** One agent plans and makes the film. A fresh reviewer, who hasn't seen the work before, makes five checks: plan, pictures, each clip, each scene and the finished stage 1 film. Stages 2 and 3 only get a technical check. Our test viewer gave the heavily reviewed film 8.5 out of 10 and the new one 8. We think the saved hours are worth it.
-- **Better start pictures instead of more reviews.** Many faults in our test film (a prop that changed, a room that drifted, people looking past each other) were already in the start pictures. So there are three new rules: build every start picture from the empty room (now from [two empty views](docs/FILM_RULES.md#two-views-per-room-must-stages-1-to-3), which H3 sees as well), compare all start pictures of a room before rendering, and draw one picture per state of a prop. [How](docs/STAGES.md#three-rules-for-pictures)
-- **Three stages you can combine**, with a command to continue later.
-- **Larger first picture.** Stage 1 now renders 960×544 instead of 864×480, so stage 2 is an exact doubling.
-- **4K without visible steps.** The old 4K path joined short pieces, and you could see a small jump about every three seconds. Now each clip is refined in one piece and all joins are blended.
-
-**Why not the pi-H3 fast mode?** pi-H3 is another video model, used for quick films since v0.2.0. It makes a good-looking film in one to two hours and stays available. But its picture can't become true 1080p or 4K later. The new stage 1 can.
-
-**What stayed:** everything we learned about scenes. Dialogue with reverse shots, returning to a room, changing props, cuts inside a clip, voices that stay the same, genre styles and music are all still there. See [directing](docs/DIRECTION.md).
-
-**What to expect.** A watchable three-minute film with dialogue, made without you, that looks good but not flawless. In our test film a background changed in one scene. Its 22 clips took 32 tries. Read the [full release notes](docs/RELEASE_NOTES_v0.3.0.md) for limits.
+Earlier versions: [0.3.2](docs/RELEASE_NOTES_v0.3.2.md) (setup help, resuming after an added take) · [0.3.1](docs/RELEASE_NOTES_v0.3.1.md) (believable acting) · [0.3.0](docs/RELEASE_NOTES_v0.3.0.md) (three stages up to 4K, fewer reviews)
 
 ## Other ways to make a film
 
@@ -88,10 +67,10 @@ Our last test film got 8.8 out of 10 from its director. The one before it, made 
 |---|---|
 | "stop after stage 1" | Fast film only. To keep 1080p open, [plan for stage 2](docs/STAGES.md#planning-numbers). |
 | "in 4K" | Straight through to stage 3. |
-| "fast mode" or "pi-H3" | The older [pi-H3 fast mode](docs/FAST.md), 1344×768. It needs its own models. It can't be raised to stage 2 or 3. |
+| "fast mode" or "pi-H3" | The older [pi-H3 fast mode](docs/FAST.md), 1344×768. It needs an RTX 50-series card and its own models (53 GB, of which only 3 GB are shared with the stages above). It can't be raised to stage 2 or 3. |
 | "with full review" | The [v0.2.0 quality path](docs/NEW_FILM.md#full-review) with more review steps. Slower. |
 | "step by step" | You approve the plan and every clip. |
-| "one clip" | A single clip, shown directly. |
+| "one clip" | A single clip, shown directly. Also the cheapest first try on new hardware. [How](docs/NEW_FILM.md#one-clip) |
 
 ## More
 

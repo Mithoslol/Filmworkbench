@@ -83,7 +83,7 @@ def inventory(plan,choice,root=None,online=False,verify=False):
     if online and info is None:report['issues'].append('Local ComfyUI unavailable at 127.0.0.1:8188; nothing was started')
     if not online:report['issues'].append('Node versions and backend loader paths unverified; repeat setup --online when your single local backend is running')
     report['images']=image_inventory(choice,info,root)
-    report['ready']=not report['issues'] and not report['images']['issues']
+    report['ready']=not report['issues'] and not report['images']['issues'] and not report.get('warnings')
     if plan['mode']!='fast':
         report['model_targets']={name:'models/'+spec['folder']+'/'+name for name,spec in report['models'].items()}
         return report

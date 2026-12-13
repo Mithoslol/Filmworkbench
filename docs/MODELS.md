@@ -1,4 +1,4 @@
-> This page covers the original example runner. For a new film follow [the current workflow](NEW_FILM.md).
+> This page was written for the original example runner. For a new film follow [Setup](SETUP.md#4-models): it needs all seven files below, so use `--all`. The file table and the section on existing models apply to both.
 
 # Get the exact model files
 
@@ -32,7 +32,7 @@ All destinations below are relative to your ComfyUI root. Each link points to an
 | video_vae  | [minimax_h3_video_vae_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/blob/7a2065e37f5ff9d3c4e605f164d4cac388eff8e8/vae/minimax_h3_video_vae_int8_convrot.safetensors) | `models/vae/` |
 | audio_vae  | [minimax_h3_audio_vae_fp32.safetensors](https://huggingface.co/Comfy-Org/MiniMax-H3/blob/3f57e8291d2ef846f9a074b1b76d2767db434abe/vae/minimax_h3_audio_vae_fp32.safetensors) | `models/vae/` |
 | dmad  | [minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors](https://huggingface.co/Kijai/MiniMax-H3-experimental/blob/1db9d50082f491fb5b2fbbee7499fb93e9190c51/loras/minimax_h3_DMAD_4step_full_lora_avg_rank_39_bf16.safetensors) | `models/loras/` |
-| turbo8 (optional) | [minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors](https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/a29e57d195f80ead07c89f89e55ecf2911e893c5/minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors) | `models/loras/` |
+| turbo8 (optional for the dialogue starter, needed for a film) | [minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors](https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/a29e57d195f80ead07c89f89e55ecf2911e893c5/minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors) | `models/loras/` |
 | upscaler  | [minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/blob/6749d7b4376fe1597115c4807f0f659c426d0b4d/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors) | `models/latent_upscale_models/` |
 
 Do not substitute a similarly named quantization, a different Hybrid block range, BF16 for FP16, or a Turbo variant merely to satisfy the filename check. Those are new configurations requiring validation.
@@ -67,4 +67,4 @@ Pass `--model-map model-map.json` to `setup_models.py`, `doctor.py` and `render_
 
 All eight recipes and MARKET include their required reference images. No GPT Image API key, paid image service or Krea 2 download is needed to try those supplied cases. For new scenes we recommend GPT Image through `$imagegen` in a supported Codex client, ChatGPT or another supported service (see [access options](STACK.md)); an already configured local Krea 2 is the fallback. The agent uses the available image service, then supplies its saved files to the video runner. This package does not install the image generator or bundle a Krea model/node setup.
 
-Source-file pages and published hashes were checked on 7 November 2026. Bulk downloading all weights from a clean internet-connected machine was not tested in the release-building environment; its outbound Python network access was blocked. The download helper has failure-path tests, and local full-file verification is recorded separately in VALIDATION.md.
+Source-file pages and published hashes were checked on 7 November 2026. On 13 December 2026 the size and SHA-256 of every file listed here and in `tools/rezepte/weights.json` were compared with what the publishers' servers report, and all matched. Bulk downloading all weights from a clean internet-connected machine was not tested in the release-building environment; its outbound Python network access was blocked. The download helper has failure-path tests, and local full-file verification is recorded separately in VALIDATION.md.

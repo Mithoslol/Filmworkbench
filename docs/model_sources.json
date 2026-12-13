@@ -1,5 +1,5 @@
 {
-  "checked": "2026-11-07",
+  "checked": "2026-12-13",
   "models": [
     {
       "name": "minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors",

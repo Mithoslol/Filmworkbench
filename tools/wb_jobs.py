@@ -77,6 +77,35 @@ def schedule(plan):
 
 def key(job):return '-'.join(map(str,job))
 
+def memory(plan):
+    """Notes for check: scenes too long for a later 1080p version, and decodes that need more RAM than is free right now."""
+    if plan['mode']!='quality':return []
+    import wb_latent as L
+    free=L.ram_frei_gb()
+    stop=target(plan)
+    notes=[]
+    for c,scene in enumerate(plan['scenes']):
+        if len(scene['shots'])<2:continue
+        n=sum(visible('quality',i,s) for i,s in enumerate(scene['shots']))
+        gb=L.ram_gb(n,*dims(plan)[1])
+        if stop==1 and gb>40:
+            notes.append(f'Scene {c+1} has {n} visible frames. That is too long to raise this film to 1080p or 4K later. '
+                         'See "Planning numbers" in docs/STAGES.md.')
+        elif stop>1 and free is not None and free<gb+6:
+            notes.append(f'Scene {c+1} (decode-{c}) needs about {gb+6:.1f} GB of free RAM for its 1080p decode. '
+                         f'{free:.1f} GB are free right now. Shorten the scene, or free RAM before stage 2.')
+    if stop==3 and free is not None:
+        size=plan.get('uhd_window',158)
+        count=max(k for scene in plan['scenes'] for i,s in enumerate(scene['shots']) for _,k in uhd.windows(s['frames'],i,size))
+        gb=L.ram_gb(count,uhd.W,uhd.H)*uhd.RAM_FACTOR
+        if free<gb:
+            notes.append(f'The largest 4K piece ({count} frames) needs about {gb:.0f} GB of free RAM. {free:.1f} GB are free right now.'
+                         +(' "uhd_window": 90 in production.json needs less.' if size==158 else ''))
+    if free is None and (stop==3 or stop==2 and any(len(scene['shots'])>1 for scene in plan['scenes'])):
+        notes.append('Free RAM could not be measured, so check cannot tell whether the decodes of this film will fit. '
+                     'See that the Python module psutil works.')
+    return notes
+
 def voice_gate(plan,job):
     """Every talking clip after the first one names its voice samples. Older projects don't set voice_samples."""
     if not plan.get('voice_samples') or job[0]!='s1':return
@@ -88,6 +117,11 @@ def voice_gate(plan,job):
                          'the files in "voices". Use [] if everyone in this clip speaks for the first time.')
     for n in range(1,len(s['voices'])+1):
         if f'<Audio {n}>' not in s['prompt']:raise ValueError(f'{key(job)}: the prompt never uses <Audio {n}>')
+
+def refs_gate(plan,job):
+    """H3 reads nine reference pictures. Asked until ComfyUI has the clip, so a film begun earlier keeps what it has."""
+    if job[0]=='s1' and len(plan['scenes'][job[1]].get('refs',[]))>9:
+        raise ValueError(f'Scene {job[1]+1} lists more than nine reference pictures (refs). H3 takes at most nine.')
 
 def binding(p,plan,job):
     stage=job[0]
@@ -152,7 +186,7 @@ def run_job(p,plan,records,job,root,out):
                     movie=folder/'shot01.mp4'
                 parts.append(movie);counts.append(sum(n))
         if stage=='preview':
-            concat(parts,counts,result)
+            concat(parts,counts,result,credit=True)   # the stage 1 film is handed over too
             wh=dims(plan)[0]
         else:
             scale='crop=1920:1080' if stage=='master' and mode=='quality' else None

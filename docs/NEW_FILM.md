@@ -11,7 +11,7 @@ The runner, `tools/workbench.py`, doesn't plan and contains no language model. I
 | `setup` | Show what is installed and save your choices |
 | `doctor` | Check the video dependencies for a mode or stage |
 | `init PROJECT --brief "..."` | Create the project folder |
-| `check PROJECT` | Check the plan and print the film's length |
+| `check PROJECT` | Check the plan, print the film's length and warn if a scene needs more RAM than is free |
 | `approve PROJECT` | Record the plan review |
 | `status PROJECT` | Show finished files and the next job |
 | `next PROJECT` | Do the next job, e.g. render one clip |
@@ -48,9 +48,9 @@ Then fill in `production.json`. A *scene* is a chain of clips in one place. A *s
 ]}
 ```
 
-- `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then the empty views of the room, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages.
+- `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then the empty views of the room, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages. H3 takes at most nine `refs` per scene, and the runner refuses more.
 - `frames` is 124, 141, 158 … 345 (24 per second). A continuation repeats 56 frames, so its new part is 56 shorter.
-- `"voices": ["anna.wav"]` lists up to three voice samples per clip; the first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)), and the runner stops if the entry is missing. Use `[]` if everyone in the clip speaks for the first time. `"voice_samples": false` at the top level turns the rule off.
+- `"voices": ["anna.wav"]` lists up to three voice samples per clip; the first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)), and the runner stops if the entry is missing. Use `[]` if everyone in the clip speaks for the first time. `"voice_samples": false` at the top level turns the rule off. Add a file name only when the sample exists, which is after the first accepted talking clip ([step 4](#4-clips-stage-1)). `check` and `next` stop with "Missing project input" for a listed file that isn't there.
 - Before approval, check [visible frames per scene](STAGES.md#planning-numbers) for 1080p or 4K, even if you start with stage 1 and plan to upgrade later. Six clips of 243 frames are a tested guide. Six of 345 exceed the stage 2 limit.
 
 Have a fresh reviewer read the plan. [Check 1](FILM_RULES.md#6-the-five-checks-must) allows one correction round. Record the actual decision after review.
@@ -89,7 +89,7 @@ For a retry, give the reason and the intended change.
 python tools/workbench.py retry projects/watch --job s1-0-0 --note "hand passes through the cup, try a simpler action"
 ```
 
-`s1-0-0` is stage 1, first scene, first clip. `retry` sets that job and everything built on it aside. Files stay. Retry first, then edit. Write the prompt of a continuation from what the last clip really shows at its end.
+`s1-0-0` is stage 1, first scene, first clip. `retry` sets aside that job and every job after it in the runner's order. For a stage 1 clip that includes the clips of all later scenes, even accepted ones, and everything from later stages. So decide about a clip before you go on. `master`, `final4k` and the 4K steps take only what uses them. Files stay. Retry first, then edit. Write the prompt of a continuation from what the last clip really shows at its end.
 
 After the first accepted talking clip, cut a voice sample per speaker using times from the transcript below. Keep earlier samples and use a new filename if replacing one.
 
@@ -118,7 +118,7 @@ python -c "from pathlib import Path; Path('projects/watch/review/preview-try1').
 python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report projects/watch/review/preview-try1/film-transcript.json
 ```
 
-Before `list` or `trim`, compare the transcript's `file_sha` with the SHA-256 of the actual `FILM.mp4`. The pause tool does not check this. On mismatch, transcribe the right file first. Use a separate transcript for each stage, since even an aligned replacement soundtrack can change the words.
+`list` and `trim` compare the transcript's `file_sha` with the actual `FILM.mp4` and stop if the transcript was made from another file. Transcribe the right file first. Use a separate transcript for each stage, since even an aligned replacement soundtrack can change the words.
 
 Inspect [pauses that run empty](FILM_RULES.md#pauses-in-check-5) with the reviewer.
 
@@ -152,7 +152,7 @@ If decoding a scene fails, find the cause and `retry` once. If it fails again, `
 
 ## 6. Deliver
 
-Check the actual ending of **every file you hand over** for the “MiniMax H3” credit. The runner adds it to the last 48 frames of `master` and `final4k`. The stage 1 `preview` has no automatic credit. Resolve missing credits before sharing. Keep internal originals intact.
+Check the actual ending of **every file you hand over** for the “MiniMax H3” credit. The runner adds it to the last 48 frames of `preview`, `master` and `final4k`. A `preview` built by an older version has none. Resolve missing credits before sharing. Keep internal originals intact.
 
 - **Unchanged file.** Use the accepted path from `status` and its existing `file_sha` in `progress.json`.
 - **Shortened file.** For each stage, record the exact delivery path and current SHA-256, source job, source path and SHA-256, and the path to `.trim.json` in `corrections.md` or the handover report. Match its `film_sha` to the source. Verify the shortened file against `output` in `shorter.mp4.provenance/receipt.json`. The runner's `delivered.sha` still identifies the accepted runner output. If a further edit changes the file, check and record the actual final version.
@@ -171,6 +171,25 @@ Add `finish` at the top level of `production.json`:
 | `repaired_audio` | A replaced soundtrack: stereo WAV, 48 kHz, exactly 2,000 samples per frame |
 
 `models` maps standard model file names to your own file names. `uhd_window` sets the length of the 4K pieces: 158 (pieces up to 209 frames, about 60 GB of free RAM) or 90 (up to 141 frames, about 40 GB, untested).
+
+## One clip
+
+A single clip is a film with one scene and one shot, and `init` creates exactly that plan. It is also the cheapest first try on new hardware.
+
+```sh
+python tools/workbench.py init projects/clip --family FAMILY --stage 1 --brief "One clip: she opens the pocket watch"
+```
+
+Put the start picture into the project folder as `opening.png`. Write the prompt into `production.json` and one line about the clip into `plan.md`. Add `refs` if you have them. Then:
+
+```sh
+python tools/workbench.py approve projects/clip --by FAMILY/worker --note "single clip, no plan review"
+python tools/workbench.py check projects/clip --comfy-root "COMFY" --online
+python tools/workbench.py next projects/clip --comfy-root "COMFY" --by FAMILY/worker --note "start picture and prompt checked"
+python tools/workbench.py status projects/clip
+```
+
+`status` names the clip file after `s1-0-0`. Show it and stop. The five checks are for films; review a single clip only if the user asks. This raw clip has no credit yet, so it is for looking at, not for passing on. To finish it, `accept` the clip and use `run`, which builds the film with the credit. For 1080p, `accept` that film too (`--job preview`), then use `stage projects/clip --to 2` and `run` again.
 
 ## Full review
 

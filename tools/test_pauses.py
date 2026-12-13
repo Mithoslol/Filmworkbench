@@ -1,5 +1,9 @@
 """Pauses: finding them, and removing a stretch only where a hard cut already is (CPU only)."""
+from pathlib import Path
+import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 import numpy as np
 import wb_pauses as P
 
@@ -30,5 +34,21 @@ class Pauses(unittest.TestCase):
         self.assertEqual(parts,[(0,96),(144,288)])
         sound=np.ones((288*2000,2),np.float32)
         self.assertEqual(len(P.join_audio(sound,parts)),240*2000)
+
+    def test_report_must_belong_to_the_film(self):
+        with tempfile.TemporaryDirectory() as folder:
+            film=Path(folder)/'film.mp4'
+            film.write_bytes(b'film')
+            report=Path(folder)/'transcript.json'
+            for command,work,more in (('list','listing',[]),('trim','trim',['--remove','1-2'])):
+                argv=['wb_pauses.py',command,str(film),'--report',str(report),'--out',str(Path(folder)/'out'),*more]
+                with patch.object(sys,'argv',argv),patch.object(P,work) as called:
+                    for made_from in ({},dict(file_sha='another film')):
+                        P.save(report,made_from)
+                        with self.assertRaisesRegex(ValueError,'another file'):P.main()
+                    called.assert_not_called()
+                    P.save(report,dict(file_sha=P.sha(film)))
+                    P.main()
+                    called.assert_called_once()
 
 if __name__=='__main__':unittest.main()

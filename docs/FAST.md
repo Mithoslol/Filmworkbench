@@ -2,6 +2,8 @@
 
 Fast mode is the older quick way to a film: the pi-H3 model makes 1344×768 clips with sound in one pass. It's not the default, and its films can't become 1080p or 4K. For those use the [three stages](STAGES.md). This page is technical; [Film rules](FILM_RULES.md) apply here too.
 
+**What it needs.** An NVIDIA card with compute capability 12.0, which today means the RTX 50 series: with `--online` the check stops if `nvidia-smi` shows no such card. And its own models: the standard route loads six files (53.2 GB), of which only the two VAE files (3.4 GB) are also part of the quality path.
+
 Inside fast mode, the default route is **standard**: pi-H3 1.5 DWD, two steps, last visible frame handed to the next clip, C53 guide and optional light matching. It is complete without any paid extension. Character RefMods are the usual input; no-reference projects still run. Stock4 remains an optional four-step retake of the standard route.
 
 **Recommended public planning limit: at most three consecutive clips in each standard Fast scene/chain**, then an intentional cut with a newly composed and reviewed opening frame. This means three clips per chain, not only three chains in the whole film. For example, a three-minute film may use six short scenes with three ten-second clips each.
@@ -22,7 +24,7 @@ Then explicitly choose, for example:
 
 ```sh
 python tools/workbench.py setup --mode fast --image-route subscription --image-ready --fast-route standard --comfy-root "YOUR_COMFY_ROOT" --online
-python tools/workbench.py init projects/short --mode fast --brief "Your film"
+python tools/workbench.py init projects/short --mode fast --family FAMILY --brief "Your film"
 ```
 
 Use `--image-route provided` for ready-made images; it needs no image-service confirmation. Choose `local` with `--image-ready` after configuring your local image runner. See [Images](IMAGES.md). `--image-ready` is your own capability confirmation, not a subscription check by the CLI.

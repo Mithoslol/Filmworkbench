@@ -139,6 +139,8 @@ def main():
     a=p.parse_args()
     if a.out.exists():raise ValueError(f'{a.out} already exists')
     report=load(a.report)
+    if report.get('file_sha')!=sha(a.film):
+        raise ValueError(f'{a.report} was made from another file. Run wb_speech.py on {a.film} first.')
     if a.command=='list':return listing(a.film,report,a.out)
     if not a.remove:p.error('trim needs --remove')
     trim(a.film,report,[tuple(map(float,r.split('-'))) for r in a.remove],a.out)

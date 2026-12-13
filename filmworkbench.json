@@ -22,7 +22,7 @@
     "private_specialist_critics_included": false
   },
   "command_guide": {
-    "new_films": "Read AGENTS.md and docs/SETUP.md first. Use commands with the selected ComfyUI root, target and worker family.",
+    "new_films": "Read AGENTS.md and docs/SETUP.md first. Use commands with the selected ComfyUI root, target and worker family. IMAGE_OPTIONS is one row of the table in docs/SETUP.md, step 6. FAMILY is claude, codex or local.",
     "older_recipes": "Use starter and example_commands only for the earlier recipe examples described in docs/QUICKSTART.md."
   },
   "guided_entrypoint": "docs/NEW_FILM.md",
@@ -39,9 +39,15 @@
   },
   "starter_prompts": "docs/STARTER_PROMPTS.md",
   "commands": {
-    "offline": "python tools/workbench.py doctor",
-    "backend_check": "python tools/workbench.py doctor --online",
-    "create_film": "python tools/workbench.py init projects/my-film --brief \"Your film idea\"",
+    "setup": "python tools/workbench.py setup --comfy-root YOUR_COMFY_ROOT --online IMAGE_OPTIONS",
+    "offline": "python tools/workbench.py doctor --comfy-root YOUR_COMFY_ROOT",
+    "backend_check": "python tools/workbench.py doctor --comfy-root YOUR_COMFY_ROOT --online",
+    "model_plan": "python setup_models.py --comfy-root YOUR_COMFY_ROOT --all",
+    "model_download": "python setup_models.py --comfy-root YOUR_COMFY_ROOT --all --download",
+    "model_verify": "python setup_models.py --comfy-root YOUR_COMFY_ROOT --all --verify",
+    "models_for_4k": "--uhd instead of --all",
+    "create_film": "python tools/workbench.py init projects/my-film --family FAMILY --brief \"Your film idea\"",
+    "check_film": "python tools/workbench.py check projects/my-film --comfy-root YOUR_COMFY_ROOT --online",
     "stop_after_fast_film": "--stage 1",
     "straight_to_4k": "--stage 3",
     "continue_to_stage": "python tools/workbench.py stage projects/my-film --to 2",

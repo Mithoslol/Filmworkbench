@@ -7,12 +7,14 @@ from pathlib import Path
 import sys
 import time
 import uuid
+try:import numpy   # the job modules need it at import: say so before a traceback does
+except ModuleNotFoundError:sys.exit('Filmworkbench: Python module numpy is missing. Install it with: python -m pip install numpy psutil')
 from wb_graph import GRAPHS, requirements, api
 import wb_setup
 import wb_fast
 from wb_receipt import load, save, sha
 from wb_backend import RenderFailed
-from wb_jobs import binding, schedule, key, run_job, visible, dims, target, voice_gate, S1_FORMATS
+from wb_jobs import binding, schedule, key, run_job, visible, dims, target, voice_gate, refs_gate, memory, S1_FORMATS
 
 STAGES={1:('preview','stage 1, fast film'),2:('master','stage 2, 1080p master'),3:('final4k','stage 3, 4K')}
 TECHNICAL=('s2','decode','uhd','uhddec','preview','master','final4k')
@@ -25,6 +27,10 @@ def preset(brief,mode,uhd,family,guided,s1_format=None,stage=None):
               scenes=[dict(image='opening.png',refs=[],shots=[dict(prompt='',frames=243,seed=1234)])])
     if mode=='quality':plan.update(stage=stage or (3 if uhd else 2),s1_format=s1_format or '960x544',voice_samples=True)
     return plan
+
+def warn(notes):
+    """A warning stops nothing. Put it where it is seen: on stderr, apart from the report."""
+    for note in notes:print('WARNING:',note,file=sys.stderr)
 
 def doctor(a,plan=None):
     if plan is None:
@@ -67,6 +73,7 @@ def doctor(a,plan=None):
         result['issues'].append('Nothing was checked on this computer. Add --comfy-root PATH (model files) and --online (add-ons).')
     if a.online and info is None:result['issues'].append('Start your local ComfyUI at 127.0.0.1:8188 and repeat.')
     print(json.dumps(result,indent=2))
+    warn(result.get('warnings',[]))
     if result['issues']:raise ValueError('Resolve the listed issues. No models were installed.')
 
 def attestation(a,plan):
@@ -183,11 +190,19 @@ def project(a):
     st=load(p/'progress.json')
     records=st['records']
     def persist():save(p/'progress.json',st)
+    def unsent(j):
+        """True until ComfyUI has been handed this attempt of a clip. Until then its inputs can still be refused."""
+        r=records.get(key(j))
+        return not r or 'file' not in r and (bool(r.get('render_failed')) or not (p/'runs'/r['id']/'submission.json').exists())
     if a.cmd=='check':
-        doctor(a,plan)
-        for j in jobs:
-            if j[0] in ('s1','fast'):binding(p,plan,j)
-        print(sum(wb_fast.visible(plan,i,s) for c in plan['scenes'] for i,s in enumerate(c['shots']))/24,'seconds')
+        try:
+            doctor(a,plan)
+            for j in jobs:
+                if j[0] in ('s1','fast'):
+                    if unsent(j):refs_gate(plan,j)
+                    binding(p,plan,j)
+            print(sum(wb_fast.visible(plan,i,s) for c in plan['scenes'] for i,s in enumerate(c['shots']))/24,'seconds')
+        finally:warn(memory(plan))   # last, so it is seen below the report, whatever doctor found
         return
     if a.cmd=='stage':
         set_stage(p,plan,st,a.to,a.note)
@@ -256,6 +271,7 @@ def project(a):
     cpu=job[0] in ('preview','master','final4k')
     if not cpu and (not a.comfy_root or not (a.comfy_root/'input').is_dir() or not (a.comfy_root/'output').is_dir()):
         raise ValueError('Specify --comfy-root with input and output subdirectories')
+    if unsent(job):refs_gate(plan,job)
     if not r:
         voice_gate(plan,job)
         r=dict(binding=binding(p,plan,job),id=uuid.uuid4().hex,started=time.time())
@@ -322,7 +338,10 @@ def main(argv=None):
             p.add_argument('--note')
         if cmd in ('accept','retry'):p.add_argument('--job',required=True)
     a=parser.parse_args(argv)
-    if a.cmd=='setup':return wb_setup.configure(a)
+    if a.cmd=='setup':
+        choice=wb_setup.configure(a)
+        warn(choice['last_inventory'].get('warnings',[]))
+        return choice
     if a.cmd=='doctor':return doctor(a)
     if a.cmd=='init':
         plan=preset(a.brief,a.mode,a.uhd,a.family,a.guided,a.s1_format,a.stage)

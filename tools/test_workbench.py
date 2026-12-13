@@ -2,12 +2,18 @@ import contextlib
 import copy
 import io
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import urllib.error
 import workbench as wb
 import wb_graph as g
 import wb_jobs as jobs
+import wb_latent
+import wb_setup
 
 class FilmTests(unittest.TestCase):
     def setUp(self):
@@ -234,5 +240,245 @@ class FilmTests(unittest.TestCase):
             self.assertNotIn('delivered',state)
             self.assertFalse(state['records'])
             self.assertEqual(len(state['retries']),1)
+
+    def test_one_clip_as_the_guide_describes_it(self):
+        """The commands of "One clip" in docs/NEW_FILM.md, in that order."""
+        def fake(p,plan,records,job,root,out):
+            f=out/'file';f.write_bytes(jobs.key(job).encode())
+            return f,f if job[0] in ('s1','s2') else None
+        p=Path(self.setup_folder.name)/'clip'
+        by=['--by','claude/worker','--note','single clip, no plan review']
+        def cli(cmd,*args):
+            log=io.StringIO()
+            with contextlib.redirect_stdout(log):wb.main([cmd,str(p),*args])
+            return log.getvalue()
+        with patch.object(wb,'run_job',fake),patch.object(wb,'doctor'):
+            cli('init','--family','claude','--stage','1','--brief','One clip')
+            plan=wb.load(p/'production.json')
+            self.assertEqual([len(scene['shots']) for scene in plan['scenes']],[1])
+            self.assertEqual(plan['scenes'][0]['image'],'opening.png')
+            plan['scenes'][0]['shots'][0]['prompt']='She opens the watch.'
+            wb.save(p/'production.json',plan)
+            (p/'opening.png').write_bytes(b'x')
+            (p/'plan.md').write_text('One clip.')
+            for d in ('input','output'):(p/d).mkdir()
+            cli('approve',*by)
+            self.assertIn('seconds',cli('check','--comfy-root',str(p),'--online'))
+            cli('next','--comfy-root',str(p),*by)
+            self.assertRegex(cli('status'),r's1-0-0 review .*file')
+            cli('accept','--job','s1-0-0',*by)
+            self.assertIn('preview',cli('run','--comfy-root',str(p)))
+            cli('accept','--job','preview',*by)
+            self.assertIn('Delivered',cli('status'))
+            cli('stage','--to','2')
+            self.assertIn('master',cli('run','--comfy-root',str(p)))
+            self.assertEqual(list(wb.load(p/'progress.json')['records']),['s1-0-0','preview','s2-0-0','master'])
+
+    def test_missing_numpy_is_named_before_any_traceback(self):
+        code="import sys,runpy;sys.modules['numpy']=None;sys.argv=['workbench.py','doctor'];runpy.run_path('workbench.py',run_name='__main__')"
+        done=subprocess.run([sys.executable,'-c',code],cwd=Path(wb.__file__).parent,capture_output=True,text=True)
+        self.assertEqual(done.returncode,1)
+        self.assertIn('numpy is missing',done.stderr)
+        self.assertNotIn('Traceback',done.stderr)
+
+    def test_at_most_nine_reference_pictures(self):
+        folder=Path(self.setup_folder.name)/'ten'
+        by=['--by','codex/test','--note','mock']
+        def cli(cmd,*args):
+            with contextlib.redirect_stdout(io.StringIO()):wb.main([cmd,str(folder),*args])
+        cli('init','--brief','test')
+        plan=wb.load(folder/'production.json')
+        plan['scenes'][0]['shots'][0]['prompt']='x'
+        plan['scenes'][0]['refs']=[f'{i}.png' for i in range(9)]
+        jobs.refs_gate(plan,('s1',0,0))
+        plan['scenes'][0]['refs'].append('9.png')
+        wb.save(folder/'production.json',plan)
+        for name in ('opening.png',*plan['scenes'][0]['refs']):(folder/name).write_bytes(b'x')
+        (folder/'plan.md').write_text('Story')
+        for d in ('input','output'):(folder/d).mkdir()
+        with patch.object(wb,'doctor'),patch.object(wb,'run_job',return_value=(folder/'opening.png',None)) as run_job:
+            cli('approve',*by)
+            def refused():
+                for cmd in (['check'],['next','--comfy-root',str(folder),*by]):
+                    with self.assertRaisesRegex(ValueError,'Scene 1 lists more than nine reference pictures'):cli(*cmd)
+                run_job.assert_not_called()
+            def record(**r):
+                state=wb.load(folder/'progress.json')
+                state['records']['s1-0-0']=dict(binding=jobs.binding(folder,plan,('s1',0,0)),id='a',started=0,**r)
+                wb.save(folder/'progress.json',state)
+            # Refused until ComfyUI has the clip: no record yet, a record that was never sent, a render that failed.
+            refused()
+            self.assertEqual(wb.load(folder/'progress.json')['records'],{})
+            cli('status')
+            record(failure='another program computes on the graphics card')
+            refused()
+            (folder/'runs'/'a').mkdir(parents=True)
+            (folder/'runs'/'a'/'submission.json').write_text('{}')
+            record(failure='node error',render_failed=True)
+            refused()
+            # A film begun with an older version keeps what it has: a clip ComfyUI already has is fetched, a finished one stays.
+            record()
+            cli('check')
+            cli('next','--comfy-root',str(folder),*by)
+            run_job.assert_called_once()
+            self.assertIn('file',wb.load(folder/'progress.json')['records']['s1-0-0'])
+            cli('check')
+            (folder/'runs'/'a'/'submission.json').unlink()
+            cli('check')
+        jobs.refs_gate(plan,('s2',0,0))
+
+    def test_stage_1_film_carries_the_credit(self):
+        folder=Path(self.setup_folder.name)
+        p=wb.preset('','quality',False,'claude',False,stage=1)
+        records={'s1-0-0':dict(file=str(folder/'clip.mp4'))}
+        with patch.object(jobs,'concat') as concat,patch.object(jobs,'probe'):
+            jobs.run_job(folder,p,records,('preview',),None,folder)
+        self.assertIs(concat.call_args.kwargs.get('credit'),True)
+
+    def test_ffmpeg_must_be_able_to_add_the_credit(self):
+        self.addCleanup(g.credit_gap.cache_clear)
+        graph=g.GRAPHS['s11']
+        for reason,found in (("No such filter: 'drawtext'",True),(None,False)):
+            with patch.object(g.shutil,'which',return_value='ffmpeg'),patch.object(g,'credit_gap',return_value=reason):
+                issues=g.requirements([copy.deepcopy(graph)])['issues']
+            self.assertEqual(any('cannot add the credit' in v and 'drawtext' in v for v in issues),found)
+        # Fetching a job that was already sent does not ask.
+        with patch.object(g.shutil,'which',return_value='ffmpeg'),patch.object(g,'credit_gap',return_value='No such filter') as probe:
+            issues=g.requirements([copy.deepcopy(graph)],credit=False)['issues']
+        self.assertFalse(any('credit' in v for v in issues))
+        probe.assert_not_called()
+        def tried(**result):
+            g.credit_gap.cache_clear()
+            with patch.object(g.subprocess,'run',**result):return g.credit_gap()
+        self.assertIn("No such filter: 'drawtext' Error opening",
+                      tried(return_value=SimpleNamespace(returncode=8,stderr=b"No such filter: 'drawtext'\r\nError opening output")))
+        self.assertIn('not found',tried(side_effect=FileNotFoundError('ffmpeg not found')))
+        self.assertIn('timed out',tried(side_effect=subprocess.TimeoutExpired('ffmpeg',60)))
+        self.assertIsNone(tried(return_value=SimpleNamespace(returncode=0,stderr=b'Fontconfig error')))
+        # The probe asks for what the film needs, and it cannot hang.
+        g.credit_gap.cache_clear()
+        with patch.object(g.subprocess,'run',return_value=SimpleNamespace(returncode=0,stderr=b'')) as run:g.credit_gap()
+        self.assertIn("drawtext=text='MiniMax H3'",run.call_args.args[0])
+        self.assertIn('libx264',run.call_args.args[0])
+        self.assertTrue(run.call_args.kwargs.get('timeout'))
+
+    def test_warnings_are_shown_and_setup_is_not_ready(self):
+        note='4K requires a sampler, which ComfyUI did not list.'
+        def report(notes):return dict(issues=[],warnings=list(notes),models={},nodes={})
+        log=io.StringIO()
+        with patch.object(wb,'requirements',return_value=report([note])),patch.object(wb,'api',return_value={}),\
+             contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(log):
+            wb.main(['doctor','--stage','3','--online','--comfy-root',self.setup_folder.name])
+        self.assertIn('WARNING: '+note,log.getvalue())
+        for notes,ready in (([note],False),([],True)):
+            with patch.object(wb_setup,'requirements',return_value=report(notes)),patch.object(wb_setup,'api',return_value={}):
+                found=wb_setup.inventory(dict(mode='quality',stage=3),dict(image_route='provided'),None,True)
+            self.assertIs(found['ready'],ready)
+        log=io.StringIO()
+        with patch.object(wb_setup,'requirements',return_value=report([note])),patch.object(wb_setup,'api',return_value={}),\
+             contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(log):
+            wb.main(['setup','--stage','3','--online','--image-route','provided','--comfy-root',self.setup_folder.name])
+        self.assertIn('WARNING: '+note,log.getvalue())
+
+    def test_render_names_what_blocks_the_graphics_card(self):
+        import psutil
+        import wb_backend as B
+        root=Path(self.setup_folder.name)
+        for d in ('input','output','run'):(root/d).mkdir()
+        def listener(ip):return SimpleNamespace(status='LISTEN',laddr=SimpleNamespace(ip=ip,port=8188),pid=1)
+        seen={}
+        def render(listeners,notes=(),api=None,**rows):
+            with patch.object(B,'requirements',return_value=dict(issues=[],warnings=list(notes))) as needs,patch.object(B,'api',api or (lambda *a:{})),\
+                 patch.object(psutil,'net_connections',return_value=listeners),patch('subprocess.check_output',**rows) as smi:
+                seen.update(needs=needs,smi=smi)
+                B.render({},'none',root,root/'run',{})
+        with self.assertRaisesRegex(RuntimeError,'GPU processes.*no ComfyUI listens on 127.0.0.1:8188'):
+            render([listener('0.0.0.0')],return_value='1, backend, 200')
+        # Process id, program file and memory. Not the folder, which may hold a user name.
+        with self.assertRaisesRegex(RuntimeError,r'GPU processes.*: 7, Worker, GPU\.exe, 1000; 8, \[N/A\], 30 MiB\. End it') as caught:
+            render([listener('127.0.0.1')],return_value='1, backend, 200\n7, C:\\Users\\Jo, Doe\\Worker, GPU.exe, 1000\n8, [N/A], 30 MiB')
+        for hidden in ('1, backend','Users','Doe'):self.assertNotIn(hidden,str(caught.exception))
+        self.assertTrue(seen['smi'].call_args.kwargs.get('timeout'))
+        for failure in (FileNotFoundError('nvidia-smi'),subprocess.TimeoutExpired('nvidia-smi',60)):
+            with self.assertRaisesRegex(RuntimeError,'GPU processes.*nvidia-smi did not answer'):
+                render([listener('127.0.0.1')],side_effect=failure)
+        # Nothing answers at all: say that ComfyUI isn't running. Other network errors stay what they are.
+        def refused(*a):raise urllib.error.URLError(ConnectionRefusedError(10061,'refused'))
+        with self.assertRaisesRegex(RuntimeError,'GPU processes.*no ComfyUI listens on 127.0.0.1:8188'):
+            render([],api=refused,return_value='')
+        def slow(*a):raise urllib.error.URLError(TimeoutError('timed out'))
+        with self.assertRaises(urllib.error.URLError):render([],api=slow,return_value='')
+        # A warning is printed before the job and repeated if the job then fails.
+        note='4K requires a sampler, which ComfyUI did not list.'
+        answers={'/object_info':{},'/queue':dict(queue_running=[],queue_pending=[]),'/prompt':dict(prompt_id='j'),
+                 '/history/j':dict(j=dict(status=dict(status_str='error')))}
+        log=io.StringIO()
+        with contextlib.redirect_stderr(log),self.assertRaisesRegex(B.RenderFailed,'Warned before: '+note):
+            render([listener('127.0.0.1')],[note],lambda path,payload=None:answers[path],return_value='1, backend, 200')
+        self.assertIn('WARNING: '+note,log.getvalue())
+        self.assertIs(seen['needs'].call_args.kwargs['credit'],True)
+        # A job ComfyUI already has is fetched whatever this ffmpeg can do. Only a new job waits for the credit.
+        with contextlib.redirect_stderr(io.StringIO()),self.assertRaises(B.RenderFailed):
+            render([],[note],lambda path,payload=None:answers[path],return_value='')
+        self.assertIs(seen['needs'].call_args.kwargs['credit'],False)
+        seen['smi'].assert_not_called()
+        # Fast mode asks nvidia-smi for the card, with the same time limit.
+        def sm120(**answer):
+            with patch('subprocess.check_output',**answer) as asked:
+                issues=g.requirements([copy.deepcopy(g.GRAPHS['fast'])],{},credit=False)['issues']
+            self.assertTrue(asked.call_args.kwargs.get('timeout'))
+            return [v for v in issues if v.startswith(('Fast requires','Cannot verify'))]
+        self.assertEqual(sm120(return_value='12.0\n'),[])
+        self.assertEqual(sm120(return_value='8.6\n'),['Fast requires SM120 and CUDA-compatible Spark-H3 kernels'])
+        for failure in (FileNotFoundError('nvidia-smi'),subprocess.TimeoutExpired('nvidia-smi',60)):
+            self.assertEqual(sm120(side_effect=failure),['Cannot verify SM120 with nvidia-smi'])
+
+    def test_check_warns_about_memory_before_any_render(self):
+        shot=dict(prompt='x',frames=243,seed=1)
+        def plan(stage,clips,**extra):
+            p=wb.preset('','quality',False,'codex',False,stage=stage)
+            p['scenes'][0]['shots']=[dict(shot) for _ in range(clips)]
+            p.update(extra)
+            return p
+        def notes(free,*args,**extra):
+            with patch.object(wb_latent,'ram_frei_gb',return_value=free):return jobs.memory(plan(*args,**extra))
+        self.assertEqual(notes(64,2,6),[])
+        unmeasured=notes(None,2,6)
+        self.assertEqual(len(unmeasured),1)
+        self.assertIn('could not be measured',unmeasured[0])
+        self.assertIn('could not be measured',notes(None,3,1)[0])
+        self.assertEqual(notes(None,2,1),[])
+        self.assertEqual(len(notes(None,1,9)),1)
+        tight=notes(32,2,6)
+        self.assertEqual(len(tight),1)
+        self.assertRegex(tight[0],r'Scene 1 \(decode-0\) needs about 35\.5 GB .* 32\.0 GB are free')
+        self.assertEqual(notes(8,1,8),[])
+        self.assertRegex(notes(8,1,9)[0],'Scene 1 has 1739 visible frames.*too long')
+        four_k=notes(50,3,2)
+        self.assertEqual(len(four_k),1)
+        self.assertRegex(four_k[0],r'\(209 frames\) needs about 63 GB .*"uhd_window": 90')
+        self.assertEqual(notes(50,3,2,uhd_window=90),[])
+        self.assertEqual(jobs.memory(wb.preset('','fast',False,'codex',False)),[])
+        # Every scene with several clips is measured at the stage 2 size of its format. A single clip has no joint decode.
+        second=notes(32,2,2,scenes=plan(2,2)['scenes']+plan(2,6)['scenes'])
+        self.assertEqual(len(second),1)
+        self.assertIn('Scene 2 (decode-1)',second[0])
+        self.assertEqual(notes(1,2,1),[])
+        self.assertIn('needs about 36.0 GB',notes(32,2,6,s1_format='864x480')[0])
+        self.assertIn('decode-0',notes(32,3,6)[0])
+        # The command prints them last, also when the installation check has stopped it.
+        p=Path(self.setup_folder.name)/'film'
+        with contextlib.redirect_stdout(io.StringIO()):wb.main(['init',str(p),'--brief','test'])
+        wb.save(p/'production.json',dict(wb.load(p/'production.json'),scenes=plan(2,6)['scenes']))
+        (p/'opening.png').write_bytes(b'x')
+        for failure in (None,ValueError('Resolve the listed issues.')):
+            out,log=io.StringIO(),io.StringIO()
+            with patch.object(wb,'doctor',side_effect=failure),patch.object(wb_latent,'ram_frei_gb',return_value=32),\
+                 contextlib.redirect_stdout(out),contextlib.redirect_stderr(log):
+                if failure:
+                    with self.assertRaises(ValueError):wb.main(['check',str(p)])
+                else:wb.main(['check',str(p)])
+            self.assertEqual('seconds' in out.getvalue(),not failure)
+            self.assertIn('WARNING: Scene 1 (decode-0)',log.getvalue())
 
 if __name__=='__main__':unittest.main()

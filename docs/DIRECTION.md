@@ -73,7 +73,7 @@ retention_analysis:
 <Subject 1>, <Subject 2> and <Subject 3> stay the same throughout.
 detailed_description:
 Continue the established wide shot from behind the counter toward the shop front side as in <Picture 6>, without restarting the action.
-[Shot 2] At 00:03.500, the camera cuts to a static medium close-up of <Subject 1> at the counter, seen toward the shop front side as in <Picture 6>: the window on the left behind her, the closed glazed shop door on the right behind her. She looks at <Subject 2>. At 00:05.000 <Subject 1> (S1), with a calm, low, slightly husky female voice, says: <d>[English] It won't take long. Please.</d> Her lips match the words, then she closes her lips.
+[Shot 2] At 00:03.500, the camera cuts to a static medium close-up of <Subject 1> at the counter, seen toward the shop front side as in <Picture 6>: the window on the left behind her, the closed glazed shop door on the right behind her. She looks at <Subject 2>. At 00:05.000 <Subject 1> (S1), with a low, slightly husky female voice, says: <d>[English] It won't take long. Please.</d> Her lips match the words, then she closes her lips.
 In the final frame: medium close-up of <Subject 1> at the counter, the shop door behind her.
 overall_soundscape:
 Steady ticking of many wall clocks in a small quiet room.

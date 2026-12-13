@@ -1,5 +1,6 @@
 """Portable production graphs. Local ComfyUI only. No installation or downloads."""
 import copy
+import functools
 import importlib.util
 import json
 import shutil
@@ -16,7 +17,7 @@ PACKS={
     'MiniMaxH3SigmasTail':'NikoDemon80/ComfyUI-H3-Motion-Context',
     'H3Clown':'roycho87/geiru_context_suite',
     'MinimaxH3Latent':'LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler',
-    'FilmworkbenchChain':'martinsommer3-oss/Filmworkbench/tree/main/comfyui_nodes/filmworkbench_chain_noise',
+    'FilmworkbenchChain':'Mithoslol/Filmworkbench/tree/main/comfyui_nodes/filmworkbench_chain_noise',
     'DenoMini':'Deno2026/comfyui-deno-custom-nodes',
     'H3Sparse':'Zironic/H3-Optimizations','H3Memory':'Zironic/H3-Optimizations',
     'PiH3HyperFlow':'BennyDaBall930/comfyui_hyperflow_int8_nodes',
@@ -34,6 +35,15 @@ def api(path,payload=None):
     data=None if payload is None else json.dumps(payload).encode()
     with urllib.request.urlopen('http://127.0.0.1:8188'+path,data,timeout=90) as f:
         return json.load(f)
+
+@functools.lru_cache
+def credit_gap():
+    """Why this ffmpeg cannot draw the credit on a frame and encode it, or None. Tried once per process."""
+    cmd=['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','gray','-s','64x36','-i','-','-vf',"drawtext=text='MiniMax H3'",
+         '-frames:v','1','-c:v','libx264','-pix_fmt','yuv420p','-f','null','-']
+    try:done=subprocess.run(cmd,input=bytes(64*36),capture_output=True,timeout=60)
+    except (OSError,subprocess.TimeoutExpired) as exc:return str(exc)
+    if done.returncode:return ' '.join(done.stderr.decode('utf8','replace').split())[-300:] or 'no reason given'
 
 def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window=None,dims=None):
     key=stage+str(min(number,2)) if stage in ('s1','s2') else stage
@@ -76,7 +86,7 @@ def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window
         cond[f'ref_audios.ref_audio_{i}']=[f'aud{i}',0]
     return g
 
-def requirements(graphs,info=None,root=None,verify=False,mapping=None):
+def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=True):
     issues=set()
     models=set()
     nodes=set()
@@ -110,14 +120,17 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None):
                     issues.add(f'{kind}.{k} unavailable: {v}. Check model folder or node version.')
     for tool in ('ffmpeg','ffprobe'):
         if not shutil.which(tool):issues.add(f'Install {tool} on PATH')
+    # Every film ends with the credit. Without this the fault shows only when the film is put together.
+    if credit and shutil.which('ffmpeg') and credit_gap():
+        issues.add(f'This ffmpeg cannot add the credit ({credit_gap()}). It needs the drawtext filter with a font and libx264.')
     fast='DWD Decode' in nodes or 'MiniMaxH3SparkAttentionSM120' in nodes
     for mod in (['numpy','psutil','cv2','av'] if fast else ['numpy','psutil']):
         if not importlib.util.find_spec(mod):issues.add(f'Missing Python module {mod} (cv2 = opencv-python)')
     if info is not None and fast:
         try:
-            caps=subprocess.check_output(['nvidia-smi','--query-gpu=compute_cap','--format=csv,noheader'],text=True)
+            caps=subprocess.check_output(['nvidia-smi','--query-gpu=compute_cap','--format=csv,noheader'],text=True,timeout=60)
             if '12.0' not in caps.split():issues.add('Fast requires SM120 and CUDA-compatible Spark-H3 kernels')
-        except (OSError,subprocess.CalledProcessError):issues.add('Cannot verify SM120 with nvidia-smi')
+        except (OSError,subprocess.SubprocessError):issues.add('Cannot verify SM120 with nvidia-smi')
     if verify and not root:raise ValueError('--verify requires --comfy-root')
     for name in sorted(models):
         spec=WEIGHTS[name]
