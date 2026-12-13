@@ -1,6 +1,6 @@
-# Earlier warnings and a rounder first start · 13 December 2026
+# v0.3.4: earlier warnings and a rounder first start · 13 December 2026
 
-Prepared after v0.3.3. No recipe, rule or film check changes.
+No recipe, rule or film check changes.
 
 - **Automatic tests (no graphics card):** 52 in the main folder (`python -m unittest discover`) and 68 in `tools` (`python -m unittest discover -s tools`), all passing. Nine are new: a missing NumPy, the nine-picture limit, the credit on the stage 1 film, FFmpeg's ability to draw it, the 4K warning, the GPU guard messages, the memory warnings of `check`, the transcript check of the pause tool, and the commands for one clip. Each new check was undone or altered once, in 53 single steps, and its test then failed every time.
 - **Credit on a stage 1 film:** the runner assembled a stage 1 film from two synthetic clips with real FFmpeg: 192 frames at 960×544 with sound, and the credit on exactly the last 48 frames. The runner's FFmpeg probe passes on the same computer.
