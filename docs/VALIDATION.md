@@ -1,4 +1,4 @@
-# After v0.3.5: other graphics cards · 16 December 2026
+# v0.3.6: other graphics cards · 16 December 2026
 
 The runner no longer refuses AMD, Intel and Apple graphics. No recipe, film rule or check changes, and an NVIDIA card gets the same graphs as before.
 
