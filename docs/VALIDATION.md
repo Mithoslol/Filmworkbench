@@ -1,6 +1,6 @@
-# Smaller computers, local LLMs and newcomers · 16 December 2026
+# v0.3.5: smaller computers, local LLMs and newcomers · 16 December 2026
 
-Prepared after v0.3.4. No recipe, film rule or check changes.
+No recipe, film rule or check changes.
 
 - **Automatic tests (no graphics card):** 53 in the main folder (`python -m unittest discover`) and 72 in `tools` (`python -m unittest discover -s tools`), all passing. Five are new: the smaller text encoder in the runner and in `setup_models.py`, the commands of the short trial, the decode that asks ComfyUI to let go of its models when RAM is short, and the local LLM that may share the card. The messages for a full graphics card and full RAM are covered too. The new code was altered in 28 single steps, and a test failed every time.
 - **Limited memory.** On 15 and 16 December 2026 the public runner and its standard files ran on the RTX 5090 while other programs held part of the memory. When ComfyUI started, 5.6, 10.1, 14.1 or 22.1 GiB of VRAM were free (a card with 8, 12, 16 or 24 GB), and about 10.5 or 24 GiB of RAM (a computer with 16 or 32 GB). [The times, also of the runs that got stuck](HARDWARE.md#7-what-we-measured), and [1080p](HARDWARE.md#1080p-on-a-smaller-card). The runs with 243 frames in stage 2 and the 345-frame run on 8 GB used the small text encoder, the others the standard one.
