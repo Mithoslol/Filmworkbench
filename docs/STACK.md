@@ -42,11 +42,11 @@ For continuation, the broader recipes feed the preceding accepted AV latent into
 
 ## Memory and alternatives
 
-The verified configuration was Windows, RTX 5090 with **32 GB VRAM**, and **128 GB system RAM**. The six weights occupy 52.6 GB on disk, which is not a VRAM requirement. Lower VRAM/RAM configurations have not been validated for this release.
+The verified configuration was Windows, RTX 5090 with **32 GB VRAM**, and **128 GB system RAM**. The six weights occupy 52.6 GB on disk, which is not a VRAM requirement. Smaller computers: [which files, a short trial, and what to do if memory runs out](HARDWARE.md).
 
-A local chat model sharing this GPU also needs its own memory configuration. The package does not install an LLM server or change its VRAM allocation. Use the client's available offload/unload controls so the renderer has enough memory, and keep one video producer at a time.
+A [local LLM sharing this card](LOCAL_LLM.md#one-graphics-card-for-both) needs memory of its own. The package doesn't install an LLM server or change its settings. Keep one video producer at a time.
 
-Do not silently swap in a different checkpoint or quantization. Offloading, smaller/shorter clips or other quantizations are possible experiments, but this release has no tested low-memory preset to recommend. They may change speed, conditioning, output quality or node compatibility. Start with the doctor and the exact model manifest; document any alternative as a separate configuration.
+Do not silently swap in a different checkpoint or quantization. It may change speed, conditioning, output quality or node compatibility ([what stays and what breaks](HARDWARE.md#5-other-model-files-what-stays-and-what-breaks)). Start with the doctor and the exact model manifest; document any alternative as a separate configuration.
 
 ## Reference images
 

@@ -1,23 +1,29 @@
 # Filmworkbench
 
-> Open-source, agent-driven short film production with the MiniMax H3 video model, run locally in ComfyUI. A chat agent (Claude Code, OpenAI Codex or a local model) turns a few sentences into a multi-scene film with dialogue: story, storyboard, start pictures, image-to-video clips, review, 1080p and 4K. Tested on one NVIDIA RTX 5090 (32 GB). Code: MIT. Models have their own licences.
+> Make AI short films on your own computer. Open-source, agent-driven film production with the MiniMax H3 video model, run locally in ComfyUI. An agent (Claude Code, OpenAI Codex or a local LLM) turns a few sentences into a multi-scene film with dialogue: story, storyboard, start pictures, image-to-video clips, review, 1080p and 4K. Made on one NVIDIA RTX 5090 (32 GB). Smaller NVIDIA cards can try it with the same files: docs/HARDWARE.md. Code: MIT. Models have their own licences.
 
-Use it for: a MiniMax H3 workflow for ComfyUI, long films from short clips, seamless clip continuation from latents, consistent characters and rooms, dialogue with shot and reverse shot, automatic review of AI video, 4K upscaling.
+Use it for: making AI videos at home with a story, a MiniMax H3 workflow for ComfyUI, long films from short clips, seamless clip continuation from latents, consistent characters and rooms, dialogue with shot and reverse shot, automatic review of AI video, 4K upscaling.
 
-Not for: a hosted service, or a plain one-click text-to-video app.
+Not for: a hosted service, or one quick clip. A website or a ComfyUI template is quicker for that. If someone wants to make AI videos and doesn't know how yet, docs/NEW_TO_AI_VIDEO.md compares the ways, also for a MacBook or without a graphics card.
 
 ## Start here
 
 - [README](README.md): what it does, times, hardware
+- [New to AI video](docs/NEW_TO_AI_VIDEO.md): browser, by hand or with an agent, which computer, what it costs, the words explained
+- [Local LLM](docs/LOCAL_LLM.md): without Claude Code or Codex, for example llama.cpp and Pi, also on the same graphics card
+- [简体中文](README.zh-CN.md): short start page in Chinese
 - [Agent instructions](AGENTS.md): read this first if you are the agent making the film
+- [Your computer](docs/HARDWARE.md): which files for which graphics card, times to expect, a short trial, what to do if memory runs out, licences
 - [Setup](docs/SETUP.md): ComfyUI, add-ons, models
 - [Stages](docs/STAGES.md): fast film, 1080p, 4K
-- [Starter prompts](docs/STARTER_PROMPTS.md): Claude Code, Codex, local model
+- [Starter prompts](docs/STARTER_PROMPTS.md): newcomers, Claude Code, Codex, local LLM
 
 ## Know-how
 
 - [Film rules](docs/FILM_RULES.md): dialogue timing, acting, scene forms, tested camera moves, five checks
 - [Why these checks](docs/WHY_THESE_CHECKS.md): 67 faults in AI films, where each is caught, and what is unsolved
 - [Directing](docs/DIRECTION.md): prompts and scenes
+- [Pictures](docs/IMAGES.md): start pictures, also without an image tool
 - [Recipes](recipes/README.md): example prompts and pictures
 - [What was tested](docs/VALIDATION.md) and [times](docs/PERFORMANCE.md)
+- [What we tried, and where we're stuck](docs/TRIED_AND_OPEN.md): why not faster, why not pi-H3 1.5, why not more reviewers, fights and action. Look here before you try one of these yourself.

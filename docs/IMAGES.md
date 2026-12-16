@@ -24,11 +24,26 @@ In the v0.3.0 test film most faults came from the start pictures. Three rules pr
 
 In quality mode add each reference as its own picture. Don't combine several views in one image there.
 
+## No image tool?
+
+That is normal, for example in a plain Claude Code setup, and no reason to stop. There are two ways. With both, choose `--image-route provided` and save the finished pictures in the project.
+
+**You make them elsewhere.** The agent writes one prompt per picture and names the file and the references to attach. You make the pictures in ChatGPT or any other service. This needs no download.
+
+**A model on your own graphics card makes them**, before the clips. Pictures are the lighter part. With our computer limited to 8 GB of VRAM and 16 GB of RAM, Krea 2 made an empty room in 27 seconds and H3-Image a scene opening from five references, 2560×1440, in 49 seconds. Each model below has a ready workflow in ComfyUI: open *Templates* and search for the name.
+
+| Model | What for | Template in ComfyUI | Download | Licence in short |
+|---|---|---|---:|---|
+| [MiniMax H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) | Scene openings from up to 16 reference pictures. Our local choice | "MiniMax-H3-Image: Image Edit" | 22.2 GB, plus the text encoder you already have for the clips | [Not granted](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) in the EU, the UK, the Republic of Korea and the USA. [Ask MiniMax](https://platform.minimax.io/console/license) there. |
+| [Krea 2 Turbo](https://huggingface.co/Comfy-Org/Krea-2) | People and empty rooms from text. Takes no references | "Krea-2 Int8: Text to Image" | 19.1 GB | [Commercial use](https://www.krea.ai/krea-2-licensing) only below 1 million US dollars of yearly revenue |
+| [FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8) | Both, from text and from references. The smallest set. Not tried by us | "FLUX.2 [Klein] 4B Distilled: Image Edit" | 12.5 GB | Apache 2.0, free for any use |
+| [Qwen-Image-2.1 Turbo](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) | Both, from text and from references | "Qwen Image 2.1 Turbo: Image edit" | 41 GB | Research and evaluation only, no commercial use |
+
+Everyone checks and gets the licence for themselves. Make a whole film with the same picture models. The order stays the one above: people and empty rooms first, then the scene openings from them. [Our settings](#local-alternative) for Krea 2 and H3-Image are below.
+
 ## Preferred subscription image route
 
 Use the image tool supplied by your ChatGPT/Codex host and eligible subscription, or your own compatible subscription adapter. No image tool or provider skill is included in this repository. An API purchase is not part of this default. Subscription quotas and permissions still apply. Do not silently substitute a paid image API.
-
-No image tool in your agent, as in a plain Claude Code setup? Use `--image-route provided`: the agent writes one prompt per picture and names the file, you make the pictures in ChatGPT or another service and save them in the project.
 
 This is the preferred route for spatial edits and reverse views in the tested workflow. Keep one image family throughout a film. Generate 16:9 images. The tested adapter accepts at most five reference images per call: a room plus portraits and full bodies for two characters already fills that budget. If you need more, combine several of them into one sheet for the image tool (never for the film's `refs`), or make the picture in two edits. Check the actual limit of your host tool; it may differ.
 

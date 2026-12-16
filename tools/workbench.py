@@ -320,6 +320,8 @@ def main(argv=None):
             p.add_argument('--fast-route',choices=wb_fast.ROUTES)
             p.add_argument('--image-ready',action='store_true')
             p.add_argument('--obvpm-settings')
+            p.add_argument('--llm-server',metavar='PROGRAM',help='your local LLM server, for example llama-server.exe: it may stay loaded while clips render (--llm-server= forgets it)')
+            p.add_argument('--llm-sleeps',action='store_true',help='that server unloads its model when idle: before each render, wait until half of the graphics card is free, if nvidia-smi can tell')
         if cmd=='init':
             p.add_argument('--brief',required=True)
             p.add_argument('--s1-format',choices=list(S1_FORMATS),help='stage 1 frame size, default 960x544')

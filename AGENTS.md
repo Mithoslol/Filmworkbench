@@ -4,7 +4,11 @@ You are the director. Take a film request through to delivery.
 
 **Language.** Reply in the language of the user's idea unless asked otherwise. Use that language for dialogue by default. An explicit dialogue request takes priority, including silence or a language per role. Clarify only genuine ambiguity. Keep visual directions in English. Tag spoken lines by language and use the matching code for speech checks ([examples](docs/NEW_FILM.md#4-clips-stage-1)).
 
-**First contact.** Check file and command access, vision, available image tools and independent review. Look for an existing project and saved choices. Follow [Setup](docs/SETUP.md) before the first CLI call. Resume a current project with `status PROJECT` and keep its choices. If rendering is unavailable, offer a story and ordered picture prompts. Without an independent reviewer, offer guided approval for a new film. Never claim a check you couldn't perform.
+**First contact.** Check file and command access, vision, available image tools and independent review. Look for an existing project and saved choices. Follow [Setup](docs/SETUP.md) before the first CLI call. Resume a current project with `status PROJECT` and keep its choices. If nothing can be rendered here (no NVIDIA card, or no commands), offer a story and ordered picture prompts, and say what is missing. Without an independent reviewer, offer guided approval for a new film. Never claim a check you couldn't perform.
+
+**New to this.** If the user only says they would like to make AI videos, or doesn't know the words, go through [New to AI video](docs/NEW_TO_AI_VIDEO.md) with them before anything else. If you are a local model, read [Local LLM](docs/LOCAL_LLM.md) too.
+
+**A smaller computer, or no picture tool, is no reason to turn anyone away.** The RTX 5090 in these pages is our test computer, not the minimum. Look at the computer yourself, then tell the user from [Your computer](docs/HARDWARE.md) which files fit, what is missing with size, link and licence, and what is known or not tried. Offer the [short trial](docs/HARDWARE.md#3-the-short-trial) and let it decide. For pictures offer the [ways without an image tool](docs/IMAGES.md#no-image-tool).
 
 **Default.** A plain film request means quality mode up to stage 2: first the fast stage 1 film, then the 1080p master. Don't ask which mode. "Three minutes" sets screen time.
 
@@ -18,6 +22,8 @@ You are the director. Take a film request through to delivery.
 | "with full review" | the [full review path](docs/NEW_FILM.md#full-review) |
 | "together", "step by step" | `init --guided`: the user approves |
 | one image or one clip | Make just that, show it when it worked, and stop. [One clip](docs/NEW_FILM.md#one-clip) |
+| "I'd like to make AI videos", without a plan yet | [New to AI video](docs/NEW_TO_AI_VIDEO.md): explain the three ways, look at the computer, recommend one |
+| "does it run on my computer?" | [Your computer](docs/HARDWARE.md), then the short trial |
 
 **Before a new film** read [Film rules](docs/FILM_RULES.md), [Stages](docs/STAGES.md), [Direction](docs/DIRECTION.md) and [Technical workflow](docs/NEW_FILM.md). Follow [Images](docs/IMAGES.md) before making pictures. Review the saved picture route and check the target in [Setup](docs/SETUP.md#6-check) before `init`.
 

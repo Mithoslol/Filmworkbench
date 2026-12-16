@@ -12,20 +12,14 @@ Work from the Filmworkbench folder unless indicated. Skip installed components. 
 
 ### Smaller cards
 
-Can you use 8, 12 or 16 GB of VRAM? Nobody has run the complete workflow on such a card yet. A single clip on a smaller card tells us little about continuing a scene with references, sound and saved latents through 1080p.
+Try it. [Your computer](HARDWARE.md) says which files to take, has a [short trial](HARDWARE.md#3-the-short-trial) with pictures and prompts included, and tells you what to do if memory runs out. In short:
 
-| | |
-|---|---|
-| **Tested** | One computer: RTX 5090 (32 GB), 128 GB RAM, Windows. |
-| **Follows from the code** | Every card has to load the same files: six for stage 1 (53.9 GB), seven with stage 2 (54.5 GB). The two largest are the text encoder (27.1 GB) and the video model (21.0 GB). The runner expects exactly these files and reports a file of another size as the wrong model version. |
-| | The runner never checks VRAM. It checks free RAM before the 1080p decode of a scene and before each 4K piece, and `check` warns about both in advance. [How much a scene needs](STAGES.md#will-this-scene-fit-1080p-or-4k) |
-| | pi-H3 [fast mode](FAST.md) needs an RTX 50-series card. |
-| **Reported by others, single clips** | Not Filmworkbench, and text to video only. [RTX 3060 (12 GB) with 64 GB RAM](https://github.com/Ajay9o9/minimax-h3-30series): 864×480 with sound, the same text encoder, about 46 GB of RAM in use. [RTX 3060 Ti (8 GB) with 48 GB RAM](https://github.com/UMEBOSHIISAN/minimax-h3-comfyui-runbook): 768×512, with a smaller text encoder than the quality path expects. Both used their own workflows, another video model file than Filmworkbench and special loading for weights that don't fit on the card (a MultiGPU allocation, `--lowvram`). |
-| **Unknown** | Whether stage 1 with reference pictures, continued clips and sound runs on 8 to 16 GB, how long it takes, whether stage 2 works there at all, and what happens with 32 GB of RAM. |
+- **The same model files run on a smaller NVIDIA card**, because ComfyUI passes them through it in pieces. We tried that with the memory of our own computer limited to 8 GB of VRAM and 16 GB of RAM. Two connected clips with dialogue came out fine. No report from a real small card has reached us yet.
+- **RAM counts too.** 1080p decodes a whole scene at once ([how much that needs](STAGES.md#will-this-scene-fit-1080p-or-4k)). `check` warns in advance. The runner never refuses a card because of its VRAM.
+- **Never silently substitute a different model or precision.** The runner accepts one smaller file, a [text encoder](HARDWARE.md#2-pick-the-files).
+- pi-H3 [fast mode](FAST.md) needs an RTX 50-series card.
 
-On a smaller card, start with stage 1 and [one clip](NEW_FILM.md#one-clip) before you plan a film. Check the exact model, loaders, hardware and target stage. Never silently substitute a different model or precision. If you try it, a [hardware report](https://github.com/Mithoslol/Filmworkbench/issues/new?template=hardware-report.md) helps the next person.
-
-Tested on Windows with an RTX 5090 (32 GB) and 128 GB RAM. A completely fresh installation hasn't been tested end to end.
+Our films were made on Windows with an RTX 5090 (32 GB) and 128 GB of RAM. A completely fresh installation hasn't been tested end to end.
 
 ## 1. Programs
 
@@ -39,7 +33,7 @@ ffmpeg -encoders
 ffmpeg -filters
 ```
 
-Use Python 3.11 or newer. For missing modules, install with `python -m pip install numpy psutil` after approval. Check that [FFmpeg](https://ffmpeg.org/download.html) lists `libx264` and `drawtext`. `doctor` tests both by drawing the credit on one test frame. The add-on commands use [Git](https://git-scm.com/downloads).
+Use Python 3.11 or newer, but not the one inside the portable ComfyUI: it doesn't find Filmworkbench's own files. For missing modules, install with `python -m pip install numpy psutil` after approval. Check that [FFmpeg](https://ffmpeg.org/download.html) lists `libx264` and `drawtext`. `doctor` tests both by drawing the credit on one test frame. The add-on commands use [Git](https://git-scm.com/downloads).
 
 ## 2. ComfyUI
 
@@ -86,6 +80,7 @@ python setup_models.py --comfy-root "COMFY" --all
 - Before reporting a missing file, check the selected root, subfolders, external paths and the name ComfyUI's loader actually offers. Add `--verify` to check sizes and SHA-256 offline.
 - For [existing models elsewhere](MODELS.md#existing-models-in-subdirectories), use `--model-root "CATEGORY=PATH"` for a category folder. The installer's `--model-map model-map.json` accepts the seven base filenames. With `--uhd` it also accepts the four extra 4K filenames.
 - Set any loader-relative names under `models` in `production.json` before the first take, including planned upgrades. Changing the map later can invalidate accepted work. Confirm the names with `check PROJECT --comfy-root "COMFY" --online` once the inputs exist. Generic setup and doctor checks use standard names.
+- Short of disk space? `--small-encoder` in this and the download command saves 11.5 GB. The project then has to [name the file](HARDWARE.md#2-pick-the-files). A model map needs the same entry as the project.
 - Give the exact filename, expected folder, approximate size and source. For example, [MiniMax H3 Hybrid b25–49 INT8](MODELS.md#files-and-destinations) is `minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors` in `models/diffusion_models/`, about 21 GB.
 - Check licences and any Hugging Face terms. The [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE) grants its rights only outside the European Union, the United Kingdom, the Republic of Korea and the United States. Tell a user who is there before downloading: they need their own licence from MiniMax.
 - The seven files for stages 1 and 2 total 54.5 GB. 4K adds four files (23.8 GB). Allow about 110 GB or 157 GB of disk space respectively including the staging copy in `COMFY/.filmworkbench-downloads`, plus room for outputs. Once `--verify` passes, the staging folder is no longer needed and you may delete it.
@@ -105,7 +100,7 @@ Reuse your authorized local instance. Only if it isn't running, start it from th
 python main.py --listen 127.0.0.1 --port 8188 --offline
 ```
 
-The address must be `127.0.0.1:8188`. Run only one ComfyUI and no other program that uses the graphics card heavily.
+The address must be `127.0.0.1:8188`. Run only one ComfyUI and no other program that uses the graphics card heavily. A [local LLM](LOCAL_LLM.md#one-graphics-card-for-both) can stay loaded if you name it in `setup`.
 
 ## 6. Check
 
@@ -116,6 +111,8 @@ The address must be `127.0.0.1:8188`. Run only one ComfyUI and no other program 
 | `--image-route subscription --image-ready` | A working, authorized host image tool or adapter is available. Check quota and upload permission. |
 | `--image-route local --image-ready` | A working local Krea 2 and H3-Image workflow is configured. For other generators, supply the finished pictures via `provided`. |
 | `--image-route provided` | The pictures already exist or will be supplied separately. For each missing picture give a prompt, filename and required references. Wait for the files. |
+
+No image tool? There are [two ways](IMAGES.md#no-image-tool), and one of them needs no download.
 
 `--image-ready` records your confirmation. The video runner supplies no image generator. Follow the [picture sequence](IMAGES.md) from empty rooms and character references to scene openings.
 

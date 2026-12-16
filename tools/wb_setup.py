@@ -1,7 +1,7 @@
 """Read-only inventory and explicit, repeatable local setup choices. No installer."""
 import copy
 import json
-from pathlib import Path
+from pathlib import Path,PureWindowsPath
 from wb_receipt import load,save
 from wb_graph import GRAPHS,compiled,requirements,api
 import wb_fast as fast
@@ -98,6 +98,14 @@ def configure(a):
     for name in ('image_route','fast_route','obvpm_settings'):
         if getattr(a,name,None) is not None:choice[name]=getattr(a,name)
     if getattr(a,'image_ready',False):choice['image_ready']=True
+    if getattr(a,'llm_server',None) is not None:
+        name=PureWindowsPath(a.llm_server).name
+        if a.llm_server.strip().startswith('['):
+            raise ValueError(f'--llm-server: {a.llm_server} is no name. It would allow every program that nvidia-smi cannot name.')
+        if name.lower().startswith('python'):
+            raise ValueError('--llm-server: "python" would allow every Python program, a second ComfyUI too. Use an LLM server with its own program name.')
+        choice.update(llm_server=name,llm_sleeps=bool(name) and getattr(a,'llm_sleeps',False))
+    elif getattr(a,'llm_sleeps',False):raise ValueError('--llm-sleeps goes together with --llm-server PROGRAM')
     if getattr(a,'image_route',None) and a.image_route!=selected().get('image_route'):
         choice['image_ready']=getattr(a,'image_ready',False)
     root=getattr(a,'comfy_root',None) or (Path(choice['comfy_root']) if choice.get('comfy_root') else None)

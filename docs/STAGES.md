@@ -117,7 +117,7 @@ Free RAM the 1080p decode of one scene needs at the default size, for clips of 2
 | 6 | 1,178 | 35.5 GB |
 | largest that fits | 1,586 | 45.8 GB |
 
-`check` compares these numbers, and the largest 4K piece, with the RAM that is free at that moment and prints a line starting with `WARNING:` for each scene that doesn't fit. A warning stops nothing. No warning is no promise either: by the time a scene is decoded, ComfyUI may hold models in RAM as well.
+`check` compares these numbers, and the largest 4K piece, with the RAM that is free at that moment and prints a line starting with `WARNING:` for each scene that doesn't fit. A warning stops nothing. By the time a scene is decoded, ComfyUI also holds models in RAM. If that leaves too little, the runner asks ComfyUI to let go of them before the decode.
 
 ## If something goes wrong
 
@@ -125,7 +125,7 @@ Free RAM the 1080p decode of one scene needs at the default size, for clips of 2
 |---|---|
 | A clip shows a fault | `retry projects/watch --job s1-0-2 --note "what was wrong and what changes"`, then edit the prompt or seed |
 | A stage 2 or 3 step failed | Read the message and fix the cause. Then `next` does that step again, and `run` continues. |
-| "CUDA out of memory" | Stop. Close other GPU programs and restart ComfyUI before you retry. |
+| "CUDA out of memory", or a clip suddenly takes many times longer | Stop. Restart ComfyUI, then [go through this list](HARDWARE.md#4-if-memory-runs-out). Accepted clips stay valid. |
 | A 4K clip shows coloured pixel balls or smears, but its 1080p version is clean | Seen once in 70 clips: the 2D latent upscaler broke a few frames. Swapping in the 3D latent upscaler repaired that clip (experimental, not built in). Until then, keep the 1080p version of that clip. |
 | Not enough RAM in stage 3 | A normal 4K piece needs about 60 GB of free RAM. Set `"uhd_window": 90` in `production.json` for shorter pieces (about 40 GB, untested). If pieces already exist, `retry` the first `uhddec` job. |
 | An unfinished 4K film from v0.2.0 | Retry from its first `uhd` job. The new method can't use the old pieces. |

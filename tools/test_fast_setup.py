@@ -4,6 +4,7 @@ import copy
 import io
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -275,5 +276,43 @@ class FastSetupTests(unittest.TestCase):
                     B.render({},'none',self.root,self.root,{})
         with patch.object(B,'requirements',return_value=dict(issues=[])),patch.object(B,'api',return_value={}),patch.object(psutil,'net_connections',return_value=[]),patch('subprocess.check_output',return_value=good):
             with self.assertRaisesRegex(RuntimeError,'GPU processes'):B.render({},'none',self.root,self.root,{})
+
+    def test_only_the_named_llm_server_may_stay_loaded(self):
+        import wb_backend as B
+        import psutil
+        listener=SimpleNamespace(status='LISTEN',laddr=SimpleNamespace(ip='127.0.0.1',port=8188),pid=1)
+        def outcome(*rows):
+            with patch.object(B,'requirements',return_value=dict(issues=[])),patch.object(B,'api',return_value=dict(queue_running=[1],queue_pending=[])),\
+                 patch.object(psutil,'net_connections',return_value=[listener]),patch('subprocess.check_output',return_value='\n'.join(('1, backend, 200',)+rows)):
+                with self.assertRaises((ValueError,RuntimeError)) as caught:B.render({},'none',self.root,self.root,{})
+            return str(caught.exception)
+        def setup(name,*more):
+            with contextlib.redirect_stdout(io.StringIO()):W.main(['setup','--image-route','provided','--llm-server',name,*more])
+        server='2, C:\\my, tools\\llama-server.exe, [N/A]'
+        refused=outcome(server)
+        self.assertIn('2, llama-server.exe, [N/A]',refused);self.assertIn('docs/LOCAL_LLM.md',refused)
+        setup('C:\\my, tools\\LLAMA-Server.exe')          # a path is fine, the name counts
+        self.assertIn('busy',outcome(server))                 # past the guard, stopped by the busy queue
+        for other in ('3, C:\\other\\worker.exe, 1000','3, C:\\llama-server.exe\\other.exe, 1000','3, [Insufficient Permissions], [N/A]'):
+            with self.subTest(other=other):
+                self.assertIn('GPU processes',outcome(other));self.assertNotIn('2, llama',outcome(server,other))
+        setup('ollama')
+        self.assertIn('busy',outcome('2, /usr/local/bin/ollama, 9000 MiB'));self.assertIn('GPU processes',outcome(server))
+        with self.assertRaisesRegex(ValueError,'every Python program'):setup('python.exe')
+        for unnamed in ('[N/A]','[Insufficient Permissions]'):
+            with self.assertRaisesRegex(ValueError,'is no name'):setup(unnamed)
+        self.assertEqual(S.selected()['llm_server'],'ollama')
+        # A program without a name never passes, whatever is saved.
+        W.save(S.PREFERENCES,dict(S.selected(),llm_server='A]'));self.assertIn('GPU processes',outcome('2, [N/A], [N/A]'))
+        # "It unloads itself" belongs to the program it was said with.
+        for said,kept in ((('ollama','--llm-sleeps'),True),(('llama-server.exe',),False),(('','--llm-sleeps'),False)):
+            setup(*said);self.assertIs(S.selected()['llm_sleeps'],kept)
+        with self.assertRaisesRegex(ValueError,'goes together'),contextlib.redirect_stdout(io.StringIO()):W.main(['setup','--image-route','provided','--llm-sleeps'])
+        self.assertIn('GPU processes',outcome('2, /usr/local/bin/ollama, 9000 MiB'))
+        with patch('subprocess.check_output') as smi:
+            for rows,half in (('12000, 24000\n',True),('3319, 24564\n',False),('30000, 32000\n2000, 24000\n',False),
+                              ('[N/A], [N/A]\n',True),('[N/A], [N/A]\n2000, 24000\n',False),('2000, 24000\n[N/A], 24000\n',False)):
+                with self.subTest(rows=rows):smi.return_value=rows;self.assertIs(B.half_free(),half)
+            smi.side_effect=subprocess.TimeoutExpired('nvidia-smi',60);self.assertIs(B.half_free(),True)
 
 if __name__=='__main__':unittest.main()

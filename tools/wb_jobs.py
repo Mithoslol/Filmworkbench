@@ -222,11 +222,15 @@ def run_job(p,plan,records,job,root,out):
         import wb_latent as L
         n=sum(sizes[c])
         s2wh=dims(plan)[1]
-        gb=L.ram_gb(n,*s2wh)
-        if gb>40 or (L.ram_frei_gb() or 0)<gb+6:
-            raise ValueError(f'Joint decode needs about {gb+6:.1f} GB free RAM. Shorten scene or free RAM.')
-        combined=L.gesamt_latent([dict(nr=i+1,bilder=k,s2_latent=rec('s2',c,i)['latent']) for i,k in enumerate(sizes[c])])
-        L.st_schreiben(str(staged),{k:combined[k] for k in ('video','audio')},combined['meta'])
+        if not (out/'submission.json').exists():     # else ComfyUI has the job already, and it is only fetched
+            gb=L.ram_gb(n,*s2wh)
+            def fits():return (L.ram_frei_gb() or 0)>=gb+6
+            if gb<=40 and not fits():release_models(fits)
+            if gb>40 or not fits():
+                raise ValueError(f'Joint decode needs about {gb+6:.1f} GB free RAM. Close other programs and restart ComfyUI, then use next. '
+                                 'If that is not enough, shorten the scene.')
+            combined=L.gesamt_latent([dict(nr=i+1,bilder=k,s2_latent=rec('s2',c,i)['latent']) for i,k in enumerate(sizes[c])])
+            L.st_schreiben(str(staged),{k:combined[k] for k in ('video','audio')},combined['meta'])
         g=compiled('decode',1,{},ns,slots={'ld':(ns,1)})
         path=render(g,'sv',root,out,mapping)
         probe(path,n,*s2wh)

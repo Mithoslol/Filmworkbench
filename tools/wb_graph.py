@@ -12,6 +12,9 @@ from wb_receipt import load,sha
 ROOT=Path(__file__).resolve().parent/'rezepte'
 GRAPHS=load(ROOT/'production.json')
 WEIGHTS=load(ROOT/'weights.json')
+# The same text encoder in a smaller format. A project may name it under "models" in production.json.
+SMALLER={'qwen3vl_32b_minimax_h3_int8_convrot.safetensors':'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors'}
+SMALLER_HINT=' The smaller text encoder is there. To use it, name it under "models" in production.json: docs/HARDWARE.md.'
 PACKS={
     'MiniMaxH3Motion':'NikoDemon80/ComfyUI-H3-Motion-Context',
     'MiniMaxH3SigmasTail':'NikoDemon80/ComfyUI-H3-Motion-Context',
@@ -87,6 +90,9 @@ def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window
     return g
 
 def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=True):
+    def filename(path):return str(path).replace('\\','/').split('/')[-1]
+    def used(name):   # the file a mapping really loads: its own size and hash count, not those of the standard file
+        return SMALLER[name] if name in SMALLER and filename((mapping or {}).get(name))==SMALLER[name] else name
     issues=set()
     models=set()
     nodes=set()
@@ -117,7 +123,8 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=Tru
                 if isinstance(options,list) and options and isinstance(options[0],dict):
                     options=[x.get('key') for x in options]
                 if options is not None and isinstance(v,str) and k not in ('image','audio','latent_path') and v not in options:
-                    issues.add(f'{kind}.{k} unavailable: {v}. Check model folder or node version.')
+                    issues.add(f'{kind}.{k} unavailable: {v}. Check model folder or node version.'
+                               +(SMALLER_HINT if SMALLER.get(v) in map(filename,options) else ''))
     for tool in ('ffmpeg','ffprobe'):
         if not shutil.which(tool):issues.add(f'Install {tool} on PATH')
     # Every film ends with the credit. Without this the fault shows only when the film is put together.
@@ -133,15 +140,17 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=Tru
         except (OSError,subprocess.SubprocessError):issues.add('Cannot verify SM120 with nvidia-smi')
     if verify and not root:raise ValueError('--verify requires --comfy-root')
     for name in sorted(models):
-        spec=WEIGHTS[name]
-        path=root/'models'/spec['folder']/(mapping or {}).get(name,name) if root else None
+        spec=WEIGHTS[used(name)]
+        folder=root/'models'/spec['folder'] if root else None
+        path=folder/(mapping or {}).get(name,name) if root else None
         if path and path.is_file():
             if path.stat().st_size!=spec['bytes'] or (verify and sha(path)!=spec['sha256']):
-                issues.add('Wrong model version: '+name)
+                issues.add('Wrong model version: '+used(name))
         elif verify or (root and info is None):
-            issues.add('Missing locally: '+name+' (external model paths require separate hash verification)')
+            small=used(name)==name and name in SMALLER and (folder/SMALLER[name]).is_file()
+            issues.add('Missing locally: '+used(name)+' (external model paths require separate hash verification)'+(SMALLER_HINT if small else ''))
     report=dict(issues=sorted(issues),backend_checked=info is not None,hash_check_requested=verify,
-                models={m:WEIGHTS[m] for m in sorted(models)},nodes={k:source(k) for k in sorted(nodes)})
+                models={m:WEIGHTS[m] for m in sorted(map(used,models))},nodes={k:source(k) for k in sorted(nodes)})
     # The wrapper looks up Deno at runtime. /object_info can omit nodes on a metadata error.
     deno='DenoMiniMaxH3TiledSampler'
     if 'FilmworkbenchChainTiledSampler' in nodes and info is not None and deno not in info:

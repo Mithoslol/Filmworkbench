@@ -14,6 +14,8 @@ The clock started after the agent had read its instructions. Image making, revie
 
 In one viewer's blind comparison of short sections, the 1080p stage 2 picture (8.5) was preferred to simply enlarging stage 1 (7.7) and to two video upscalers (8 and 7.5).
 
+Why isn't it faster? [What we tried and why it isn't included](TRIED_AND_OPEN.md#why-not-faster-why-not-pi-h3-15). These times are from our computer. [Your computer](HARDWARE.md) helps to estimate yours.
+
 ## Earlier measurements
 
 The rest of this page is about the paths of v0.2.0 and older.

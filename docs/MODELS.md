@@ -4,7 +4,7 @@
 
 The dialogue starter needs six files: **52.6 GB decimal** in total. The optional Turbo-8 continuation LoRA brings all seven to **54.5 GB**. Model weights are downloaded from their publishers, not included in this release.
 
-The helper retains a download staging copy for resumability and verifies the installed copy. Allow roughly **110 GB free for weights plus staging**, with additional room for the backend, latents and outputs. This is disk space, not VRAM. The tested workstation has an RTX 5090 with 32 GB VRAM and 128 GB system RAM. A lower-memory configuration is not validated by this release.
+The helper retains a download staging copy for resumability and verifies the installed copy. Allow roughly **110 GB free for weights plus staging**, with additional room for the backend, latents and outputs. This is disk space, not VRAM. Our own computer has an RTX 5090 with 32 GB VRAM and 128 GB system RAM. For anything smaller see [Your computer](HARDWARE.md).
 
 ## Guided download
 
@@ -35,7 +35,7 @@ All destinations below are relative to your ComfyUI root. Each link points to an
 | turbo8 (optional for the dialogue starter, needed for a film) | [minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors](https://huggingface.co/lightx2v/Minimax-h3-Turbo/blob/a29e57d195f80ead07c89f89e55ecf2911e893c5/minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors) | `models/loras/` |
 | upscaler  | [minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors](https://huggingface.co/LBH-123-AI/Minimax_h3_latent_Upscaler/blob/6749d7b4376fe1597115c4807f0f659c426d0b4d/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_fp16.safetensors) | `models/latent_upscale_models/` |
 
-Do not substitute a similarly named quantization, a different Hybrid block range, BF16 for FP16, or a Turbo variant merely to satisfy the filename check. Those are new configurations requiring validation.
+Do not substitute a similarly named quantization, a different Hybrid block range, BF16 for FP16, or a Turbo variant merely to satisfy the filename check. Those are new configurations requiring validation. The runner accepts one smaller file, the [NVFP4 text encoder](HARDWARE.md#2-pick-the-files).
 
 ## Manual HF CLI alternative
 

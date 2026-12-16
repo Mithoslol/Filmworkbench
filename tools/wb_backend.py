@@ -6,9 +6,45 @@ import urllib.error
 from pathlib import Path,PureWindowsPath
 from wb_graph import api,requirements
 from wb_receipt import save,load,sha,post,ff,probe
+from wb_setup import selected
 
 class RenderFailed(RuntimeError):
     """ComfyUI ran the job and reported an error. Running it again needs a new submission."""
+
+CARD,RAM='The graphics card ran out of memory','The computer ran out of memory (RAM and page file)'
+# In this order: the name "OutOfMemoryError" contains "MemoryError" too.
+SHORTAGE=((RAM,('defaultcpuallocator',"can't allocate memory",'cannot allocate memory','os error 1455')),
+          (CARD,('outofmemory','cuda out of memory','cuda error: out of memory')),
+          (RAM,('memoryerror','not enough memory')),
+          ('The graphics card or the computer ran out of memory',('out of memory',)))
+def out_of_memory(record):
+    """What to tell someone whose memory was too small, or '' for any other fault."""
+    for kind,data in record['status'].get('messages',[]):
+        if kind!='execution_error':continue
+        fault=f"{data.get('exception_type')} {data.get('exception_message')}".lower()
+        for short,signs in SHORTAGE:
+            if any(sign in fault for sign in signs):
+                return (f"{short} in {data.get('node_type','a node')}. Accepted clips stay valid. Restart ComfyUI, "
+                        'then follow "If memory runs out" in docs/HARDWARE.md. ')
+    return ''
+
+def release_models(enough,limit=60):
+    """ComfyUI keeps its models in RAM and VRAM after a render. Ask it to let go of them and wait until enough() is true.
+    The next render loads them again."""
+    try:api('/free',dict(unload_models=True,free_memory=True))
+    except (OSError,ValueError) as exc:    # normally a ValueError, because the answer has no content
+        if isinstance(getattr(exc,'reason',None),ConnectionError):return     # nobody answers: the render itself says so
+    end=time.monotonic()+limit
+    while not enough() and time.monotonic()<end:time.sleep(1)
+
+def half_free():
+    """Is at least half of the graphics card's memory free? On Windows ComfyUI can't tell: it doesn't see what other
+    programs hold. With several cards each one counts. A card without a number, such as one that shares the RAM, doesn't."""
+    import re
+    import subprocess
+    try:rows=subprocess.check_output(['nvidia-smi','--query-gpu=memory.free,memory.total','--format=csv,noheader,nounits'],text=True,timeout=60)
+    except (OSError,subprocess.SubprocessError):return True
+    return all(2*int(free)>=int(total) for free,total in re.findall(r'(\d+), *(\d+)',rows))
 
 def stage(root,path):
     name='wb_'+sha(path)+path.suffix.lower()
@@ -29,6 +65,10 @@ def render(g,node,root,out,mapping,latent=False):
         raise RuntimeError(absent) from None   # nothing answers: ComfyUI isn't running
     request=out/'graph.json'
     ticket=out/'submission.json'
+    # A local LLM the user named in setup may share the card. It rests while the command that called us runs.
+    choice=selected()
+    llm=choice.get('llm_server') or ''
+    sleeps=bool(llm and choice.get('llm_sleeps'))
     # A job ComfyUI already has is fetched first, whatever this ffmpeg can do. A new job waits for the credit.
     report=requirements([g],info,root,mapping=mapping,credit=not ticket.exists())
     if report['issues']:raise ValueError(report)
@@ -49,23 +89,34 @@ def render(g,node,root,out,mapping,latent=False):
             path=PureWindowsPath(row.split(',')[1].strip())
             parts=[p.lower() for p in path.parts]
             return path.name.lower()=='chatgpt.exe' and 'windowsapps' in parts and any(p.startswith('openai.codex_') for p in parts)
+        def program(row):return row.partition(',')[2].rpartition(',')[0].strip()
+        def resting(row):
+            name=program(row)     # "[N/A]" is no name
+            return bool(llm) and not name.startswith('[') and PureWindowsPath(name).name.lower()==llm.lower()
         listeners={c.pid for c in psutil.net_connections(kind='tcp')
                    if c.status=='LISTEN' and c.laddr.port==8188 and c.laddr.ip=='127.0.0.1'}
         if not listeners:raise RuntimeError(absent)
-        others=[row.strip() for row in active.splitlines() if row.strip() and not helper(row) and int(row.split(',')[0]) not in listeners]
+        others=[row.strip() for row in active.splitlines() if row.strip() and not helper(row) and not resting(row)
+                and int(row.split(',')[0]) not in listeners]
         if others:
             def short(row):   # not the folder: it may hold a user name, and people paste this message
-                pid,_,rest=row.partition(',')
-                name,_,used=rest.rpartition(',')
-                name=name.strip()
+                pid,name,used=row.partition(',')[0],program(row),row.rpartition(',')[2]
                 return f"{pid.strip()}, {name if name.startswith('[') else PureWindowsPath(name).name or name}, {used.strip()}"
             raise RuntimeError(guard+'another program computes on the graphics card (process, name, memory): '+'; '.join(map(short,others))
-                               +'. End it first. Only one GPU job runs at a time.')
+                               +'. End it first. Only one GPU job runs at a time. If it is your local LLM, '
+                               'docs/LOCAL_LLM.md says how it can stay loaded.')
         queue=api('/queue')
         if queue['queue_running'] or queue['queue_pending']:
             raise ValueError('ComfyUI is busy. Wait for an idle queue.')
         if request.exists():
             raise ValueError('Unconfirmed submission. Check server history/queue before retrying.')
+        if sleeps and not half_free():
+            # The LLM unloads itself a few seconds after its last word. A render that starts before it has left gets stuck.
+            release_models(half_free)
+            if not half_free():
+                raise RuntimeError(guard+f'less than half of the graphics card is free after a minute. {llm} must unload '
+                                   'itself after a few idle seconds (docs/LOCAL_LLM.md). Then use next.')
+            time.sleep(2)
         save(request,g)
         response=api('/prompt',dict(prompt=g))
         save(ticket,response)
@@ -78,8 +129,10 @@ def render(g,node,root,out,mapping,latent=False):
     else:raise TimeoutError('Job may still be running. Recheck queue and resume with next.')
     record=history[job]
     save(out/'history.json',record)
+    if sleeps:release_models(half_free,20)   # give the card back, so that the LLM can return
     if record['status']['status_str']!='success':
-        raise RenderFailed(f'Render failed. Inspect {out/"history.json"} first. After a CUDA or memory error restart ComfyUI.'
+        raise RenderFailed('Render failed. '+out_of_memory(record)
+                           +f'Inspect {out/"history.json"} first. After a CUDA or memory error restart ComfyUI.'
                            +''.join(' Warned before: '+note for note in notes))
     if latent:
         v=g[node]['inputs']

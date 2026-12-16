@@ -1,0 +1,34 @@
+{
+ "pictures": {
+  "opening.png": "64dc39479791b8e6.png",
+  "woman_portrait.png": "6ce24873b64e2972.png",
+  "woman_body.png": "c3f127d96fa5d08f.png",
+  "man_portrait.png": "31aeda1c0fb8c728.png",
+  "man_body.png": "7789e47f653cf45c.png"
+ },
+ "plan": "Hardware trial, not a film: two people in one room, two clips that join without a cut. The second clip continues the first from its saved end.",
+ "scenes": [
+  {
+   "image": "opening.png",
+   "refs": [
+    "opening.png",
+    "woman_portrait.png",
+    "woman_body.png",
+    "man_portrait.png",
+    "man_body.png"
+   ],
+   "shots": [
+    {
+     "prompt": "subject_definitions:\n<Subject 1> is the curly auburn-haired woman in a mustard cardigan, cream blouse, dark jeans and brown boots, defined by <Picture 2> and <Picture 3>. Her voice is a warm natural mid-pitched adult female English voice.\n<Subject 2> is the older silver-haired, short-bearded man in navy work coveralls and brown work boots, defined by <Picture 4> and <Picture 5>. His voice is a low-pitched slightly rough adult male English voice.\n<Subject 3> is the same living room as <Picture 1>: pale-blue plank walls, green sofa and bookshelf on the left, window left of the closed white door, white fireplace and gold sunburst mirror on the right, red rug, rectangular wooden coffee table with exactly one white teapot. Warm afternoon light. Woman at the sofa side, man at the fireplace side, facing each other across the table.\nsummary: A woman invites the boatbuilder to stay for tea, and he agrees.\nretention_analysis: Preserve both people, their clothing, their positions and the room. Preserve the single white teapot on the table and the closed white door. The two people remain standing on their own sides of the table throughout.\ndetailed_description: Naturalistic live-action cinematic image, stable late-afternoon light, clean digital image. [Shot 1] Start at the exact wide composition of <Picture 1>. The woman stands screen left beside the sofa; the man stands screen right beside the fireplace. She looks at him and opens her right hand toward the single teapot on the table, saying <d>[English] The tea is still warm. Will you stay a moment?</d> Her lips match the words, then close, and she lowers her hand to her side.\nAt 00:05.500 the man looks at her, nods once and says <d>[English] Yes, the boat can wait.</d> His lips match the words, then close; she listens with closed lips. Both stay on their sides of the table in the same wide view until the end. No shot change.\noverall_soundscape: Audible clear English dialogue, a little clothing movement when hands gesture, quiet interior. Voices belong only to the two visible people, one speaking at a time.\nnon_diegetic_music: N/A",
+     "frames": 243,
+     "seed": 1101
+    },
+    {
+     "prompt": "subject_definitions:\n<Subject 1> is the curly auburn-haired woman in a mustard cardigan, cream blouse, dark jeans and brown boots, defined by <Picture 2> and <Picture 3>. Her voice is a warm natural mid-pitched adult female English voice.\n<Subject 2> is the older silver-haired, short-bearded man in navy work coveralls and brown work boots, defined by <Picture 4> and <Picture 5>. His voice is a low-pitched slightly rough adult male English voice.\n<Subject 3> is the same living room as <Picture 1>: pale-blue plank walls, green sofa and bookshelf on the left, window left of the closed white door, white fireplace and gold sunburst mirror on the right, red rug, rectangular wooden coffee table with exactly one white teapot. Warm afternoon light. Woman at the sofa side, man at the fireplace side, facing each other across the table.\nsummary: They agree to go out on the lake the next morning.\nretention_analysis: Preserve both people, their clothing, their positions and the room. Preserve the single white teapot on the table and the closed white door. The two people remain standing on their own sides of the table throughout.\ndetailed_description: Naturalistic live-action cinematic image, stable late-afternoon light, clean digital image. [Shot 1] Continue the actual preceding wide view, woman left at the sofa, man right at the fireplace, single teapot on the table. The man glances at the teapot, then looks at her.\nAt 00:05.000 he says <d>[English] Tomorrow we'll go out on the lake together.</d> His lips match the words, then close; she listens with closed lips.\nAt 00:07.700 [Shot 2] Cut to a chest-up view of the woman from the main camera side: green sofa and pale-blue wall behind her, warm afternoon light. She looks toward the man offscreen at SCREEN RIGHT. Right after the cut, she answers at once <d>[English] Then we leave early.</d> Her lips match the words, then close, and she smiles a little.\noverall_soundscape: Audible clear English dialogue, a little clothing movement when hands gesture, quiet interior. Voices belong only to the two visible people, one speaking at a time.\nnon_diegetic_music: N/A",
+     "frames": 243,
+     "seed": 1102
+    }
+   ]
+  }
+ ]
+}

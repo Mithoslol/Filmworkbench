@@ -7,6 +7,9 @@
   "agent_entrypoint": "AGENTS.md",
   "technical_overview": "docs/NEW_FILM.md",
   "model_manifest": "tools/rezepte/weights.json",
+  "beginners_guide": "docs/NEW_TO_AI_VIDEO.md",
+  "hardware_guide": "docs/HARDWARE.md",
+  "local_llm_guide": "docs/LOCAL_LLM.md",
   "node_installation": "docs/SETUP.md",
   "node_inventory": "docs/node_dependencies.json",
   "validated_backend_revisions": "docs/backend_source_snapshot.json",
@@ -52,7 +55,11 @@
     "straight_to_4k": "--stage 3",
     "continue_to_stage": "python tools/workbench.py stage projects/my-film --to 2",
     "run_technical_jobs": "python tools/workbench.py run projects/my-film --comfy-root YOUR_COMFY_ROOT",
-    "pi_h3_fast_mode": "--mode fast"
+    "pi_h3_fast_mode": "--mode fast",
+    "fill_short_trial": "python examples/trial/make.py projects/trial",
+    "local_llm_stays_loaded": "python tools/workbench.py setup --llm-server PROGRAM",
+    "local_llm_unloads_itself": "python tools/workbench.py setup --llm-server PROGRAM --llm-sleeps",
+    "smaller_text_encoder": "--small-encoder with setup_models.py, see docs/HARDWARE.md"
   },
   "starter": {
     "entrypoint": "render_example.py",
@@ -69,7 +76,7 @@
     "RAM_GB": 128,
     "OS": "Windows",
     "fresh_backend_installation_tested": false,
-    "lower_memory_tested": false
+    "lower_memory_tested": "simulated only: 8 GB VRAM with 16 and 32 GB RAM; 12, 16 and 24 GB VRAM with 32 GB RAM"
   },
   "example_commands": {
     "offline": "python doctor.py",

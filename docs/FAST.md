@@ -1,6 +1,6 @@
 # Fast mode (pi-H3)
 
-Fast mode is the older quick way to a film: the pi-H3 model makes 1344×768 clips with sound in one pass. It's not the default, and its films can't become 1080p or 4K. For those use the [three stages](STAGES.md). This page is technical; [Film rules](FILM_RULES.md) apply here too.
+Fast mode is the older quick way to a film: the pi-H3 model makes 1344×768 clips with sound in one pass. It's not the default, and its films can't become 1080p or 4K. For those use the [three stages](STAGES.md). This page is technical; [Film rules](FILM_RULES.md) apply here too. We also tried quicker ways with pi-H3 1.5 and left them out: [why not faster](TRIED_AND_OPEN.md#why-not-faster-why-not-pi-h3-15).
 
 **What it needs.** An NVIDIA card with compute capability 12.0, which today means the RTX 50 series: with `--online` the check stops if `nvidia-smi` shows no such card. And its own models: the standard route loads six files (53.2 GB), of which only the two VAE files (3.4 GB) are also part of the quality path.
 

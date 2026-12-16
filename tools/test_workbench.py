@@ -87,6 +87,38 @@ class FilmTests(unittest.TestCase):
         report=g.requirements([copy.deepcopy(g.GRAPHS['uhd'])],{})
         self.assertTrue(any('Old LBH' in v for v in report['issues']))
 
+    def test_smaller_text_encoder(self):
+        standard,small=next(iter(g.SMALLER.items()))
+        loader=next(n for n in g.GRAPHS['s11'].values() if standard in n['inputs'].values())
+        def offers(name):
+            return {loader['class_type']:dict(input=dict(required={k:[[name]] for k,v in loader['inputs'].items() if v==standard}))}
+        def check(name=None,**options):
+            report=g.requirements([copy.deepcopy(g.GRAPHS['s11'])],mapping={standard:name} if name else None,**options)
+            return report['models'],[v for v in report['issues'] if standard in v or small in v]
+        # Only the small one is installed. ComfyUI's list names it, so say how to use it.
+        self.assertIn('docs/HARDWARE.md',check(info=offers(small))[1][0])
+        self.assertNotIn('docs/HARDWARE.md',check(info=offers('other.safetensors'))[1][0])
+        for name in (small,'copies/'+small,'copies\\'+small):
+            models,issues=check(name,info=offers(name))
+            self.assertEqual(issues,[],name)
+            # The report lists the file that is loaded. setup --targets then looks for that one.
+            self.assertIn(small,models)
+            self.assertNotIn(standard,models)
+        self.assertIn(standard,check()[0])
+        root=Path(self.setup_folder.name)
+        folder=root/'models'/g.WEIGHTS[small]['folder']
+        (folder/'copies').mkdir(parents=True)
+        for place in (folder,folder/'copies'):(place/small).write_bytes(b'small')
+        (folder/'other.safetensors').write_bytes(b'small')
+        self.assertIn('docs/HARDWARE.md',check(root=root)[1][0])
+        self.assertEqual(check(small,root=root)[1],['Wrong model version: '+small])
+        sizes=copy.deepcopy(g.WEIGHTS)
+        sizes[small].update(bytes=5,sha256=g.sha(folder/small))
+        with patch.object(g,'WEIGHTS',sizes):
+            for name in (small,'copies/'+small):self.assertEqual(check(name,root=root,verify=True)[1],[])
+            # Any other name is measured against the standard file, as before.
+            self.assertEqual(check('other.safetensors',root=root)[1],['Wrong model version: '+standard])
+
     def test_chain_sampler_dependency(self):
         deno='DenoMiniMaxH3TiledSampler'
         wrapper='FilmworkbenchChainTiledSampler'
@@ -274,6 +306,39 @@ class FilmTests(unittest.TestCase):
             self.assertIn('master',cli('run','--comfy-root',str(p)))
             self.assertEqual(list(wb.load(p/'progress.json')['records']),['s1-0-0','preview','s2-0-0','master'])
 
+    def test_short_trial_as_the_guide_describes_it(self):
+        """The commands of "The short trial" in docs/HARDWARE.md, without rendering."""
+        repo=Path(wb.__file__).resolve().parent.parent
+        p=Path(self.setup_folder.name)/'trial'
+        by=['--by','claude/worker','--note','hardware trial, no plan review']
+        def cli(cmd,*args):
+            log=io.StringIO()
+            with contextlib.redirect_stdout(log):wb.main([cmd,str(p),*args])
+            return log.getvalue()
+        def fill():return subprocess.run([sys.executable,str(repo/'examples'/'trial'/'make.py'),str(p)],capture_output=True,text=True)
+        sent=[]
+        def fake(project,plan,records,job,root,out):
+            sent.append((job,jobs.dims(plan)[0]))
+            f=out/'file';f.write_bytes(jobs.key(job).encode())
+            return f,f if job[0]=='s1' else None
+        with patch.object(wb,'run_job',fake),patch.object(wb,'doctor'):
+            cli('init','--family','claude','--stage','1','--s1-format','864x480','--brief','Hardware trial')
+            (p/'plan.md').write_text('my own plan')     # nothing of the user's is overwritten
+            self.assertIn('already has prompts, a plan or pictures',fill().stderr)
+            self.assertEqual(((p/'plan.md').read_text(),sorted(f.suffix for f in p.iterdir())),('my own plan',['.json','.json','.md']))
+            (p/'plan.md').unlink()
+            self.assertEqual(fill().returncode,0)
+            self.assertIn('already has prompts',fill().stderr)
+            for d in ('input','output'):(p/d).mkdir()
+            cli('approve',*by)
+            self.assertIn('seconds',cli('check','--comfy-root',str(p)))
+            for job in ('s1-0-0','s1-0-1'):
+                cli('next','--comfy-root',str(p),*by)
+                cli('accept','--job',job,*by)
+            self.assertIn('preview',cli('run','--comfy-root',str(p)))
+        self.assertEqual([job for job,size in sent],[('s1',0,0),('s1',0,1),('preview',)])
+        self.assertEqual({size for job,size in sent},{(864,480)})
+
     def test_missing_numpy_is_named_before_any_traceback(self):
         code="import sys,runpy;sys.modules['numpy']=None;sys.argv=['workbench.py','doctor'];runpy.run_path('workbench.py',run_name='__main__')"
         done=subprocess.run([sys.executable,'-c',code],cwd=Path(wb.__file__).parent,capture_output=True,text=True)
@@ -422,6 +487,74 @@ class FilmTests(unittest.TestCase):
             render([],[note],lambda path,payload=None:answers[path],return_value='')
         self.assertIs(seen['needs'].call_args.kwargs['credit'],False)
         seen['smi'].assert_not_called()
+        # With a local LLM that unloads itself ComfyUI gives the card back after each job, also after a failed one.
+        free=('/free',dict(unload_models=True,free_memory=True))
+        def asked_with(**choice):
+            wb.save(self.preferences,dict(image_route='provided',fast_route='standard',**choice))
+            asked=[]
+            def api(path,payload=None):
+                asked.append((path,payload))
+                if path=='/free':raise ValueError('The answer has no content')
+                return answers[path]
+            with contextlib.redirect_stderr(io.StringIO()),self.assertRaises(B.RenderFailed):render([],api=api,return_value='')
+            return asked
+        self.assertNotIn(free,asked_with())
+        self.assertNotIn(free,asked_with(llm_server='llama-server.exe'))
+        sleeping=dict(llm_server='llama-server.exe',llm_sleeps=True)
+        self.assertEqual(asked_with(**sleeping)[-1],free)
+        # Before a new job it waits until that LLM has left the card, and doesn't render if it stays.
+        def new_job(*looks):
+            for f in (root/'run').iterdir():f.unlink()
+            asked=[];looks=list(looks);clock=iter(range(0,10**6,10))
+            def api(path,payload=None):
+                asked.append(path)
+                if path=='/free':raise ValueError('The answer has no content')
+                return answers[path]
+            with patch.object(B,'half_free',side_effect=lambda:looks.pop(0) if len(looks)>1 else looks[0]),\
+                 patch.object(B,'time',SimpleNamespace(monotonic=lambda:next(clock),sleep=lambda s:None)),\
+                 contextlib.redirect_stderr(io.StringIO()),self.assertRaises(RuntimeError) as caught:
+                render([listener('127.0.0.1')],api=api,return_value='1, backend, 200\n2, C:\\my\\llama-server.exe, [N/A]')
+            return asked,str(caught.exception)
+        asked,told=new_job(True)
+        self.assertEqual((asked.count('/free'),asked.count('/prompt')),(1,1))
+        asked,told=new_job(False,False,False,True)
+        self.assertEqual((asked.count('/free'),asked.count('/prompt')),(2,1))
+        self.assertLess(asked.index('/free'),asked.index('/prompt'))
+        asked,told=new_job(False)
+        self.assertNotIn('/prompt',asked);self.assertRegex(told,'less than half of the graphics card is free.*llama-server.exe must unload.*docs/LOCAL_LLM.md')
+        wb.save(self.preferences,dict(image_route='provided',fast_route='standard',llm_server='llama-server.exe'))
+        self.assertEqual(new_job(False)[0].count('/prompt'),1)
+        # Too little memory is no reason to give up: say which memory it was and where the next steps are.
+        card,computer,either='graphics card','computer','graphics card or the computer'
+        faults=[(card,'torch.OutOfMemoryError','Allocation on device'),
+                (card,'RuntimeError','CUDA out of memory. Tried to allocate 2.00 GiB. Of the allocated memory 3 GiB is allocated by PyTorch'),
+                (card,'RuntimeError','CUDA error: out of memory'),
+                (either,'RuntimeError','out of memory'),
+                (computer,'RuntimeError','DefaultCPUAllocator: not enough memory: you tried to allocate 9 bytes.'),
+                (computer,'RuntimeError',"DefaultCPUAllocator: can't allocate memory: you tried to allocate 9 bytes."),
+                (computer,'RuntimeError','DefaultCPUAllocator: out of memory'),
+                (computer,'OSError','[Errno 12] Cannot allocate memory'),
+                (computer,'SafetensorError','The paging file is too small for this operation to complete. (os error 1455)'),
+                (computer,'MemoryError',''),
+                ('','ValueError','shape mismatch')]
+        for part,name,text in faults:
+            fault=dict(exception_type=name,exception_message=text,node_type='VAEDecode')
+            status=dict(status_str='error',messages=[['execution_start',{}],['execution_error',fault]])
+            answers['/history/j']=dict(j=dict(status=status))
+            with self.assertRaises(B.RenderFailed) as caught:
+                render([],api=lambda path,payload=None:answers[path],return_value='')
+            told=str(caught.exception)
+            self.assertIn('Inspect',told)
+            self.assertEqual('HARDWARE.md' in told,bool(part))
+            if part:self.assertIn(f'The {part} ran out of memory',told)
+        # The waiting itself: only if nobody answers there is nothing to wait for.
+        for problem,looks in ((ValueError('no content'),3),(TimeoutError('timed out'),3),
+                              (urllib.error.HTTPError('http://127.0.0.1:8188/free',405,'Method Not Allowed',{},None),3),
+                              (urllib.error.URLError(ConnectionRefusedError(10061,'refused')),0)):
+            states=[False,False,True]
+            with patch.object(B,'api',side_effect=problem),patch.object(B,'time',SimpleNamespace(monotonic=lambda:0,sleep=lambda s:None)):
+                B.release_models(lambda:states.pop(0))
+            self.assertEqual(3-len(states),looks,problem)
         # Fast mode asks nvidia-smi for the card, with the same time limit.
         def sm120(**answer):
             with patch('subprocess.check_output',**answer) as asked:
@@ -480,5 +613,40 @@ class FilmTests(unittest.TestCase):
                 else:wb.main(['check',str(p)])
             self.assertEqual('seconds' in out.getvalue(),not failure)
             self.assertIn('WARNING: Scene 1 (decode-0)',log.getvalue())
+
+    def test_joint_decode_frees_comfyui_when_ram_is_short(self):
+        out=Path(self.setup_folder.name)
+        (out/'job').mkdir()
+        def decode(free,clips=2):
+            """free: GB of RAM at each look, the last value stays. Returns the requests to ComfyUI and the renders."""
+            p=wb.preset('','quality',False,'codex',False,stage=2)
+            p['scenes'][0]['shots']=[dict(prompt='x',frames=158,seed=1) for _ in range(clips)]
+            records={f's2-0-{i}':dict(latent=str(out/f'{i}.safetensors')) for i in range(clips)}
+            looks=iter(free)
+            clock=iter(range(0,10**6,10))
+            asked=[]
+            def api(path,payload=None):
+                asked.append((path,payload))
+                raise ValueError('The answer has no content')
+            with patch.object(wb_latent,'ram_frei_gb',side_effect=lambda:next(looks,free[-1])),\
+                 patch.object(wb_latent,'gesamt_latent',return_value=dict(video=1,audio=1,meta={})),patch.object(wb_latent,'st_schreiben') as written,\
+                 patch('wb_backend.api',api),patch('wb_backend.time',SimpleNamespace(monotonic=lambda:next(clock),sleep=lambda s:None)),\
+                 patch.object(jobs,'render',return_value=out/'x.mp4') as render,patch.object(jobs,'probe'):
+                try:jobs.run_job(out,p,records,('decode',0),out,out/'job')
+                except ValueError as exc:return asked,render.call_count,str(exc)
+            self.assertEqual(written.call_count,not (out/'job'/'submission.json').exists())
+            return asked,render.call_count,''
+        free=[('/free',dict(unload_models=True,free_memory=True))]
+        self.assertEqual(decode([64]),([],1,''))
+        self.assertEqual(decode([5,5,5,30]),(free,1,''))
+        self.assertEqual(decode([10,10,13]),(free,1,''))     # enough for the pictures alone isn't enough
+        asked,renders,told=decode([5])
+        self.assertEqual((asked,renders),(free,0))
+        self.assertRegex(told,r'needs about 12\.\d GB free RAM.*restart ComfyUI.*use next')
+        # Too long for any computer: nothing to ask for.
+        self.assertEqual(decode([64],clips=18)[:2],([],0))
+        # ComfyUI already decodes it and holds the RAM: fetch the job, ask for nothing, leave its input alone.
+        (out/'job'/'submission.json').write_text('{}')
+        self.assertEqual(decode([5]),([],1,''))
 
 if __name__=='__main__':unittest.main()

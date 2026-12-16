@@ -1,0 +1,85 @@
+# What we tried, and where we're stuck
+
+Make it faster, add more reviewers, train it on fights: we tried these too. This page says what happened, so that you or your agent don't have to start from zero. It's background and changes nothing about how a film is made. For that, see [Stages](STAGES.md) and [Film rules](FILM_RULES.md).
+
+| Question | Short answer |
+|---|---|
+| [Why not faster? Why not pi-H3 1.5?](#why-not-faster-why-not-pi-h3-15) | Two quicker ways tried. One broke too easily, the other isn't checked enough yet. |
+| [Why not more reviewers?](#why-not-more-reviewers) | We had more. The faults that bothered the viewer got through anyway. |
+| [Why do fights look wrong?](#fights-and-other-action) | The video model's weakest point. A precise prompt helps most, then retakes. |
+| [Why does the acting go stiff now and then?](WHY_THESE_CHECKS.md#still-open-robotic-acting) | Much better than it was. Probably in part a limit of the model. |
+
+## Why not faster? Why not pi-H3 1.5?
+
+On 15 December 2026 we made the same three-minute film in two quicker ways. Neither is part of Filmworkbench.
+
+| | Ultra-fast | Quick HD |
+|---|---|---|
+| **How** | pi-H3 1.5 with two steps, without DWD, 1344×768 | The stage 1 render (eight steps, 960×544), each scene decoded in one piece and enlarged to 1080p. No stage 2. |
+| **First pass of all eight scenes** | 13 min | 33 min |
+| **Start to finished film, with retakes** | 26 min | 45 min |
+| **Verdict** | Left out | Open. It looks better, but isn't checked enough. |
+
+Both times are from one film on the RTX 5090. Two finished portraits were reused, there were no room or start pictures, and the review was shortened. Quick HD also reused the finished script. That is why these times can't be set against the roughly two hours of a [stage 1 film](PERFORMANCE.md), which include the pictures, the five checks and 10 retries.
+
+### Ultra-fast with pi-H3 1.5: left out
+
+It is very quick, and quiet scenes can look good. But it breaks too easily:
+
+- **Voices.** Scraps of speech nobody wrote, swallowed syllables, and one line that lost its "not" and said the opposite. Four retakes in eight scenes.
+- **People.** The same person appeared twice in one picture. Faces also kept less of the portrait than in stage 1.
+- **Action.** A runner passed through a railing. Two skaters lost each other's hands at a cut.
+- **No way up.** A pi-H3 film can't go on to stage 2 or 3.
+
+The package does have a pi-H3 route, the older [fast mode](FAST.md). It uses pi-H3 1.5 with DWD and joins clips in another way. It isn't the default either, and its limits are on that page.
+
+### Quick HD: open
+
+The maintainer liked it better than pi-H3: slightly in dialogue, clearly in a sprint and on the ice. Still open:
+
+- It has only had the shortened review, not the [five checks](FILM_RULES.md#6-the-five-checks-must).
+- Twice a whole sentence disappeared. It was spoken in the 56 frames that are cut off where two clips join.
+- At one join the runner jumped back. Scraps of speech nobody wrote turned up here too.
+- A sword fight and a jump with a roll failed in both ways.
+
+You can get close to it today without leaving the package: say "stop after stage 1", keep all checks, and [enlarge the finished film](HARDWARE.md#1080p-on-a-smaller-card). Stage 2 stays possible later.
+
+### A smaller video model?
+
+We tried the same Hybrid video model in the smaller NVFP4 format. It was hardly faster, and in three of three comparisons the picture was clearly worse, with streaks and melting shapes. The smaller *text encoder* is a different matter: see [Your computer](HARDWARE.md#2-pick-the-files).
+
+## Why not more reviewers?
+
+We had more. In twelve films from late November, reviewing took about as long as rendering or longer: 0.9 to 4.8 hours per film, against 0.6 to 2.6 hours on the graphics card. The reviewers did find real faults. But of the 67 faults the director then named in the finished films, they had objected to two. [That count](WHY_THESE_CHECKS.md#where-the-numbers-come-from) led to today's five checks: fewer, with clearer questions.
+
+**Today's reviewers are good, but not faultless.** On 15 December we took twelve close calls from four films. In each, one take had been rejected and another had gone into the film. The director watched both without knowing which was which.
+
+| What the director preferred | Pairs |
+|---|---|
+| The take in the film | 8 |
+| The rejected take | 3 |
+| Neither | 1 |
+
+In eight of the twelve, both takes would have done. In two only one would, and both times it was the one in the film. We chose close calls on purpose, so this is not an error rate.
+
+**The limit is how AI models watch a film.** Ours see still frames and read a transcript. Motion, timing and the sound of a voice slip past them. Showing a model the video itself didn't help: in a small test in November, Gemini 3.1 Pro, at one frame per second, found no more of the director's faults than a reviewer with still frames, and it reported faults in all five clips that had none. Both missed most of them.
+
+So we keep the reviews light and put the care into the plan and the pictures, where a fault costs minutes. Another layer of reviewers is not where we expect the next step. A model that really understands moving pictures could change that.
+
+## Fights and other action
+
+This is where H3 itself is weakest. It can work: a sprint and a stick fight, two clips each, got 8 to 9 out of 10. But you can't count on it, least of all when nobody is there to choose the takes. In twelve test clips of chained fights, the weapon stayed the same in one; mostly it vanished for a moment around the hit. Of 16 hits, 2 could clearly be made out. The outcome usually did arrive: a fall, a lost sword.
+
+What we tried in November, with two fight scenes and mostly in blind pairs:
+
+- **Action LoRAs.** More speed and more blows, and the director preferred them in three of three pairs. But a crowbar held in one hand vanished with them in two of two clips, and stayed without them. For fights over several clips we dropped them.
+- **[Singularity V2](https://huggingface.co/WarmBloodAban/Minimax-h3_Singularity)**, a community version of H3 tuned for more action. Livelier, but it adds blows nobody asked for. Against our usual model with action LoRAs it won two pairs and lost two. For running and jumping our usual model won three of three.
+- **The prompt.** This helped most, in three of three pairs. Say who does what, with which hand or weapon, and how it ends: it hits, it's parried, he steps back. "They fight fiercely" gives the same blow again and again.
+
+What works best for us: one contact per clip, seen from the side, with the run-up and the outcome written out. Close-ups between the exchanges. No hit right after a join, which failed four times out of four. And time for retakes.
+
+## How much is behind this
+
+Since late September 2026 we have rendered about 4,000 different clips, finished about 40 films of two minutes or more, most of them around three, and written down about 2,700 judgements and remarks on them. That covers a lot of dead ends. But it was all one director's eye, on one computer.
+
+Got further with one of these? Tell us in an [issue](https://github.com/Mithoslol/Filmworkbench/issues), with the model files, the settings and a clip.

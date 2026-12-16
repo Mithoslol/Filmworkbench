@@ -2,7 +2,7 @@
 
 # Two-pass dialogue starter
 
-Use Python 3.11 or later. Set up the three public [node projects](DEPENDENCIES.md) and the six exact [model files](MODELS.md). For an existing backend, run the doctor first to see what is missing. No Python packages beyond the standard library are needed by this small runner. FFmpeg is required for final audio assembly. The original test hardware was an RTX 5090; this is not an automatic installer or a low-VRAM preset.
+Use Python 3.11 or later. Set up the three public [node projects](DEPENDENCIES.md) and the six exact [model files](MODELS.md). For an existing backend, run the doctor first to see what is missing. No Python packages beyond the standard library are needed by this small runner. FFmpeg is required for final audio assembly. The original test hardware was an RTX 5090, and this example goes straight to 1080p. On a smaller card take the [short trial](HARDWARE.md#3-the-short-trial) instead. This is not an automatic installer.
 
 1. Run `python setup_models.py --comfy-root "C:/path/to/ComfyUI" --verify` to verify your weights. Then run `python render_example.py`. This reads the bundled first-dialogue-clip graphs and verifies each reference still's SHA-256 and node links.
 2. Start your existing ComfyUI instance normally. Run `python render_example.py --check`. This reads `/object_info`; it does not submit a job or load a model for inference.

@@ -30,6 +30,23 @@ class SetupTests(unittest.TestCase):
             self.assertEqual((len(x['revision']),len(x['sha256']),x['source']),
                 (40,64,f"https://huggingface.co/{x['repo_id']}/blob/{x['revision']}/{x['remote_path']}"))
 
+    def test_small_encoder(self):
+        for selected in (m.entries(),m.entries(True)+m.uhd_entries()):
+            small=m.small_encoder(selected)
+            self.assertEqual(len(small),len(selected))
+            self.assertEqual([a['name'] for a,b in zip(small,selected) if a!=b],[m.SMALL_ENCODER])
+            entry=next(x for x in small if x['name']==m.SMALL_ENCODER)
+            self.assertEqual(entry['folder'],'text_encoders')
+            self.assertTrue(entry['source'].endswith(f"{entry['repo_id']}/blob/{entry['revision']}/{entry['remote_path']}"))
+            self.assertLess(entry['bytes'],16e9)
+        # A model map leads from the standard name to the small file, as production.json does.
+        standard=next(x['name'] for x in m.entries(True) if x['folder']=='text_encoders')
+        root=Path(self.id())
+        for mapping,path in (({},m.SMALL_ENCODER),({standard:'H3/'+m.SMALL_ENCODER},'H3/'+m.SMALL_ENCODER)):
+            entry=next(x for x in m.small_encoder(m.entries(True),mapping) if x['name']==m.SMALL_ENCODER)
+            self.assertEqual(m.target_for(root,entry,mapping),(root/'models'/'text_encoders'/path).resolve())
+        with self.assertRaisesRegex(ValueError,'must lead from'):m.small_encoder(m.entries(True),{standard:'H3/'+standard})
+
     def test_starter_no_timeline_or_keystone(self):
         _,graphs=r.prepare('public_nodes')
         kinds={n['class_type'] for g in graphs.values() for n in g.values()}

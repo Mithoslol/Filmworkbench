@@ -13,7 +13,7 @@ Over one week we made twelve short films with MiniMax H3. AI reviewers checked t
 | Couldn't notice it: they see still frames, without sound | 14 |
 | Objected to it | 2 |
 
-More reviews wouldn't have fixed that. The reviewers needed clearer questions, at the right moment, and permission to say no. Films we made later showed the same kinds of faults, but we haven't counted those.
+More reviews wouldn't have fixed that ([what we tried](TRIED_AND_OPEN.md#why-not-more-reviewers)). The reviewers needed clearer questions, at the right moment, and permission to say no. Films we made later showed the same kinds of faults, but we haven't counted those.
 
 ## The fault classes
 
