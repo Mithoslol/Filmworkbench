@@ -1,10 +1,10 @@
-# Filmworkbench
+# Filmworkbench: make AI short films on your own computer, with Claude Code, Codex or a local LLM
 
 English · [简体中文](README.zh-CN.md)
 
-**Make AI short films with Claude Code, Codex or a local LLM.** Describe your idea in chat. MiniMax H3 renders the film with dialogue and sound on your own computer.
+**Describe your idea in chat.** Your agent plans the shots and checks the clips. MiniMax H3 renders the film with dialogue and sound on your GPU.
 
-[Download v0.3.6](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip) · [Get started](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v036)
+[Download v0.3.6](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip) · [Get started](#try-it-in-chat) · [Test your GPU](docs/HARDWARE.md#3-the-short-trial) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v036)
 
 **Teaser · Cinema Is Alive** · 2:00 · [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
 
@@ -19,7 +19,7 @@ Describe a film in your own language to Claude Code, OpenAI Codex or an agent ru
 1. **Generate the film.** MiniMax H3 runs in ComfyUI on your GPU. Each clip in a scene picks up where the previous one ended. You get the whole film at 960×544 with dialogue and sound.
 2. **Upscale and refine.** The same takes become a **1080p master** with the original sound. [4K is optional](docs/STAGES.md).
 
-Video renders locally. Your agent and image tools may use cloud services.
+Video renders locally. Your agent and image tools may use cloud services. You can also [supply your own images](docs/IMAGES.md) and approve each clip yourself.
 
 ## Tutorial · Eight scene recipes
 
