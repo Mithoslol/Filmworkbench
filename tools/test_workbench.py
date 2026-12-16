@@ -8,6 +8,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import http.client
 import urllib.error
 import workbench as wb
 import wb_graph as g
@@ -529,6 +530,9 @@ class FilmTests(unittest.TestCase):
         faults=[(card,'torch.OutOfMemoryError','Allocation on device'),
                 (card,'RuntimeError','CUDA out of memory. Tried to allocate 2.00 GiB. Of the allocated memory 3 GiB is allocated by PyTorch'),
                 (card,'RuntimeError','CUDA error: out of memory'),
+                (card,'RuntimeError','HIP out of memory. Tried to allocate 2.00 GiB'),
+                (card,'RuntimeError','XPU out of memory. Tried to allocate 2.00 GiB'),
+                (either,'RuntimeError','MPS backend out of memory (MPS allocated: 40 GB)'),
                 (either,'RuntimeError','out of memory'),
                 (computer,'RuntimeError','DefaultCPUAllocator: not enough memory: you tried to allocate 9 bytes.'),
                 (computer,'RuntimeError',"DefaultCPUAllocator: can't allocate memory: you tried to allocate 9 bytes."),
@@ -565,6 +569,70 @@ class FilmTests(unittest.TestCase):
         self.assertEqual(sm120(return_value='8.6\n'),['Fast requires SM120 and CUDA-compatible Spark-H3 kernels'])
         for failure in (FileNotFoundError('nvidia-smi'),subprocess.TimeoutExpired('nvidia-smi',60)):
             self.assertEqual(sm120(side_effect=failure),['Cannot verify SM120 with nvidia-smi'])
+
+    def test_other_graphics_cards_get_a_try(self):
+        import psutil
+        import wb_backend as B
+        def stats(kind,name,build='2.13.0'):return dict(system=dict(pytorch_version=build),devices=[dict(type=kind,name=name)])
+        amd='cuda:0 AMD Radeon RX 9070 XT : native'
+        open_to=[(stats('cuda',amd),amd),(stats('cuda','cuda:0 gfx1201 : native','2.13.0+rocm10.0'),'cuda:0 gfx1201 : native'),
+                 (stats('xpu','xpu:0 Intel(R) Arc(TM) B580 Graphics'),'xpu:0 Intel(R) Arc(TM) B580 Graphics'),(stats('mps','mps'),'mps')]
+        nvidia=dict(type='cuda',name='cuda:0 NVIDIA GeForce RTX 5090 : cudaMallocAsync')
+        def devices(*several,build='2.11.0+cu130'):return dict(system=dict(pytorch_version=build),devices=list(several))
+        closed=[devices(nvidia),devices(nvidia,build='2.13.0+rocm10.0'),devices(dict(type='cuda',name='cuda:0 AMD Radeon RX 9070 XT')),
+                dict(system=dict(pytorch_version=['rocm']),devices=[dict(type='cuda',name='cuda:0 Tesla T4')]),stats('cpu','cpu'),stats('cuda',None),stats('xpu',''),dict(system=None,devices=[dict(type='mps',name='mps')]),{},dict(devices=[]),[],None]
+        for answer,name in open_to:self.assertEqual(g.other_card(lambda path:answer),name)
+        for answer in closed:self.assertEqual(g.other_card(lambda path:answer),'')
+        def refused(path):raise urllib.error.URLError(ConnectionRefusedError(10061,'refused'))
+        self.assertEqual(g.other_card(refused),'')
+        def cut(path):raise http.client.IncompleteRead(b'{')
+        self.assertEqual(g.other_card(cut),'')
+        # Two cards: the one ComfyUI renders on counts, but next to an NVIDIA card a silent nvidia-smi is a fault.
+        mixed=devices(dict(type='xpu',name='xpu:0 Intel Arc'),nvidia)
+        unnamed=devices(dict(type='xpu',name='xpu:0 Intel Arc'),dict(type='cuda',name='cuda:0 Tesla T4'))
+        self.assertEqual((g.other_card(lambda path:mixed),g.other_card(lambda path:mixed,alone=True)),('xpu:0 Intel Arc',''))
+        # Without nvidia-smi the job is sent to such a card, with a warning. An NVIDIA card without its tools still stops.
+        root=Path(self.setup_folder.name)
+        for d in ('input','output','run'):(root/d).mkdir()
+        listener=SimpleNamespace(status='LISTEN',laddr=SimpleNamespace(ip='127.0.0.1',port=8188),pid=1)
+        def render(answer,failure=FileNotFoundError('nvidia-smi')):
+            for f in (root/'run').iterdir():f.unlink()
+            answers={'/object_info':{},'/system_stats':answer,'/queue':dict(queue_running=[],queue_pending=[]),'/prompt':dict(prompt_id='j'),
+                     '/history/j':dict(j=dict(status=dict(status_str='error')))}
+            asked=[];log=io.StringIO()
+            def api(path,payload=None):
+                asked.append(path)
+                return answers[path]
+            with patch.object(B,'requirements',return_value=dict(issues=[])),patch.object(B,'api',api),\
+                 patch.object(psutil,'net_connections',return_value=[listener]),patch('subprocess.check_output',side_effect=failure),\
+                 contextlib.redirect_stderr(log),self.assertRaises(RuntimeError) as caught:
+                B.render({},'none',root,root/'run',{})
+            return '/prompt' in asked,log.getvalue(),str(caught.exception)
+        for answer,name in open_to:
+            sent,log,_=render(answer)
+            self.assertTrue(sent);self.assertIn(name,log);self.assertIn('experimental',log)
+        self.assertTrue(render(open_to[0][0],subprocess.CalledProcessError(9,'nvidia-smi'))[0])
+        for answer in closed+[mixed,unnamed]:
+            for failure in (FileNotFoundError('nvidia-smi'),subprocess.TimeoutExpired('nvidia-smi',60),subprocess.CalledProcessError(9,'nvidia-smi')):
+                sent,_,told=render(answer,failure)
+                self.assertFalse(sent);self.assertRegex(told,'GPU processes.*nvidia-smi did not answer')
+        # A computer with both: nvidia-smi answers, but ComfyUI renders on the other card. An NVIDIA card alone gets no warning.
+        for answer in (open_to[2][0],mixed):self.assertIn('experimental',render(answer,['1, backend, 200'])[1])
+        self.assertEqual(render(closed[0],['1, backend, 200'])[:2],(True,''))
+        # ComfyUI replaces its own attention by the one of PyTorch there. On an NVIDIA card that stays a fault of the installation.
+        info={'ModelAttentionBackend':dict(input=dict(required=dict(attention=['COMBO',dict(options=['pytorch attention'])])))}
+        graph={'1':dict(class_type='ModelAttentionBackend',inputs=dict(attention='comfy kitchen attention'))}
+        for answer,other in ((open_to[0][0],True),(closed[0],False)):
+            with patch.object(g,'api',return_value=answer):report=g.requirements([graph],info,credit=False)
+            self.assertIs(any('comfy kitchen attention' in issue for issue in report['issues']),not other)
+            self.assertIs('notes' in report,other)
+            self.assertEqual(graph['1']['inputs']['attention'],'comfy kitchen attention')
+        # macOS shows the list of all connections only to root. The user's own programs are enough.
+        def denied():raise psutil.AccessDenied()
+        mine=SimpleNamespace(pid=5,net_connections=lambda kind:[listener]);old=SimpleNamespace(pid=6,connections=lambda kind:[listener])
+        root_owned=SimpleNamespace(pid=7,net_connections=lambda kind:denied())
+        with patch.object(psutil,'net_connections',side_effect=psutil.AccessDenied()),patch.object(psutil,'process_iter',return_value=[root_owned,mine,old]):
+            self.assertEqual(B.listening(),{5,6})
 
     def test_check_warns_about_memory_before_any_render(self):
         shot=dict(prompt='x',frames=243,seed=1)

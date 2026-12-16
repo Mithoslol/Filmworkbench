@@ -13,6 +13,8 @@ Our films were made with Claude Code and Codex. A local model makes more mistake
 
 ## One graphics card for both
 
+This section is for NVIDIA cards. On AMD, Intel and Apple graphics the runner can't see other programs, so unload the LLM before every render there.
+
 The video model and your LLM want the same memory. The model we tried, Qwen3.8-27B with vision, took 20.5 GB with a context of 64,000 tokens and 23 GB with 128,000. Stage 1 needs [about 6 GB of free VRAM](HARDWARE.md#7-what-we-measured), more is faster.
 
 | Your card | With an LLM of this size |

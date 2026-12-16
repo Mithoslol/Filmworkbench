@@ -14,7 +14,7 @@ The v0.1.2 backend check also passed on an existing [ComfyUI 0.45.2](https://git
 
 ## Fresh installation
 
-Follow the [official ComfyUI installation guide](https://docs.comfy.org/installation/manual_install). Install a matching NVIDIA driver and CUDA-enabled PyTorch build, then ComfyUI's Python requirements. Use the Python interpreter belonging to ComfyUI for those dependencies; the starter itself needs only Python 3.11+ and FFmpeg on PATH. Python 3.12 is a reasonable choice for a new backend environment; package wheel availability must be checked on your OS.
+Follow the [official ComfyUI installation guide](https://docs.comfy.org/installation/manual_install). Install a matching NVIDIA driver and CUDA-enabled PyTorch build (for other cards see [Other hardware](OTHER_HARDWARE.md)), then ComfyUI's Python requirements. Use the Python interpreter belonging to ComfyUI for those dependencies; the starter itself needs only Python 3.11+ and FFmpeg on PATH. Python 3.12 is a reasonable choice for a new backend environment; package wheel availability must be checked on your OS.
 
 For a **new, dedicated Git installation**, these commands select the recorded sources. Do not check out old revisions inside a working production installation. The final two custom-node projects have no requirements.txt at these revisions; they use the backend's installed libraries.
 
@@ -27,7 +27,7 @@ git clone https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler.git C
 git -C ComfyUI/custom_nodes/Comfyui_Minimax_h3_latent_Upscaler checkout --detach 40316cf008b2fd8663263270669eb4da23f89d2c
 ```
 
-Install the GPU packages and `ComfyUI/requirements.txt` inside that environment, following the official guide above. ComfyUI's recorded requirements include `comfy-kitchen==0.2.39` and `comfy-aimdo==0.5.6`; omitting them can break the chosen attention backend. Check that `python -c "import torch; print(torch.cuda.is_available())"` reports `True` **in the backend environment**. Start ComfyUI with its normal launcher (or `python main.py --listen 127.0.0.1 --port 8188` from that environment). Check its console for custom-node import failures.
+Install the GPU packages and `ComfyUI/requirements.txt` inside that environment, following the official guide above. ComfyUI's recorded requirements include `comfy-kitchen==0.2.39` and `comfy-aimdo==0.5.6`; omitting them can break the chosen attention backend. Check that `python -c "import torch; print(torch.cuda.is_available())"` reports `True` **in the backend environment** (also with ROCm; on a Mac ask for `torch.backends.mps.is_available()`, on Intel for `torch.xpu.is_available()`). Start ComfyUI with its normal launcher (or `python main.py --listen 127.0.0.1 --port 8188` from that environment). Check its console for custom-node import failures.
 
 Get the [exact models](MODELS.md), restart or refresh the backend, and follow [Quickstart](QUICKSTART.md). A current portable ComfyUI installation can also work if `doctor.py --online` finds every required node and setting; its version is then a different test configuration.
 

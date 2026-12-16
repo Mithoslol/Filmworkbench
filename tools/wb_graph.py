@@ -89,11 +89,29 @@ def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window
         cond[f'ref_audios.ref_audio_{i}']=[f'aud{i}',0]
     return g
 
+def other_card(ask,alone=False):
+    """The graphics device ComfyUI renders on if it is no NVIDIA card: AMD, Intel or Apple. Otherwise, or in doubt, ''.
+    PyTorch for ROCm calls an AMD card "cuda" too, so its version or the name of the card tells them apart.
+    ComfyUI lists the device it renders on first. With alone, every other listed device must be no NVIDIA card either."""
+    try:
+        stats=ask('/system_stats')
+        devices=[(d['type'],d['name'].strip()) for d in stats['devices']]
+        build=stats['system']['pytorch_version'].lower()
+        first=devices[0][1]
+    except Exception:return ''      # only a question: whatever goes wrong here must not stop a render
+    def other(kind,name):
+        name=name.lower()
+        if not name or 'nvidia' in name:return False
+        amd=kind=='cuda' and '+cu' not in build and ('rocm' in build or 'amd' in name or 'radeon' in name)
+        return amd or kind in ('xpu','mps')
+    return first if all(other(*d) for d in (devices if alone else devices[:1])) else ''
+
 def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=True):
     def filename(path):return str(path).replace('\\','/').split('/')[-1]
     def used(name):   # the file a mapping really loads: its own size and hash count, not those of the standard file
         return SMALLER[name] if name in SMALLER and filename((mapping or {}).get(name))==SMALLER[name] else name
     issues=set()
+    notes=set()
     models=set()
     nodes=set()
     for g in graphs:
@@ -123,6 +141,9 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=Tru
                 if isinstance(options,list) and options and isinstance(options[0],dict):
                     options=[x.get('key') for x in options]
                 if options is not None and isinstance(v,str) and k not in ('image','audio','latent_path') and v not in options:
+                    if (kind,k,v)==('ModelAttentionBackend','attention','comfy kitchen attention') and other_card(api):
+                        notes.add(f'ComfyUI has no {v} on this graphics device. It uses PyTorch attention instead, which is slower.')
+                        continue
                     issues.add(f'{kind}.{k} unavailable: {v}. Check model folder or node version.'
                                +(SMALLER_HINT if SMALLER.get(v) in map(filename,options) else ''))
     for tool in ('ffmpeg','ffprobe'):
@@ -151,6 +172,7 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=Tru
             issues.add('Missing locally: '+used(name)+' (external model paths require separate hash verification)'+(SMALLER_HINT if small else ''))
     report=dict(issues=sorted(issues),backend_checked=info is not None,hash_check_requested=verify,
                 models={m:WEIGHTS[m] for m in sorted(map(used,models))},nodes={k:source(k) for k in sorted(nodes)})
+    if notes:report['notes']=sorted(notes)
     # The wrapper looks up Deno at runtime. /object_info can omit nodes on a metadata error.
     deno='DenoMiniMaxH3TiledSampler'
     if 'FilmworkbenchChainTiledSampler' in nodes and info is not None and deno not in info:

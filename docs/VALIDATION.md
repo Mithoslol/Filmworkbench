@@ -1,3 +1,13 @@
+# After v0.3.5: other graphics cards · 16 December 2026
+
+The runner no longer refuses AMD, Intel and Apple graphics. No recipe, film rule or check changes, and an NVIDIA card gets the same graphs as before.
+
+- **Automatic tests (no graphics card):** 53 in the main folder and 73 in `tools`, all passing on Windows and on Ubuntu 24.04. The new one covers which devices are let through, that an NVIDIA card without its driver tools still stops, the attention that ComfyUI replaces, and the list of connections that macOS hides.
+- **Renders on the RTX 5090 that pretend to be another computer,** with [times](OTHER_HARDWARE.md#what-we-tested): a Radeon by name and without `nvidia-smi`, a card without the fast kernels in stages 1 and 2, and the runner under Linux.
+- **Whisper** wrote down the same lines for the two-clip film with and without the fast kernels, apart from one word in a sentence that was cut short in both.
+
+Not checked: a real AMD, Intel or Apple device, ComfyUI on Linux or macOS, stage 3, and limited memory together with missing kernels.
+
 # v0.3.5: smaller computers, local LLMs and newcomers · 16 December 2026
 
 No recipe, film rule or check changes.

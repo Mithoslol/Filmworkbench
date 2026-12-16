@@ -4,7 +4,8 @@ import sys
 import time
 import urllib.error
 from pathlib import Path,PureWindowsPath
-from wb_graph import api,requirements
+from types import SimpleNamespace
+from wb_graph import api,other_card,requirements
 from wb_receipt import save,load,sha,post,ff,probe
 from wb_setup import selected
 
@@ -14,7 +15,7 @@ class RenderFailed(RuntimeError):
 CARD,RAM='The graphics card ran out of memory','The computer ran out of memory (RAM and page file)'
 # In this order: the name "OutOfMemoryError" contains "MemoryError" too.
 SHORTAGE=((RAM,('defaultcpuallocator',"can't allocate memory",'cannot allocate memory','os error 1455')),
-          (CARD,('outofmemory','cuda out of memory','cuda error: out of memory')),
+          (CARD,('outofmemory','cuda out of memory','cuda error: out of memory','hip out of memory','hip error: out of memory','xpu out of memory')),
           (RAM,('memoryerror','not enough memory')),
           ('The graphics card or the computer ran out of memory',('out of memory',)))
 def out_of_memory(record):
@@ -46,6 +47,18 @@ def half_free():
     except (OSError,subprocess.SubprocessError):return True
     return all(2*int(free)>=int(total) for free,total in re.findall(r'(\d+), *(\d+)',rows))
 
+def listening():
+    """The processes that listen on 127.0.0.1:8188."""
+    import psutil
+    try:found=psutil.net_connections(kind='tcp')
+    except psutil.AccessDenied:     # macOS shows the whole list only to root, but every user their own programs
+        found=[]
+        for process in psutil.process_iter():
+            own=getattr(process,'net_connections',None) or process.connections     # its name before psutil 6
+            try:found+=[SimpleNamespace(pid=process.pid,status=c.status,laddr=c.laddr) for c in own(kind='tcp')]
+            except psutil.Error:pass
+    return {c.pid for c in found if c.status=='LISTEN' and c.laddr.port==8188 and c.laddr.ip=='127.0.0.1'}
+
 def stage(root,path):
     name='wb_'+sha(path)+path.suffix.lower()
     target=root/'input'/name
@@ -74,15 +87,24 @@ def render(g,node,root,out,mapping,latent=False):
     if report['issues']:raise ValueError(report)
     notes=report.get('warnings',[])
     for note in notes:print('WARNING:',note,file=sys.stderr,flush=True)
+    for note in report.get('notes',[]):print('NOTE:',note,file=sys.stderr,flush=True)
     if request.exists() and load(request)!=g:raise ValueError('Changed pending graph. Inspect the queue and retry.')
     if not ticket.exists():
         import subprocess
-        import psutil
+        try:stats=api('/system_stats')      # asked once, so that both questions below get the same answer
+        except Exception:stats=None
+        card=other_card(lambda path:stats)
         try:
             active=subprocess.check_output(['nvidia-smi','--query-compute-apps=pid,name,used_memory',
                                             '--format=csv,noheader'],text=True,timeout=60)
         except (OSError,subprocess.SubprocessError) as exc:
-            raise RuntimeError(guard+f'nvidia-smi did not answer ({exc}). The runner needs an NVIDIA card with its driver tools.') from None
+            if not other_card(lambda path:stats,alone=True):
+                raise RuntimeError(guard+f'nvidia-smi did not answer ({exc}), and ComfyUI names no AMD, Intel or Apple graphics '
+                                   'device. An NVIDIA card needs its driver tools (docs/HARDWARE.md).') from None
+            active=''
+        if card:
+            print(f'WARNING: {card} is no NVIDIA card. This is experimental (docs/OTHER_HARDWARE.md). The runner cannot see other '
+                  'programs on it: close games, a local LLM and other AI programs first.',file=sys.stderr,flush=True)
         # The Codex desktop helper is not a second film/model producer.
         # Require both its executable name and the desktop package identity.
         def helper(row):
@@ -93,8 +115,7 @@ def render(g,node,root,out,mapping,latent=False):
         def resting(row):
             name=program(row)     # "[N/A]" is no name
             return bool(llm) and not name.startswith('[') and PureWindowsPath(name).name.lower()==llm.lower()
-        listeners={c.pid for c in psutil.net_connections(kind='tcp')
-                   if c.status=='LISTEN' and c.laddr.port==8188 and c.laddr.ip=='127.0.0.1'}
+        listeners=listening()
         if not listeners:raise RuntimeError(absent)
         others=[row.strip() for row in active.splitlines() if row.strip() and not helper(row) and not resting(row)
                 and int(row.split(',')[0]) not in listeners]

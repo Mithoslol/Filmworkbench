@@ -15,7 +15,7 @@ A film is many of these clips that belong together: the same people, the same ro
 | | In the browser | Your computer, by hand | Your computer, with an agent |
 |---|---|---|---|
 | What you do | You describe a clip on a website and download it. | You open a ready-made workflow in the free program [ComfyUI](https://www.comfy.org/download) and press Run. | You tell an agent your story. It plans the shots, has ComfyUI make the clips, checks them and joins the film. **This is Filmworkbench.** |
-| Computer | Any, also a MacBook or a phone | Best with an NVIDIA graphics card | A PC with an NVIDIA graphics card, best with 8 GB or more |
+| Computer | Any, also a MacBook or a phone | Best with an NVIDIA graphics card | A PC with an NVIDIA graphics card, best with 8 GB or more. [Others](OTHER_HARDWARE.md) are experimental. |
 | Costs | Usually per clip or per month | Electricity | Electricity and the agent: a subscription or a [free local model](LOCAL_LLM.md) |
 | Your pictures and texts | Go to the provider | Stay with you | The clips are made at your place. What the agent reads and sees goes to its provider, unless the agent is a local model. |
 | Good for | Trying it today | Single clips, learning how it works | A short film with several scenes and dialogue |
@@ -27,7 +27,10 @@ H3 isn't the only video model you can run at home. Wan and LTX are others, with 
 ## Which computer do you have?
 
 - **A PC with an NVIDIA card, best with 8 GB or more.** All three ways are open. [Your computer](HARDWARE.md) says which files you need and [how long it takes](HARDWARE.md#times-to-expect). On Windows you find the name of the card in the Task Manager, under Performance.
-- **A MacBook, or a PC with AMD or Intel graphics.** The browser works right away. With Filmworkbench your agent can still write the story, the shot list and the instructions for the pictures. The clips need an NVIDIA card, your own or a rented one. We haven't tried a rented one. For Macs there is a separate program for the same video model, [h3.c](https://github.com/antirez/h3.c). Its author uses an M3 Max and an M5 Max. We haven't tried that either.
+- **A PC with a Radeon RX 7000 or RX 9000.** Other people run the same video model on these cards. Filmworkbench lets you try it too. That is [experimental](OTHER_HARDWARE.md#amd): setting it up takes more patience, and we couldn't test it ourselves.
+- **A MacBook or another Mac with an M chip.** The browser works right away. At home it is possible with 24 GB of memory or more, with [other programs for the same video model](OTHER_HARDWARE.md#mac). Your agent can plan the film with Filmworkbench, and adapt the rest if you like to experiment.
+- **Intel Arc, or Linux.** Linux with an NVIDIA card should work like Windows. For Arc there is [one setup to follow](OTHER_HARDWARE.md#intel-arc).
+- **A laptop or PC with only the graphics built into its processor.** The browser. Your agent can still write the story, the shot list and the instructions for the pictures.
 - **A phone or a tablet.** The browser.
 
 Not sure? Let the agent look.
@@ -49,7 +52,7 @@ I'm new to AI video. Read AGENTS.md and docs/NEW_TO_AI_VIDEO.md. Look at my comp
 
 Then go in small steps:
 
-1. **Let the agent look at the computer.** This changes nothing. Without an NVIDIA card, stop here and take the browser, or let the agent write the story, the shot list and the instructions for the pictures.
+1. **Let the agent look at the computer.** This changes nothing. Without an NVIDIA card, let it read [Other hardware](OTHER_HARDWARE.md) and tell you whether a try makes sense. The browser is always there as the easy way.
 2. **[The short trial](HARDWARE.md#3-the-short-trial)**: two connected clips of ten seconds. Pictures and prompts are included.
 3. **[One clip](NEW_FILM.md#one-clip)** from your own idea.
 4. **A short film**: half a minute, two people, one room, one surprise.

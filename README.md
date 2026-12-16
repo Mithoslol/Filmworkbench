@@ -12,6 +12,7 @@ https://github.com/user-attachments/assets/28314750-615b-4287-a2f8-99b2154dd6a7
 
 - **New to AI video?** [Start here](docs/NEW_TO_AI_VIDEO.md). It explains in plain words what you can do in the browser, by hand or with an agent, also on a MacBook.
 - **A smaller graphics card?** [Which files you need, and the times to expect](docs/HARDWARE.md).
+- **Radeon, Mac, Intel Arc or Linux?** Experimental, but worth a look. [What is known, and what your agent can adapt](docs/OTHER_HARDWARE.md).
 - **No Claude or Codex?** [It also works with a local LLM](docs/LOCAL_LLM.md), with more help from you.
 
 If your agent doesn't read project instructions automatically, start with `Read AGENTS.md.` The agent checks what you have and asks before installing, downloading, uploading private material or spending money. Even without video models you can work on the story and [picture plan](docs/IMAGES.md).
@@ -47,7 +48,7 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 ## What you need
 
-- **An NVIDIA graphics card.** We use an RTX 5090 (32 GB) with 128 GB of RAM on Windows. That is our test computer, not the minimum. With the memory limited to that of an 8 GB card and 16 GB of RAM, the same model files still made two connected stage 1 clips with dialogue. A real smaller card takes longer, and we don't know of a whole film made on one yet. [Your computer](docs/HARDWARE.md) says which files to take, [how long it takes](docs/HARDWARE.md#times-to-expect), and has a short trial that shows what yours can do.
+- **A graphics card.** Best is one from NVIDIA. [AMD, Apple and Intel](docs/OTHER_HARDWARE.md) are experimental, and we couldn't test them. We use an RTX 5090 (32 GB) with 128 GB of RAM on Windows. That is our test computer, not the minimum. With the memory limited to that of an 8 GB card and 16 GB of RAM, the same model files still made two connected stage 1 clips with dialogue. A real smaller card takes longer, and we don't know of a whole film made on one yet. [Your computer](docs/HARDWARE.md) says which files to take, [how long it takes](docs/HARDWARE.md#times-to-expect), and has a short trial that shows what yours can do.
 - **Disk:** about 55 GB of model files for stages 1 and 2, plus 24 GB for 4K. Allow twice that while downloading.
 - **For autonomous production**, an agent with file and terminal access, vision and an independent reviewer. It works for hours on one film, so check the usage limits of your subscription. You can also approve work step by step, which we recommend with a [local LLM](docs/LOCAL_LLM.md).
 - **Pictures** of the characters, rooms and scene openings, typically 10 to 20 for three minutes. Use existing pictures, an authorized image tool or your own local workflow. Not every agent can make pictures by itself. Then you make them in any picture service or with a free local model. Two of those also ran with our memory limited to that of an 8 GB card. [How to prepare them](docs/IMAGES.md). The times above assume the agent makes them.
@@ -65,6 +66,8 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 Earlier versions: [0.3.4](docs/RELEASE_NOTES_v0.3.4.md) (plainer limits, earlier warnings, one clip) · [0.3.3](docs/RELEASE_NOTES_v0.3.3.md) (directing: let the setting shape the scene) · [0.3.2](docs/RELEASE_NOTES_v0.3.2.md) (setup help, resuming after an added take) · [0.3.1](docs/RELEASE_NOTES_v0.3.1.md) (believable acting) · [0.3.0](docs/RELEASE_NOTES_v0.3.0.md) (three stages up to 4K, fewer reviews)
 
+**Since v0.3.5**, so far only in the [development snapshot](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip): the runner no longer turns AMD, Intel and Apple graphics away, and [Other hardware](docs/OTHER_HARDWARE.md) tells you and your agent what is known about Radeon cards, Macs, Intel Arc and Linux, and what would have to be adapted. Experimental. Nothing changes on an NVIDIA card.
+
 ## Other ways to make a film
 
 | Say | What happens |
@@ -81,7 +84,7 @@ Why not faster, why not pi-H3 1.5, why not more reviewers, and what about fights
 
 ## More
 
-[New to AI video](docs/NEW_TO_AI_VIDEO.md) · [Local LLM](docs/LOCAL_LLM.md) · [Stages](docs/STAGES.md) · [Your computer](docs/HARDWARE.md) · [Setup](docs/SETUP.md) · [Starter prompts](docs/STARTER_PROMPTS.md) · [Film rules](docs/FILM_RULES.md) · [Why these checks](docs/WHY_THESE_CHECKS.md) · [Directing](docs/DIRECTION.md) · [Pictures](docs/IMAGES.md) · [Technical workflow](docs/NEW_FILM.md) · [What was tested](docs/VALIDATION.md) · [Times](docs/PERFORMANCE.md)
+[New to AI video](docs/NEW_TO_AI_VIDEO.md) · [Local LLM](docs/LOCAL_LLM.md) · [Stages](docs/STAGES.md) · [Your computer](docs/HARDWARE.md) · [Other hardware](docs/OTHER_HARDWARE.md) · [Setup](docs/SETUP.md) · [Starter prompts](docs/STARTER_PROMPTS.md) · [Film rules](docs/FILM_RULES.md) · [Why these checks](docs/WHY_THESE_CHECKS.md) · [Directing](docs/DIRECTION.md) · [Pictures](docs/IMAGES.md) · [Technical workflow](docs/NEW_FILM.md) · [What was tested](docs/VALIDATION.md) · [Times](docs/PERFORMANCE.md)
 
 Older example recipes and their replay tools are still here: [example quickstart](docs/QUICKSTART.md), [recipes](recipes/README.md).
 

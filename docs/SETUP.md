@@ -15,6 +15,7 @@ Work from the Filmworkbench folder unless indicated. Skip installed components. 
 Try it. [Your computer](HARDWARE.md) says which files to take, has a [short trial](HARDWARE.md#3-the-short-trial) with pictures and prompts included, and tells you what to do if memory runs out. In short:
 
 - **The same model files run on a smaller NVIDIA card**, because ComfyUI passes them through it in pieces. We tried that with the memory of our own computer limited to 8 GB of VRAM and 16 GB of RAM. Two connected clips with dialogue came out fine. No report from a real small card has reached us yet.
+- **AMD, Apple or Intel graphics** are experimental: [Other hardware](OTHER_HARDWARE.md).
 - **RAM counts too.** 1080p decodes a whole scene at once ([how much that needs](STAGES.md#will-this-scene-fit-1080p-or-4k)). `check` warns in advance. The runner never refuses a card because of its VRAM.
 - **Never silently substitute a different model or precision.** The runner accepts one smaller file, a [text encoder](HARDWARE.md#2-pick-the-files).
 - pi-H3 [fast mode](FAST.md) needs an RTX 50-series card.
@@ -100,7 +101,7 @@ Reuse your authorized local instance. Only if it isn't running, start it from th
 python main.py --listen 127.0.0.1 --port 8188 --offline
 ```
 
-The address must be `127.0.0.1:8188`. Run only one ComfyUI and no other program that uses the graphics card heavily. A [local LLM](LOCAL_LLM.md#one-graphics-card-for-both) can stay loaded if you name it in `setup`.
+The address must be `127.0.0.1:8188`. Run only one ComfyUI and no other program that uses the graphics card heavily. On an NVIDIA card a [local LLM](LOCAL_LLM.md#one-graphics-card-for-both) can stay loaded if you name it in `setup`. On other cards unload it first.
 
 ## 6. Check
 

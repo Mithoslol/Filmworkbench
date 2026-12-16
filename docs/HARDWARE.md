@@ -12,6 +12,8 @@ Find out the graphics card with its memory, total and free RAM, free space on th
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 ```
 
+If the computer doesn't know this command, look for the card in the system's own overview and go on with [Other hardware](OTHER_HARDWARE.md). Linux with an NVIDIA card uses the table below like Windows.
+
 Ask which country the user is in, too. The [licence of MiniMax H3](#6-licences) depends on it.
 
 ## 2. Pick the files
@@ -23,7 +25,7 @@ Ask which country the user is in, too. The [licence of MiniMax H3](#6-licences) 
 | NVIDIA, 12 GB | The same files, stage 1. Then [enlarge the film](#1080p-on-a-smaller-card). | Simulated with 32 GB of RAM: two connected clips of the longest size, 345 frames, ran in stage 1. Stage 2 worked with 124 frames, not with 243. |
 | NVIDIA, 8 GB | The same files, stage 1 with `--s1-format 864x480`. Then [enlarge the film](#1080p-on-a-smaller-card). | Simulated with 16 and with 32 GB of RAM: two connected clips with dialogue and five reference pictures ran. |
 | NVIDIA, 4 or 6 GB | The same trial. If it fails, [other programs](#7-what-we-measured) can still make single clips. | Not tried |
-| AMD, Intel or Apple | Story, shot list and [pictures](IMAGES.md) on this computer. The clips need a computer with an NVIDIA card, your own or a rented one. | The runner asks `nvidia-smi` before every render. For Apple computers there is a separate program, [h3.c](https://github.com/antirez/h3.c). Not tried by us. |
+| AMD, Apple or Intel | [Other hardware](OTHER_HARDWARE.md). Radeon RX 7000 and 9000: the same files and the same trial. Macs and Intel Arc: first adapt it, or make the clips with another program. | Experimental. Other people run H3 there. We have no such computer. |
 
 So there is no special model for small cards. The [seven standard files](MODELS.md#files-and-destinations) are 54.5 GB for stages 1 and 2. Only one of them has a smaller version that the runner accepts, the text encoder: NVFP4 with 15.7 GB instead of INT8 with 27.1 GB. Take it if disk space or the download is the problem. In our 8 GB test it was neither faster nor easier on memory, and we have only used it in short tests on an RTX 50 card.
 
