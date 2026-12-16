@@ -8,7 +8,25 @@ Read AGENTS.md. Check what is available here and help me set up anything missing
 [Your idea]
 ```
 
-The default is 1080p. Add "Stop after stage 1" or "Go on to 4K" to change it. Without an image tool or existing pictures, the agent should give you prompts, filenames and required references for the [pictures](IMAGES.md).
+The default is Quality, a first film followed by a refined 1080p master. Add "Stop after stage 1" or "Go on to 4K" to change it. Without an image tool or existing pictures, the agent should give you prompts, filenames and required references for the [pictures](IMAGES.md).
+
+## Try the included scene
+
+[Watch it first](../README.md#try-the-scene). Then try this with your agent:
+
+```text
+Read AGENTS.md. Check my computer and explain what I need. Ask before installing or downloading anything. Run the eight-second boat scene. Link each clip as it is ready, then the whole scene and its Quick HD copy. Estimate the stage 1 render time for three minutes of similar footage.
+```
+
+For a first film with your own idea, add “Let's do it step by step” to approve the work as it progresses.
+
+## Quick HD
+
+```text
+Make a 30-second film in Quick HD. A woman asks a watchmaker to fix her watch. He listens, smiles and tells her it's ticking backwards. Keep the option of refining the film later if my computer can do it.
+```
+
+Quick HD enlarges the stage 1 picture on your CPU. It leaves the original in place. To keep using this option, say "Remember Quick HD for new films." To reset, say "Forget my film preference." [How the preference works](HARDWARE.md#remember-a-choice)
 
 ## New to AI video
 

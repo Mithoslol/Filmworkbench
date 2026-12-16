@@ -1,6 +1,6 @@
 # Technical workflow
 
-This page is for the agent that makes a film. [Stages](STAGES.md) explains the process, [Setup](SETUP.md) the installation, [Direction](DIRECTION.md) the storytelling. Run all commands from the repository folder.
+This page is for the agent that makes a film. [Stages](STAGES.md) explains the process, [Setup](SETUP.md) the installation, [Direction](DIRECTION.md) the storytelling. Run all commands from the repository folder. For the supplied [eight-second trial](HARDWARE.md#3-the-short-trial), use its own setup and review sequence.
 
 The runner, `tools/workbench.py`, doesn't plan and contains no language model. It keeps the order of jobs, sends them to ComfyUI, checks files and records decisions.
 
@@ -18,6 +18,7 @@ The runner, `tools/workbench.py`, doesn't plan and contains no language model. I
 | `run PROJECT` | Do all technical jobs until somebody has to look |
 | `accept` / `retry PROJECT --job KEY` | Record the decision about a result |
 | `stage PROJECT --to N` | Change how far the film goes |
+| `quick-hd PROJECT` | Export a [1080p CPU copy](STAGES.md#quick-hd) of an accepted stage 1 preview |
 
 `next` and `run` need `--comfy-root` unless `setup` has saved it. Decisions need `--by` and `--note`. `--by` is `FAMILY/name`, e.g. `claude/reviewer-3`, or `user` in a guided film.
 
@@ -31,7 +32,7 @@ For a new project replace `FAMILY` with `claude`, `codex` (the default) or `loca
 python tools/workbench.py init projects/watch --family FAMILY --brief "A three-minute film about a pocket watch"
 ```
 
-Add `--stage 1`, `--stage 3` or `--guided` as needed. Stage 1 renders at 960×544. `--s1-format 864x480` selects the smaller size of v0.2.0. Its stage 2 is upscaled a little more and cropped.
+Add `--stage 1`, `--stage 3` or `--guided` as needed. Stage 1 renders at 960×544. `--s1-format 864x480` selects the smaller size of v0.2.0. Its stage 2 is upscaled a little more and cropped. For Quick HD use `--stage 1` and add `--s1-format 864x480` on an 8 GB GPU. Check [dialogue timing and clip length](HARDWARE.md#1080p-on-a-smaller-card) before planning an upgrade.
 
 ## 2. Plan
 
@@ -136,6 +137,8 @@ Keep the original. Record the `--remove` list in `corrections.md` and apply it t
 
 ## 5. Stages 2 and 3
 
+For Quick HD, run `python tools/workbench.py quick-hd projects/watch` after accepting `preview`, then proceed to delivery. To raise a target later, follow the [upgrade checks](STAGES.md#choose-how-far-to-go). On resume, inspect `status` and [resolve any reported failure](STAGES.md#if-something-goes-wrong) first.
+
 ```sh
 python tools/workbench.py run projects/watch --comfy-root "COMFY"
 ```
@@ -155,6 +158,7 @@ If decoding a scene fails, find the cause and `retry` once. If it fails again, `
 Check the actual ending of **every file you hand over** for the “MiniMax H3” credit. The runner adds it to the last 48 frames of `preview`, `master` and `final4k`. A `preview` built by an older version has none. Resolve missing credits before sharing. Keep internal originals intact.
 
 - **Unchanged file.** Use the accepted path from `status` and its existing `file_sha` in `progress.json`.
+- **Quick HD.** Use the `quick_hd` entry in `progress.json` for the path and hash. The export copies the full preview with its original sound. If the approved delivery has shorter pauses, apply the recorded cuts to this copy too and check the shortened file as below.
 - **Shortened file.** For each stage, record the exact delivery path and current SHA-256, source job, source path and SHA-256, and the path to `.trim.json` in `corrections.md` or the handover report. Match its `film_sha` to the source. Verify the shortened file against `output` in `shorter.mp4.provenance/receipt.json`. The runner's `delivered.sha` still identifies the accepted runner output. If a further edit changes the file, check and record the actual final version.
 
 Give the user the verified delivery paths, elapsed time and any remaining issues or checks you could not perform.

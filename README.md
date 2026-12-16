@@ -4,13 +4,29 @@ English · [简体中文](README.zh-CN.md)
 
 **Describe your idea in chat.** Your agent plans the shots and checks the clips. MiniMax H3 renders the film with dialogue and sound on your GPU.
 
-[Download v0.3.6](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip) · [Get started](#try-it-in-chat) · [Test your GPU](docs/HARDWARE.md#3-the-short-trial) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v036)
+[Download v0.4.0](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.0.zip) · [Watch the trial](#try-the-scene) · [Make your own film](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v040)
 
 **Teaser · Cinema Is Alive** · 2:00 · [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
 
 https://github.com/user-attachments/assets/28314750-615b-4287-a2f8-99b2154dd6a7
 
 Made with Filmworkbench v0.3.1 on one RTX 5090. MiniMax H3 generated the video, voices and sound. ChatGPT supplied the starting images. ElevenLabs provided the music for this teaser.
+
+## Try the scene
+
+**[Watch The First Trip · 8 seconds](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.4.0/Trial_8s_Step1.mp4)** · [Quick HD · 1080p](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.4.0/Trial_8s_QuickHD.mp4) · No installation required
+
+A boatbuilder tells a woman he’s repaired her father’s boat. Watch him smile at 5 seconds. The second clip takes over at 5.17 s, just before the close-up. Filmworkbench decodes both clips together and keeps their original dialogue.
+
+**Try it on your computer.** The [trial](docs/HARDWARE.md#3-the-short-trial) includes five pictures and both prompts. Your agent chooses the size, shares the first clip as soon as it's ready and delivers the full scene plus a Quick HD copy. Quick HD enlarges and sharpens the finished scene on the CPU.
+
+On our RTX 5090 the first clip took **51 seconds**. Both clips and assembly took **2 min 16 s** in total. Quick HD added **3.4 s**. [What we measured](docs/VALIDATION.md#the-eight-second-trial)
+
+A fresh setup needs ComfyUI, a [model licence](docs/HARDWARE.md#6-licences) and about 55 GB of models. Allow [110 GB during download](docs/SETUP.md#4-models) plus space for outputs.
+
+[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.0.zip), unpack it and open the folder in your agent. Paste this request.
+
+> Read AGENTS.md. Check my computer and ask before installing or downloading anything. Run the short trial with Quick HD. Show me the first clip as soon as it's ready and estimate how long three minutes of stage 1 rendering would take here.
 
 ## From chat to film
 
@@ -41,7 +57,19 @@ https://github.com/user-attachments/assets/e5c930b3-472b-465f-84a0-5fb38ce5c3b1
 
 ## Try it in chat
 
-[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip), unpack it and open the folder in your agent. Try a request like this one.
+**Quality is our recommendation** for a finished film. Describe your film to let the agent make it autonomously. Say “step by step” to develop the characters and script together and approve the clips. You can ask it to [remember your choice](docs/HARDWARE.md#remember-a-choice) for future films.
+
+| Ask for | What you get | Refine later? |
+|---|---|---|
+| **Quality** (default) | Your stage 1 film and a refined 1080p master | Yes, up to 4K |
+| **Quick HD** | Your stage 1 film and a 1080p copy enlarged on the CPU | Yes, if the scenes fit stage 2 and you keep the project and intermediate files |
+| **[Fast · pi-H3](docs/FAST.md)** | A separate 768p workflow for short scenes, with its own model files and GPU requirements | No |
+
+Start with a short scene in your own language. For example:
+
+> Make a 30-second film in Quick HD. A woman asks a watchmaker to fix her watch. He listens, smiles and tells her it's ticking backwards.
+
+For a longer film in Quality, simply describe it:
 
 > Make a three-minute film: a woman brings her late father's pocket watch to an old watchmaker, and he recognises it.
 
@@ -54,7 +82,7 @@ If your agent doesn't read [project instructions](AGENTS.md) automatically, star
 
 By default, the agent and the characters use your language. You can ask for a different dialogue language. We tested German films and short English scenes.
 
-[Current development snapshot](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.3.5](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.5)
+[Current development snapshot](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.3.6](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.6)
 
 ## Three stages
 
@@ -62,7 +90,7 @@ A film is made of short clips. Stage 1 makes all of them, so you get the whole f
 
 | Stage | What you get | Time for a 3-minute film on an RTX 5090, from the start |
 |---|---|---|
-| 1 | **Fast film**: the complete film with sound, 960×544 | about 2 hours |
+| 1 | **First film** with sound, 960×544 by default or 864×480 on smaller systems | about 2 hours at 960×544 |
 | 2 | **1080p master**: the same film in full HD, 1920×1080 | about 4 hours |
 | 3 | **4K**: the same film in 3840×2160 | about 6 hours |
 
@@ -91,15 +119,19 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 ## Start
 
-1. [Download the v0.3.6 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip) and unpack it.
+1. [Download the v0.4.0 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.0.zip) and unpack it.
 2. Open the folder in your agent and describe the film. See [starter prompts](docs/STARTER_PROMPTS.md) for your client. Add "work with me step by step" to approve each clip.
 3. Follow [Setup](docs/SETUP.md) with your agent for any missing parts. A first installation can take a while, mostly downloads.
 
-## What's new in v0.3.6
+## What's new in v0.4.0
+
+[Watch the short trial](#try-the-scene) before you install. Then render it locally and get a time estimate from both clips. The trial includes a **Quick HD** copy of stage 1 at 1080p. For your own films you can request Quick HD whenever you want a quick export. Your agent can remember which version you prefer. [Release notes](docs/RELEASE_NOTES_v0.4.0.md)
+
+### Previously in v0.3.6
 
 **Radeon, Mac, Intel Arc or Linux? Worth a try.** The runner no longer turns AMD, Intel and Apple graphics away. It warns you and goes on. [Other hardware](docs/OTHER_HARDWARE.md) tells you and your agent what others report about these computers and what would have to be adapted. This is experimental: we have none of these devices and could only pretend on our own card. Nothing changes in how an NVIDIA card renders. [Release notes](docs/RELEASE_NOTES_v0.3.6.md)
 
-**Introduced in v0.3.5, on the same day:** you don't need our computer, and you don't need Claude or Codex. [Your computer](docs/HARDWARE.md) says which files to take on a smaller graphics card and [which times to expect](docs/HARDWARE.md#times-to-expect), with a [short trial](docs/HARDWARE.md#3-the-short-trial). [Local LLM](docs/LOCAL_LLM.md) explains how a model on your own computer can do the agent's work. If all of this is new to you, [start here](docs/NEW_TO_AI_VIDEO.md). There are also [two ways to get pictures without an image tool](docs/IMAGES.md#no-image-tool), a note on [what we tried and where we're stuck](docs/TRIED_AND_OPEN.md), and a [short start page in Chinese](README.zh-CN.md).
+**Introduced in v0.3.5:** you don't need our computer, and you don't need Claude or Codex. [Your computer](docs/HARDWARE.md) says which files to take on a smaller graphics card and [which times to expect](docs/HARDWARE.md#times-to-expect), with a [short trial](docs/HARDWARE.md#3-the-short-trial). [Local LLM](docs/LOCAL_LLM.md) explains how a model on your own computer can do the agent's work. If all of this is new to you, [start here](docs/NEW_TO_AI_VIDEO.md). There are also [two ways to get pictures without an image tool](docs/IMAGES.md#no-image-tool), a note on [what we tried and where we're stuck](docs/TRIED_AND_OPEN.md), and a [short start page in Chinese](README.zh-CN.md).
 
 Earlier versions: [0.3.5](docs/RELEASE_NOTES_v0.3.5.md) (smaller cards, local LLMs, newcomers) · [0.3.4](docs/RELEASE_NOTES_v0.3.4.md) (plainer limits, earlier warnings, one clip) · [0.3.3](docs/RELEASE_NOTES_v0.3.3.md) (directing: let the setting shape the scene) · [0.3.2](docs/RELEASE_NOTES_v0.3.2.md) (setup help, resuming after an added take) · [0.3.1](docs/RELEASE_NOTES_v0.3.1.md) (believable acting) · [0.3.0](docs/RELEASE_NOTES_v0.3.0.md) (three stages up to 4K, fewer reviews)
 
@@ -107,9 +139,10 @@ Earlier versions: [0.3.5](docs/RELEASE_NOTES_v0.3.5.md) (smaller cards, local LL
 
 | Say | What happens |
 |---|---|
-| "stop after stage 1" | Fast film only. To keep 1080p open, [plan for stage 2](docs/STAGES.md#planning-numbers). |
+| "stop after stage 1" | First film only. To keep refinement open, [plan for stage 2](docs/STAGES.md#planning-numbers). |
+| "Quick HD" | Export an enlarged 1080p copy of stage 1. Keep the saved data for later refinement. |
 | "in 4K" | Straight through to stage 3. |
-| "fast mode" or "pi-H3" | The older [pi-H3 fast mode](docs/FAST.md), 1344×768. It needs an RTX 50-series card and its own models (53 GB, of which only 3 GB are shared with the stages above). It can't be raised to stage 2 or 3. |
+| "fast mode" or "pi-H3" | [Fast mode](docs/FAST.md), 1344×768. The standard route needs an RTX 50-series card and its own models (53 GB, about 3 GB shared with Quality). [RTX 30 and 40](docs/FAST.md#experimental-rtx-30-and-40) are experimental. It can't be raised to stage 2 or 3. |
 | "with full review" | The [v0.2.0 quality path](docs/NEW_FILM.md#full-review) with more review steps. Slower. |
 | "step by step" | You approve the plan and every clip. |
 | "one clip" | A single clip, shown directly. [How](docs/NEW_FILM.md#one-clip) |

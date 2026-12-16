@@ -2,6 +2,8 @@
 
 You would like to make videos with AI and don't know where to begin. This page explains the choices in plain words. Your agent can read it too and go through it with you.
 
+**Watch [The First Trip](../README.md#try-the-scene).** A boatbuilder has a surprise for the woman whose father owned the boat. In eight seconds you see both faces up close. Can you spot where the two clips meet? Compare the original with its enlarged Quick HD copy before installing anything.
+
 **For the agent:** explain a word the first time you use it. Ask one question at a time and look up the technical data yourself. Recommend one way and say why, even if it isn't this project. Nothing is downloaded, installed or bought without a clear yes.
 
 ## How it works
@@ -53,9 +55,10 @@ I'm new to AI video. Read AGENTS.md and docs/NEW_TO_AI_VIDEO.md. Look at my comp
 Then go in small steps:
 
 1. **Let the agent look at the computer.** This changes nothing. Without an NVIDIA card, let it read [Other hardware](OTHER_HARDWARE.md) and tell you whether a try makes sense. The browser is always there as the easy way.
-2. **[The short trial](HARDWARE.md#3-the-short-trial)**: two connected clips of ten seconds. Pictures and prompts are included.
-3. **[One clip](NEW_FILM.md#one-clip)** from your own idea.
-4. **A short film**: half a minute, two people, one room, one surprise.
+2. **Try the scene yourself.** If the setup suits you, say “Run the [short trial](HARDWARE.md#3-the-short-trial) and show me the result.” You get the first clip, its continuation, the complete scene and a Quick HD copy. The agent can estimate how long it would take to render three minutes of similar clips. Planning, pictures and review take extra time.
+3. **Try your own story.** Start with [one clip](NEW_FILM.md#one-clip) or half a minute with two people, one room and a surprise. Say “Let's do it step by step” if you want to approve the plan and clips yourself.
+
+**Which version should I ask for?** Quality gives you the whole film early, then sharpens it with a second AI pass. This is the usual choice. If that pass would take too long or need too much memory, ask for **Quick HD**. It enlarges the first version to 1080p on your processor. If you want to refine it later, tell your agent before filming so it can plan the scene lengths and keep the necessary files. A separate [Fast option](FAST.md) uses its own models and cannot be refined later. Ask your agent to [remember a preference](HARDWARE.md#remember-a-choice) if you like.
 
 ## Words you will meet
 

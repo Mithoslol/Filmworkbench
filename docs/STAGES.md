@@ -16,15 +16,17 @@ Times: one film, 3 minutes, 22 clips, RTX 5090. Image making and reviews are inc
 |---|---|
 | Straight to 1080p (normal) | `python tools/workbench.py init projects/watch --family FAMILY --brief "..."` |
 | Stop after the fast film | add `--stage 1` |
+| [Quick HD](#quick-hd) from an accepted stage 1 film | `python tools/workbench.py quick-hd projects/watch` |
 | Straight to 4K | add `--stage 3` |
 | Continue a finished stage 1 film to 1080p | `python tools/workbench.py stage projects/watch --to 2` |
 | Continue a stage 1 or stage 2 film to 4K | `python tools/workbench.py stage projects/watch --to 3` |
 
 `FAMILY` is `claude`, `codex` or `local`, whichever agent works on the film. Without it the runner assumes `codex`.
 
-After `stage`, start the work:
+Before raising the target, run `status` and confirm that the original inputs and latents are intact. Check [clip lengths for your GPU](HARDWARE.md#1080p-on-a-smaller-card), [RAM for each scene](#planning-numbers) and the [setup for the new target](SETUP.md#6-check). If stage 2 is unlikely to fit, discuss Quick HD first. After `stage`, check the project against the running ComfyUI. Resolve issues and review memory warnings before starting work.
 
 ```sh
+python tools/workbench.py check projects/watch --comfy-root "YOUR_COMFY_ROOT" --online
 python tools/workbench.py run projects/watch --comfy-root "YOUR_COMFY_ROOT"
 ```
 
@@ -41,6 +43,22 @@ Good to know:
 - **You can lower the target**, with a reason: `stage projects/watch --to 2 --note "HD is enough"`. Work beyond that stage is set aside: its files stay, but going up again makes it anew.
 - **Change the target only with `stage`**, not by editing `production.json`.
 - Films made in pi-H3 fast mode have no stages.
+
+## Quick HD
+
+The [eight-second trial](HARDWARE.md#3-the-short-trial) exports this copy automatically when you accept the stage 1 preview. For your own films, ask your agent to **make my film in Quick HD** for a 1080p copy without a second AI render. Use Quality through stage 2 if you want H3 to generate finer detail.
+
+Start a Quality project with `--stage 1` and follow the usual [film checks](FILM_RULES.md#6-the-five-checks-must). Both 960×544 and 864×480 work. On an 8 GB card add `--s1-format 864x480` at creation. For Quick HD, check that `ffmpeg -filters` lists `cas`. If you already have an accepted stage 1 film, you can export it now, even when your project targets a higher stage.
+
+```sh
+python tools/workbench.py quick-hd projects/watch
+```
+
+The command prints the path to **quick-hd.mp4**. FFmpeg uses the CPU to enlarge the film with Lanczos, crop a narrow border and sharpen the picture with CAS. It copies the stage 1 audio unchanged and checks the 1920×1080 film for frame count, playback and audio duration. You can close ComfyUI for this export. The original film stays in place. Run `status` to find both files.
+
+The source is always the full accepted preview. Apply any [approved pause cuts](NEW_FILM.md#6-deliver) separately to the HD copy. A second `quick-hd` reuses a matching, intact export. If the optional copy or its receipt is damaged, run `quick-hd` again for a new file.
+
+To keep a later upgrade possible, [plan for stage 2](#planning-numbers) from the start and keep your project, inputs and ComfyUI outputs. When you want the refined master, follow the [upgrade checks](#choose-how-far-to-go) above. H3 uses the saved stage 1 work. If you retry an earlier take, review the new stage 1 film and run `quick-hd` again.
 
 ## How a film is made
 
@@ -124,10 +142,12 @@ Free RAM the 1080p decode of one scene needs at the default size, for clips of 2
 | Problem | What to do |
 |---|---|
 | A clip shows a fault | `retry projects/watch --job s1-0-2 --note "what was wrong and what changes"`, then edit the prompt or seed |
-| A stage 2 or 3 step failed | Read the message and fix the cause. Then `next` does that step again, and `run` continues. |
-| "CUDA out of memory" (or HIP, XPU, MPS), or a clip suddenly takes many times longer | Stop. Restart ComfyUI, then [go through this list](HARDWARE.md#4-if-memory-runs-out). Accepted clips stay valid. |
+| ComfyUI reported a failed render | Read `status` and the job's `history.json`. Resolve the cause first. Then use `retry PROJECT --job JOB --note "what you checked and fixed"` with the actual job and findings. Review stage 1 inputs again before `next`. For a technical job, resume with `run`. |
+| CUDA or memory error (also HIP, XPU, MPS), or a clip suddenly takes many times longer | Stop. Inspect the error, restart ComfyUI and [go through this list](HARDWARE.md#4-if-memory-runs-out) before considering a retry. Accepted clips stay valid. |
+| A local check or CPU step failed | Read `status`, fix the problem, then use `next` for that step. |
+| The controller timed out while ComfyUI still has the submission | Use `next` to wait for the same job. A new submission is unnecessary. |
 | A 4K clip shows coloured pixel balls or smears, but its 1080p version is clean | Seen once in 70 clips: the 2D latent upscaler broke a few frames. Swapping in the 3D latent upscaler repaired that clip (experimental, not built in). Until then, keep the 1080p version of that clip. |
 | Not enough RAM in stage 3 | A normal 4K piece needs about 60 GB of free RAM. Set `"uhd_window": 90` in `production.json` for shorter pieces (about 40 GB, untested). If pieces already exist, `retry` the first `uhddec` job. |
 | An unfinished 4K film from v0.2.0 | Retry from its first `uhd` job. The new method can't use the old pieces. |
-| ComfyUI was restarted during a job, and `next` keeps waiting | Stop the command, then `retry` that job. |
+| ComfyUI was restarted during a job, and `next` keeps waiting | Stop the command and check the queue and history. If the job was lost, resolve the cause and `retry` that job with a note. |
 | The controller crashed | Make sure it's no longer running, then move `controller.lock` away. |

@@ -10,7 +10,19 @@
 
 [下载最新版](https://github.com/Mithoslol/Filmworkbench/releases/latest) · [环境配置](docs/SETUP.md) · [硬件说明](docs/HARDWARE.md) · [示例库](examples/README.md)
 
-## 先看一个 28 秒的正反打
+## 先看 8 秒的英文对话
+
+[第一阶段原片 960×544](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.4.0/Trial_8s_Step1.mp4) · [Quick HD 放大版 1080p](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.4.0/Trial_8s_QuickHD.mp4)
+
+造船师带来了她父亲那艘船的消息。注意他微笑的瞬间。第二段从第 5.17 秒开始，接着画面切到他的特写。两段画面一起解码，保留原始对白。
+
+[小测试](docs/HARDWARE.md#3-the-short-trial)已备好五张图片和提示词。智能体会根据硬件选择分辨率，先给出第一段视频的链接，最后交付完整场景和 Quick HD 版。我们在 RTX 5090 上生成第一段用了 51 秒，完成整场戏共用 2 分 16 秒。Quick HD 在 CPU 上放大并锐化，另需 3.4 秒。
+
+全新安装需要 ComfyUI 和约 55 GB 的模型文件，[下载期间](docs/SETUP.md#4-models)请预留约 110 GB，另加输出空间。先让智能体检查配置和许可，下载和安装前征得你的同意。完成测试后，它会根据两段视频的实际耗时，估算生成三分钟第一阶段视频所需的渲染时间。
+
+默认推荐 Quality，先生成整部短片，再用模型精修到 1080p。显存或时间有限时可以选择 Quick HD，用 CPU 将第一阶段的成片放大并锐化。如果以后还想做第二阶段，开拍前就要安排好片段长度，保留项目、输入和中间数据。独立的 [Fast 模式](docs/FAST.md) 采用 pi-H3，无法接着做第二阶段。需要时可以让智能体[记住新片的首选方式](docs/HARDWARE.md#remember-a-choice)。
+
+## 再看一个 28 秒的正反打
 
 [下载 K2 样片（MP4，28.54 秒，带英文字幕）](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.1.0/Filmworkbench_K2_S2.mp4) · [对照参考图和工作流](examples/K2/README.md)
 
@@ -22,7 +34,7 @@
 
 这是用旧版本做的，是挑出来的成功样例，不代表成功率。反打里的人物有时仍像贴在背景上。[K2 的实际参数和局限](recipes/K2.md)里的工作流适合参考镜头写法和提示词。它不能直接重跑，因为后面的镜头依赖前一段的中间数据，示例包里没有这些大文件。做新片请用下面的流程。
 
-## 第一次试用
+## 先试着规划一段自己的对话
 
 解压后，用 Claude Code、Codex 或能读写项目文件的本地智能体打开目录。可以先把下面这段发给它，只看分镜方案，不需要显卡，也不用下载模型。
 

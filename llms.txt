@@ -8,6 +8,8 @@ Not for: a hosted service, or one quick clip. A website or a ComfyUI template is
 
 ## Start here
 
+- [Try the scene](README.md#try-the-scene) — watch an eight-second scene in stage 1 and Quick HD. The local trial includes the pictures and English prompts, chooses the stage 1 size, and adds a 1080p CPU export after review.
+- [Estimate a film](docs/HARDWARE.md#estimate-a-film) — measure two trial clips and explain render time and other work separately. Remember an agent preference only on request.
 - [README](README.md): what it does, times, hardware
 - [New to AI video](docs/NEW_TO_AI_VIDEO.md): browser, by hand or with an agent, which computer, what it costs, the words explained
 - [Local LLM](docs/LOCAL_LLM.md): without Claude Code or Codex, for example llama.cpp and Pi, also on the same graphics card
@@ -16,7 +18,7 @@ Not for: a hosted service, or one quick clip. A website or a ComfyUI template is
 - [Your computer](docs/HARDWARE.md): which files for which graphics card, times to expect, a short trial, what to do if memory runs out, licences
 - [Other hardware](docs/OTHER_HARDWARE.md): AMD Radeon, Mac, Intel Arc and Linux, experimental, with a list of the places to change in a fork
 - [Setup](docs/SETUP.md): ComfyUI, add-ons, models
-- [Stages](docs/STAGES.md): fast film, 1080p, 4K
+- [Stages](docs/STAGES.md) — Quality goes to a refined 1080p master by default. Quick HD enlarges stage 1 on the CPU. Keep inputs and latents and plan scene lengths for later refinement. 4K is optional.
 - [Starter prompts](docs/STARTER_PROMPTS.md): newcomers, Claude Code, Codex, local LLM
 
 ## Know-how

@@ -12,12 +12,13 @@ except ModuleNotFoundError:sys.exit('Filmworkbench: Python module numpy is missi
 from wb_graph import GRAPHS, requirements, api
 import wb_setup
 import wb_fast
+import wb_quick_hd
 from wb_receipt import load, save, sha
 from wb_backend import RenderFailed
-from wb_jobs import binding, schedule, key, run_job, visible, dims, target, voice_gate, refs_gate, memory, S1_FORMATS
+from wb_jobs import binding, schedule, key, run_job, visible, dims, target, voice_gate, refs_gate, trial_voice_gate, memory, S1_FORMATS
 
 STAGES={1:('preview','stage 1, fast film'),2:('master','stage 2, 1080p master'),3:('final4k','stage 3, 4K')}
-TECHNICAL=('s2','decode','uhd','uhddec','preview','master','final4k')
+TECHNICAL=('s1decode','s2','decode','uhd','uhddec','preview','master','final4k')
 
 def preset(brief,mode,uhd,family,guided,s1_format=None,stage=None):
     if mode=='fast' and (uhd or stage):raise ValueError('Stages 1 to 3 (and 4K) belong to quality mode')
@@ -39,6 +40,7 @@ def doctor(a,plan=None):
             choice=wb_setup.selected()
             chosen=getattr(a,'fast_route',None) or choice.get('fast_route','standard')
             if chosen=='obvpm':plan.update(fast_route=chosen,obvpm_settings=choice.get('obvpm_settings'))
+            if chosen in wb_fast.INT8_ROUTES:plan['fast_route']=chosen
         if a.stock4 and a.mode!='fast':raise ValueError('Use --mode fast --stock4')
         plan['scenes'][0]['stock4']=a.stock4
         plan['scenes'][0]['shots']*=2
@@ -55,6 +57,7 @@ def doctor(a,plan=None):
     for job in schedule(plan):
         k=job[0]
         if k in ('s1','s2'):names.add(k+str(min(2,job[2]+1)))
+        if k=='s1decode':names.add('decode')
         if k=='fast':names.add('stock4' if plan['scenes'][job[1]].get('stock4') else 'fast')
         if k in ('decode','uhd','uhddec'):names.add(k)
     graphs=[copy.deepcopy(GRAPHS[k]) for k in sorted(names)]
@@ -111,14 +114,14 @@ def check_assembly_inputs(records,jobs):
     saved=records.get(film,{})
     if 'file' not in saved and not saved.get('accepted'):return
     for job in jobs:
-        if job[0]!=take:break
+        if job[0] not in (take,'s1decode'):break
         name=key(job)
         if not records.get(name,{}).get('accepted'):
             raise ValueError(f'{film.capitalize()} is out of date: {name} has not been accepted. '
                              f'For appended takes use retry PROJECT --job {film} --note "added takes". '
                              f'This sets aside the {film} and any later stages. For edited takes retry the first change.')
 
-def checked(p,plan,st,jobs):
+def checked(p,plan,st,jobs,through_preview=False):
     records=st['records']
     unknown=set(records)-{key(j) for j in jobs}
     if unknown:
@@ -128,11 +131,17 @@ def checked(p,plan,st,jobs):
         r=records.get(key(j))
         if r is None:return j
         if r['binding']!=binding(p,plan,j):raise ValueError('Changed inputs. Retry '+key(j))
+        if plan.get('trial_join') and r.get('accepted') and j[0] in ('s1','s1decode'):
+            if not r.get('file') or j[0]=='s1' and not r.get('latent'):
+                raise ValueError('Missing trial output. Retry '+key(j))
+        if j[0]=='s1decode' and r.get('parents')!=[records[f's1-0-{i}']['latent_sha'] for i in range(2)]:
+            raise ValueError('Changed trial latents. Retry '+key(j))
         for field in ('file','latent'):
             if field in r and not unchanged(r[field],r[field+'_sha']):raise ValueError('Changed output. Retry '+key(j))
         for item in r.get('artifacts',[]):
             if not unchanged(item['file'],item['sha']):raise ValueError('Changed context artifact. Retry '+key(j))
         if not r.get('accepted'):return j
+        if through_preview and j[0]=='preview':return None
     return None
 
 def set_stage(p,plan,st,to,note):
@@ -161,6 +170,31 @@ def report(records):
     for job,name in STAGES.values():
         if records.get(job,{}).get('accepted'):print(f'Finished {name}:',records[job]['file'])
 
+def needs_retry(record):
+    """ComfyUI confirmed failure, or an older record names a CUDA fault directly."""
+    fault=str(record.get('failure','')).lower()
+    return bool(record.get('render_failed')) or fault.strip()=='cuda' or any(
+        phrase in fault for phrase in ('cuda error','cuda out of memory','cuda failure','torch.outofmemoryerror'))
+
+def unconfirmed_submission(p,name,record):
+    """A saved graph can outlive a controller that never received the server job ID."""
+    if not record or 'file' in record or not record.get('id'):return None
+    out=p/'runs'/record['id']
+    if (out/'graph.json').is_file() and not (out/'submission.json').exists():
+        reason=f" ({record['failure']})" if record.get('failure') else ''
+        return (f'{name} has no submission.json{reason}. ComfyUI may already have the job. '
+                'Check the controller, queue and history first. Only if the job was rejected or lost, '
+                f'fix the cause and use retry PROJECT --job {name} --note "what you checked and fixed".')
+
+def failure_message(name,record):
+    reason=record.get('failure') or 'ComfyUI reported a failed render.'
+    if needs_retry(record):
+        restart='After a CUDA or memory error restart ComfyUI.'
+        if restart not in reason:reason+=f' {restart}'
+        return (f'{name} failed before: {reason} Stop and inspect the failed job. Only after resolving the cause, '
+                f'use retry PROJECT --job {name} --note "what you checked and fixed".')
+    return f'{name} failed before: {reason} Check the cause before using next to resume.'
+
 def run(a):
     """Do all technical jobs in a row. Stop at the target, at the next review, at the next take, or at any error."""
     while True:
@@ -174,7 +208,9 @@ def run(a):
             if r and 'file' in r:
                 print(key(job),'review '+r['file'],'- then accept or retry')
                 return
-            if r and r.get('failure'):raise ValueError(f'{key(job)} failed before: {r["failure"]} Fix the cause, then use next or retry.')
+            pending=unconfirmed_submission(p,key(job),r)
+            if pending:raise ValueError(pending)
+            if r and (r.get('failure') or r.get('render_failed')):raise ValueError(failure_message(key(job),r))
             if job[0] not in TECHNICAL:
                 print(key(job),'is a new take. Check its image and prompt, then use next.')
                 return
@@ -216,31 +252,52 @@ def project(a):
         persist()
         return
     if a.cmd=='retry':
-        if not a.note:raise ValueError('Give the correction and reason with --note')
+        if not (a.note or '').strip():raise ValueError('Give the correction and reason with --note')
         keys=list(records)
         if a.job not in keys:raise ValueError(f'No result for {a.job} yet. Existing jobs: '+', '.join(keys))
         old=affected(a.job,records,plan,jobs)
         st.setdefault('retries',[]).append(dict(note=a.note,records={k:records.pop(k) for k in old}))
+        if 'preview' in old and 'quick_hd' in st:st['retries'][-1]['quick_hd']=st.pop('quick_hd')
         st.pop('delivered',None)
         persist()
         return
     if not st.get('plan'):
         if a.cmd=='status':print('Plan review required');return
         raise ValueError('Review plan.md, then approve')
+    if plan.get('trial_join',False)!=st['plan']['initial'].get('trial_join',False):
+        raise ValueError('trial_join is fixed at plan approval')
     if st['plan']['sha']!=sha(p/'plan.md') or any(plan.get(f)!=st['plan']['initial'].get(f) for f in ('brief','family','review','mode','s1_format')):
         raise ValueError('Approved story, brief, mode, s1_format and reviewer family are fixed')
     if plan['mode']=='quality' and target(plan)!=st.get('stage',target(st['plan']['initial'])):
         raise ValueError('Change the target only with: workbench.py stage PROJECT --to 1|2|3')
-    job=checked(p,plan,st,jobs)
-    if a.cmd=='status':report(records)
+    # A missing later master must not prevent a CPU copy of the intact stage 1 film.
+    job=checked(p,plan,st,jobs,through_preview=a.cmd=='quick-hd')
+    def export_hd():
+        if plan['mode']!='quality':raise ValueError('Quick HD requires a quality project with stage 1.')
+        frames=sum(visible('quality',i,s) for scene in plan['scenes'] for i,s in enumerate(scene['shots']))
+        hd=wb_quick_hd.export(p,st,frames)
+        if hd is not st.get('quick_hd'):
+            st['quick_hd']=hd
+            persist()
+        print('Quick HD (stage 1 enlarged to 1080p):',hd['file'])
+    if a.cmd=='quick-hd':return export_hd()
+    if a.cmd=='status':
+        report(records)
+        hd=wb_quick_hd.current(st)
+        if hd:print('Quick HD (stage 1 enlarged to 1080p):',hd['file'])
     if job is None:
         print('Delivered:',records[key(jobs[-1])]['file'])
         return
     name=key(job)
     r=records.get(name)
+    pending=unconfirmed_submission(p,name,r)
     if a.cmd=='status':
-        print(name, 'review '+r['file'] if r and 'file' in r else 'next')
+        if r and 'file' in r:print(name,'review',r['file'])
+        elif pending:print(pending)
+        elif r and (r.get('failure') or r.get('render_failed')):print(failure_message(name,r))
+        else:print(name,'next')
         return
+    if pending:raise ValueError(pending)
     if a.cmd=='accept':
         if name!=a.job or not r or 'file' not in r:raise ValueError('No matching review candidate')
         r['accepted']=attestation(a,plan)
@@ -248,6 +305,12 @@ def project(a):
             st['delivered']=dict(sha=r['file_sha'],elapsed_since_init_s=time.time()-st['started'])
         persist()
         print(name,r['file'])
+        if name=='preview' and plan.get('trial_join') and target(plan)==1:
+            # Keep the reviewed scene and recover the optional CPU export independently.
+            try:export_hd()
+            except Exception as exc:
+                raise ValueError(f'Trial scene accepted. Quick HD failed ({exc}). '
+                                 'After fixing the export, run quick-hd PROJECT. No new render is needed.') from exc
         return
     if r and 'file' in r:raise ValueError('Review and accept or retry '+name)
     if a.cmd=='decode-fallback':
@@ -271,16 +334,21 @@ def project(a):
     cpu=job[0] in ('preview','master','final4k')
     if not cpu and (not a.comfy_root or not (a.comfy_root/'input').is_dir() or not (a.comfy_root/'output').is_dir()):
         raise ValueError('Specify --comfy-root with input and output subdirectories')
-    if unsent(job):refs_gate(plan,job)
+    if unsent(job):
+        refs_gate(plan,job)
+        if plan.get('trial_join') and job==('s1',0,1):trial_voice_gate(p,plan,records)
+    # A terminal backend failure needs a deliberate retry. A timeout with a live
+    # submission instead reuses its ticket and fetches the same job.
+    if r and needs_retry(r):raise ValueError(failure_message(name,r))
     if not r:
         voice_gate(plan,job)
         r=dict(binding=binding(p,plan,job),id=uuid.uuid4().hex,started=time.time())
+        if job[0]=='s1decode':r['parents']=[records[f's1-0-{i}']['latent_sha'] for i in range(2)]
         if job[0] in ('fast','s1'):r['input_review']=attestation(a,plan)
         records[name]=r
         persist()
-    elif cpu or r.get('render_failed'):
-        # A half-written or failed attempt stays in its folder. This attempt gets a new one.
-        r.pop('render_failed',None)
+    elif cpu:
+        # A half-written CPU result stays in its folder. This attempt gets a new one.
         r['id']=uuid.uuid4().hex
         persist()
     out=p/'runs'/r['id']
@@ -293,11 +361,13 @@ def project(a):
         r['failure']=str(exc)
         if isinstance(exc,RenderFailed):r['render_failed']=True
         persist()
+        pending=unconfirmed_submission(p,name,r)
+        if pending:raise ValueError(pending) from exc
         raise
     r.update(file=str(path),file_sha=sha(path),elapsed_s=time.time()-r['started'])
     r.pop('failure',None)
     if latent:r.update(latent=str(latent),latent_sha=sha(latent))
-    if job[0] in ('s2','decode','uhd','uhddec'):
+    if job[0] in ('s1decode','s2','decode','uhd','uhddec'):
         r['accepted']=dict(by='technical',note='Decoded media and checked format, frame count and expected streams')
     persist()
     print(name,path, 'technical check passed' if 'accepted' in r else 'review required')
@@ -306,6 +376,7 @@ def main(argv=None):
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(line_buffering=True)   # show progress in logs
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest='cmd',required=True)
+    sub.add_parser('quick-hd',help='enlarge an accepted stage 1 film to 1080p on the CPU').add_argument('project',type=Path)
     for cmd in ('setup','init','doctor','approve','status','check','next','run','accept','retry','stage','decode-fallback'):
         p=sub.add_parser(cmd)
         if cmd not in ('setup','doctor'):p.add_argument('project',type=Path)

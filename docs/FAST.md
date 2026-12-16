@@ -2,7 +2,7 @@
 
 Fast mode is the older quick way to a film: the pi-H3 model makes 1344×768 clips with sound in one pass. It's not the default, and its films can't become 1080p or 4K. For those use the [three stages](STAGES.md). This page is technical; [Film rules](FILM_RULES.md) apply here too. We also tried quicker ways with pi-H3 1.5 and left them out: [why not faster](TRIED_AND_OPEN.md#why-not-faster-why-not-pi-h3-15).
 
-**What it needs.** An NVIDIA card with compute capability 12.0, which today means the RTX 50 series: with `--online` the check stops if `nvidia-smi` shows no such card. And its own models: the standard route loads six files (53.2 GB), of which only the two VAE files (3.4 GB) are also part of the quality path.
+**What it needs.** The standard route uses an RTX 50 series card (compute capability 12.0). It loads six files (53.2 GB), of which the two VAE files (3.4 GB) also belong to Quality. [RTX 30 and 40](#experimental-rtx-30-and-40) have separate, experimental INT8 routes.
 
 Inside fast mode, the default route is **standard**: pi-H3 1.5 DWD, two steps, last visible frame handed to the next clip, C53 guide and optional light matching. It is complete without any paid extension. Character RefMods are the usual input; no-reference projects still run. Stock4 remains an optional four-step retake of the standard route.
 
@@ -14,7 +14,7 @@ This is often described as 3×15 seconds, or roughly 45 seconds. The current fra
 
 ## First use and saved choices
 
-Before creating your first project, run setup without choices to see the inventory and available alternatives:
+First check the [required programs](SETUP.md#1-programs), including OpenCV and PyAV in the Python environment that runs Filmworkbench. Before creating your first project, run setup without choices to see the inventory and available alternatives:
 
 ```sh
 python tools/workbench.py setup --mode fast --comfy-root "YOUR_COMFY_ROOT" --online
@@ -32,6 +32,48 @@ Use `--image-route provided` for ready-made images; it needs no image-service co
 Choices and the last inventory are saved in `.workbench-setup.json`, ignored by Git. Run `setup` again to rescan; add route options to change the choice. Missing components and unverified checks remain visible even after saving a choice. The report's `ready` field covers both video and image prerequisites. Download each missing file yourself from the listed source into the listed folder. The inventory never starts ComfyUI, installs nodes or downloads weights. With no live backend it cannot verify node revisions. External model search paths need their own verification. New projects inherit the selection; existing projects keep their recorded route.
 
 Model reports give source URLs, sizes, hashes and target folders. Node reports give upstream sources; install into your own `ComfyUI/custom_nodes` only after deciding to do so. PMD drift prevention is optional licensed software; the public default and free fallback are explicitly `standard`. If your paid installation or local settings file becomes unavailable, selecting standard still works.
+
+## Experimental RTX 30 and 40
+
+**Start with the [short trial](HARDWARE.md#3-the-short-trial) for a first film.** It uses Quality stage 1 and tests the connection between two clips at 960×544 or 864×480. Fast renders at 1344×768 even on a small card. Two steps can save time, but the model may move back and forth between RAM and VRAM. A small card may be faster with Quick HD. The trial does not measure Fast.
+
+Try this experiment if you want pi-H3 1.5 for short scenes and can install a matching Spark-H3 build. We checked both graph variants against the developer's workflows and tested the route selection on the CPU. We have **no Filmworkbench render on either GPU family**. The online checks verify the device, node names and loader options. Only an actual render can test the CUDA kernels and memory fit.
+
+| Your card | Compute capability | Select in setup | Upstream workflow |
+|---|---|---|---|
+| RTX 30 | 8.6 | `--fast-route int8-sm86` | [SM86](https://github.com/Lakonik/ComfyUI-piFlow/blob/9aa641cd0cdf6df89dea5b6fc89899c5b35f8d7a/workflows/pi-H3-1_5-DWD-Spark-SM86.json) |
+| RTX 40 | 8.9 | `--fast-route int8-sm89` | [SM89](https://github.com/Lakonik/ComfyUI-piFlow/blob/9aa641cd0cdf6df89dea5b6fc89899c5b35f8d7a/workflows/pi-H3-1_5-DWD-Spark-SM89.json) |
+
+1. Check the [model licence](HARDWARE.md#6-licences) and `nvidia-smi --query-gpu=compute_cap --format=csv,noheader`. For this experiment all reported cards must match the chosen capability. Start with `doctor` below to see the file list without saving a choice. With ComfyUI running, use `--online` to check the local server. An offline inventory always exits with an error because it cannot verify node versions and model paths. You can still read its file list.
+2. Read the [piFlow setup](https://github.com/Lakonik/ComfyUI-piFlow/blob/main/docs/piH3.md) and check the [Spark-H3 packages](https://github.com/zechengtang/Spark-H3/releases/tag/comfyui-v0.2.1) against your OS, CUDA and ComfyUI versions before installing anything. Use the build for your GPU. For character references also install [MiniMaxH3Mod](https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod). The setup inventory includes these reference nodes. A project with no references can pass its own check without them.
+3. Use the inventory's source URLs and target folders for the five Fast weights (42.3 GB total). The [Quality download](MODELS.md) covers a different set of files. The video model here is stock FL2VA INT8, the text encoder is Qwen3-VL NVFP4/AWQ, and the two VAE files are shared with Quality. The LakonLab DWD adapter gives the final pixels in the last sampling step. HyperFlow, a paid extension and a video helper suite are all unnecessary for these two routes.
+4. With your one local ComfyUI running, choose the route explicitly. In the example replace `int8-sm86` with `int8-sm89` for RTX 40, `COMFY` with your ComfyUI base directory and `FAMILY` with `claude`, `codex` or `local`.
+
+```sh
+python tools/workbench.py doctor --mode fast --fast-route int8-sm86 --comfy-root "COMFY" --online
+python tools/workbench.py setup --mode fast --fast-route int8-sm86 --image-route provided --comfy-root "COMFY" --online --verify
+python tools/workbench.py init projects/fast_test --mode fast --family FAMILY --brief "One clip, one person looks up."
+```
+
+In `projects/fast_test`, save your opening picture as `opening.png` and write one line about the clip in `plan.md`. In `production.json`, fill in the first shot's `prompt` and set `frames` to **124**.
+
+```sh
+python tools/workbench.py approve projects/fast_test --by FAMILY/worker --note "single clip, no plan review"
+python tools/workbench.py check projects/fast_test --comfy-root "COMFY" --online
+```
+
+Resolve any issues reported by `check`. After checking the opening picture and prompt, render the clip and find its file with `status`.
+
+```sh
+python tools/workbench.py next projects/fast_test --comfy-root "COMFY" --by FAMILY/worker --note "start picture and prompt checked"
+python tools/workbench.py status projects/fast_test
+```
+
+The output job is `fast-0-0`. Verify speech and sound. Try a second clip only after the first works. Include the route, card, RAM, steps and elapsed time in a [hardware report](https://github.com/Mithoslol/Filmworkbench/issues/new?template=hardware-report.md).
+
+Both routes use Spark and the upstream 1.5 schedule (1.0 and 0.5). Two steps are the default. For four steps inspect `doctor --mode fast --fast-route int8-sm86 --stock4 --online` with your route and add the four-step DWD adapter (2.2 GB). Set `"stock4": true` on a new scene before rendering it. The next clip gets the last visible frame, so check the motion and face after every join. Neither route can continue to Quality stage 2.
+
+The saved choice applies to new Fast projects. Old projects keep their route. Use `setup --mode fast --fast-route standard` with your image options to return to the RTX 50 route.
 
 ## Optional OBVPM PMD route
 

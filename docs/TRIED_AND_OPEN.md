@@ -11,9 +11,9 @@ Make it faster, add more reviewers, train it on fights: we tried these too. This
 
 ## Why not faster? Why not pi-H3 1.5?
 
-On 15 December 2026 we made the same three-minute film in two quicker ways. Neither is part of Filmworkbench.
+On 15 December 2026 we made the same three-minute film in two quicker ways. These were lab workflows. The [Quick HD export](STAGES.md#quick-hd) added in 0.4.0 enlarges an accepted stage 1 film on the CPU. Regular films keep all five checks. The [eight-second trial](HARDWARE.md#3-the-short-trial) decodes both clips together before preview assembly. The Quick HD export needs only the accepted preview. The timings below apply only to the experiments.
 
-| | Ultra-fast | Quick HD |
+| | Ultra-fast experiment | Quick HD experiment |
 |---|---|---|
 | **How** | pi-H3 1.5 with two steps, without DWD, 1344×768 | The stage 1 render (eight steps, 960×544), each scene decoded in one piece and enlarged to 1080p. No stage 2. |
 | **First pass of all eight scenes** | 13 min | 33 min |
@@ -33,7 +33,7 @@ It is very quick, and quiet scenes can look good. But it breaks too easily:
 
 The package does have a pi-H3 route, the older [fast mode](FAST.md). It uses pi-H3 1.5 with DWD and joins clips in another way. It isn't the default either, and its limits are on that page.
 
-### Quick HD: open
+### Quick HD experiment with a shorter review
 
 The maintainer liked it better than pi-H3: slightly in dialogue, clearly in a sprint and on the ice. Still open:
 
@@ -42,7 +42,7 @@ The maintainer liked it better than pi-H3: slightly in dialogue, clearly in a sp
 - At one join the runner jumped back. Scraps of speech nobody wrote turned up here too.
 - A sword fight and a jump with a roll failed in both ways.
 
-You can get close to it today without leaving the package: say "stop after stage 1", keep all checks, and [enlarge the finished film](HARDWARE.md#1080p-on-a-smaller-card). Stage 2 stays possible later.
+For a regular film ask for [Quick HD](STAGES.md#quick-hd). Keep the original inputs and latents if you want to refine the same takes later.
 
 ### A smaller video model?
 

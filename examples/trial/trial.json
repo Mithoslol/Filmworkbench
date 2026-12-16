@@ -1,34 +1,37 @@
 {
- "pictures": {
-  "opening.png": "64dc39479791b8e6.png",
-  "woman_portrait.png": "6ce24873b64e2972.png",
-  "woman_body.png": "c3f127d96fa5d08f.png",
-  "man_portrait.png": "31aeda1c0fb8c728.png",
-  "man_body.png": "7789e47f653cf45c.png"
- },
- "plan": "Hardware trial, not a film: two people in one room, two clips that join without a cut. The second clip continues the first from its saved end.",
- "scenes": [
-  {
-   "image": "opening.png",
-   "refs": [
-    "opening.png",
-    "woman_portrait.png",
-    "woman_body.png",
-    "man_portrait.png",
-    "man_body.png"
-   ],
-   "shots": [
+  "pictures": {
+    "opening.png": "76c9b86e1d9d435a.png",
+    "woman_portrait.png": "6ce24873b64e2972.png",
+    "woman_body.png": "c3f127d96fa5d08f.png",
+    "man_portrait.png": "31aeda1c0fb8c728.png",
+    "man_body.png": "7789e47f653cf45c.png"
+  },
+  "plan": "The first trip. The boatbuilder has restored her father's boat. She thought it was gone. He saved the first trip for her. Start together in the living room, cut in to her response and come back to both. Continue the look across the join before cutting in to him. Check the three lines, the window on the right of her close-up and the door on the left of his.",
+  "scenes": [
     {
-     "prompt": "subject_definitions:\n<Subject 1> is the curly auburn-haired woman in a mustard cardigan, cream blouse, dark jeans and brown boots, defined by <Picture 2> and <Picture 3>. Her voice is a warm natural mid-pitched adult female English voice.\n<Subject 2> is the older silver-haired, short-bearded man in navy work coveralls and brown work boots, defined by <Picture 4> and <Picture 5>. His voice is a low-pitched slightly rough adult male English voice.\n<Subject 3> is the same living room as <Picture 1>: pale-blue plank walls, green sofa and bookshelf on the left, window left of the closed white door, white fireplace and gold sunburst mirror on the right, red rug, rectangular wooden coffee table with exactly one white teapot. Warm afternoon light. Woman at the sofa side, man at the fireplace side, facing each other across the table.\nsummary: A woman invites the boatbuilder to stay for tea, and he agrees.\nretention_analysis: Preserve both people, their clothing, their positions and the room. Preserve the single white teapot on the table and the closed white door. The two people remain standing on their own sides of the table throughout.\ndetailed_description: Naturalistic live-action cinematic image, stable late-afternoon light, clean digital image. [Shot 1] Start at the exact wide composition of <Picture 1>. The woman stands screen left beside the sofa; the man stands screen right beside the fireplace. She looks at him and opens her right hand toward the single teapot on the table, saying <d>[English] The tea is still warm. Will you stay a moment?</d> Her lips match the words, then close, and she lowers her hand to her side.\nAt 00:05.500 the man looks at her, nods once and says <d>[English] Yes, the boat can wait.</d> His lips match the words, then close; she listens with closed lips. Both stay on their sides of the table in the same wide view until the end. No shot change.\noverall_soundscape: Audible clear English dialogue, a little clothing movement when hands gesture, quiet interior. Voices belong only to the two visible people, one speaking at a time.\nnon_diegetic_music: N/A",
-     "frames": 243,
-     "seed": 1101
-    },
-    {
-     "prompt": "subject_definitions:\n<Subject 1> is the curly auburn-haired woman in a mustard cardigan, cream blouse, dark jeans and brown boots, defined by <Picture 2> and <Picture 3>. Her voice is a warm natural mid-pitched adult female English voice.\n<Subject 2> is the older silver-haired, short-bearded man in navy work coveralls and brown work boots, defined by <Picture 4> and <Picture 5>. His voice is a low-pitched slightly rough adult male English voice.\n<Subject 3> is the same living room as <Picture 1>: pale-blue plank walls, green sofa and bookshelf on the left, window left of the closed white door, white fireplace and gold sunburst mirror on the right, red rug, rectangular wooden coffee table with exactly one white teapot. Warm afternoon light. Woman at the sofa side, man at the fireplace side, facing each other across the table.\nsummary: They agree to go out on the lake the next morning.\nretention_analysis: Preserve both people, their clothing, their positions and the room. Preserve the single white teapot on the table and the closed white door. The two people remain standing on their own sides of the table throughout.\ndetailed_description: Naturalistic live-action cinematic image, stable late-afternoon light, clean digital image. [Shot 1] Continue the actual preceding wide view, woman left at the sofa, man right at the fireplace, single teapot on the table. The man glances at the teapot, then looks at her.\nAt 00:05.000 he says <d>[English] Tomorrow we'll go out on the lake together.</d> His lips match the words, then close; she listens with closed lips.\nAt 00:07.700 [Shot 2] Cut to a chest-up view of the woman from the main camera side: green sofa and pale-blue wall behind her, warm afternoon light. She looks toward the man offscreen at SCREEN RIGHT. Right after the cut, she answers at once <d>[English] Then we leave early.</d> Her lips match the words, then close, and she smiles a little.\noverall_soundscape: Audible clear English dialogue, a little clothing movement when hands gesture, quiet interior. Voices belong only to the two visible people, one speaking at a time.\nnon_diegetic_music: N/A",
-     "frames": 243,
-     "seed": 1102
+      "image": "opening.png",
+      "refs": [
+        "opening.png",
+        "woman_portrait.png",
+        "woman_body.png",
+        "man_portrait.png",
+        "man_body.png"
+      ],
+      "shots": [
+        {
+          "prompt": "subject_definitions:\n<Subject 1> is the curly auburn-haired woman in a mustard cardigan, cream blouse, dark jeans and brown boots, defined by <Picture 2> and <Picture 3>. Her voice is a warm natural mid-pitched adult female English voice.\n<Subject 2> is the older silver-haired, short-bearded man in navy work coveralls and brown work boots, defined by <Picture 4> and <Picture 5>. His voice is a low-pitched slightly rough adult male English voice.\n<Subject 3> is the living room in <Picture 1>. From screen left to right: gold-framed landscape above the green sofa, the woman, a single white-trimmed sunlit window, pale blue planks, closed white door, the man, white fireplace. One white teapot on the wooden table.\nsummary: The boatbuilder has repaired her father's boat. She thought it was gone. He saved the first trip for her.\nretention_analysis: Preserve both faces and clothes. Both remain standing exactly as in <Picture 1>, woman on screen left looking right, man on screen right looking left. Hold the room geometry and afternoon light.\ndetailed_description: Naturalistic cinematic live action. Static shots from the same camera position. [Shot 1] Begin in the exact two-shot of <Picture 1>. The man on the right looks at her and says gently <d>[English] Your dad's boat is ready.</d> His lips close. She listens.\nAt 00:02.000 [Shot 2] Cut straight in to a tight close-up of the woman's face, a tighter crop of the same view. Her auburn curls and eyes fill the frame. Soft blue wall to screen left, the bright window frame and golden leaves to screen RIGHT of her face. She raises her eyes in surprise to him offscreen right.\nAt 00:02.800 she says <d>[English] I thought we'd lost her for good.</d>\nAt 00:04.350 [Shot 3] Cut straight back to the original two-shot in <Picture 1> as she finishes. She keeps looking at him. He reacts instantly with one clear, gentle shake of his head and a warm smile, reassuring her, his lips closed. His eyes crinkle as he smiles. We stay on both of them.\noverall_soundscape: Quiet indoor room tone, clear natural English dialogue, one speaker at a time.\nnon_diegetic_music: N/A",
+          "frames": 124,
+          "seed": 3211
+        },
+        {
+          "prompt": "subject_definitions:\n<Subject 1> is the curly auburn-haired woman in a mustard cardigan, cream blouse, dark jeans and brown boots, defined by <Picture 2> and <Picture 3>. Her voice is a warm natural mid-pitched adult female English voice.\n<Subject 2> is the older silver-haired, short-bearded man in navy work coveralls and brown work boots, defined by <Picture 4> and <Picture 5>. His voice is a low-pitched slightly rough adult male English voice.\n<Subject 3> is the living room in <Picture 1>. From screen left to right: gold-framed landscape above the green sofa, the woman, a single white-trimmed sunlit window, pale blue planks, closed white door, the man, white fireplace. One white teapot on the wooden table.\n<Audio 1> is the voice-timbre reference for <Subject 2>.\nsummary: [reference generation + audio reference + temporal continuation] The boatbuilder has repaired her father's boat. She thought it was gone. He saved the first trip for her.\nretention_analysis: <Audio 1>: reference - its vocal timbre guides the dialogue delivery of <Subject 2> without copying the original signal or its words. Preserve both faces and clothes. Both remain standing exactly as in <Picture 1>, woman on screen left looking right, man on screen right looking left. Hold the room geometry and afternoon light.\ndetailed_description: Naturalistic cinematic live action. Static shots from the same camera position. [Shot 1] Continue the shared look from the end of the last shot. She watches him on the left. He is already smiling.\nAt 00:02.700 [Shot 2] Cut straight in to a tight close-up of the man, the same chest and face against the closed white door on screen LEFT and pale blue wall on screen right. His eyes stay on her offscreen left.\nAt 00:03.000 <Subject 2> (S2), in the same voice referenced from <Audio 1>, with his low-pitched slightly rough adult male English voice, answers immediately <d>[English] I saved the first trip for you.</d> His lips close into an affectionate smile.\noverall_soundscape: Quiet indoor room tone, clear natural English dialogue.\nnon_diegetic_music: N/A",
+          "frames": 124,
+          "seed": 3212,
+          "voices": [
+            "voice.wav"
+          ]
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

@@ -249,10 +249,82 @@ class Film(unittest.TestCase):
                 with self.assertRaises(RuntimeError):self.run_on()
             first=self.state()['records'][job]['id']
             with self.assertRaisesRegex(ValueError,'failed before'):self.run_on()
+            status=self.cli('status')
+            self.assertIn(job+' failed before',status)
+            self.assertIn(str(error),status)
+            if isinstance(error,wb.RenderFailed):
+                self.assertIn('retry PROJECT --job '+job,status)
+                with self.assertRaisesRegex(ValueError,'retry PROJECT'):
+                    self.cli('next','--comfy-root',str(self.p))
+                self.assertEqual(self.state()['records'][job]['id'],first)
+                with self.assertRaisesRegex(ValueError,'--note'):
+                    self.cli('retry','--job',job,'--note','  ')
+                self.cli('retry','--job',job,'--note','reviewed the error and restarted ComfyUI')
+                self.assertEqual(self.state()['retries'][-1]['records'][job]['id'],first)
             self.cli('next','--comfy-root',str(self.p))
             r=self.state()['records'][job]
             self.assertNotEqual(r['id'],first)
             self.assertNotIn('failure',r)
+
+    def test_cuda_error_without_backend_flag_needs_review(self):
+        self.start()
+        self.accept('preview')
+        with patch.object(wb,'run_job',side_effect=RuntimeError('CUDA out of memory')):
+            with self.assertRaises(RuntimeError):self.run_on()
+        before=self.state()
+        self.assertNotIn('render_failed',before['records']['s2-0-0'])
+        self.assertIn('retry PROJECT --job s2-0-0',self.cli('status'))
+        with self.assertRaisesRegex(ValueError,'CUDA out of memory'):
+            self.cli('next','--comfy-root',str(self.p))
+        self.assertEqual(self.state(),before)
+
+    def test_timeout_keeps_the_same_submission(self):
+        self.start()
+        self.accept('preview')
+        def wait(p,plan,records,j,root,out):
+            wb.save(out/'graph.json',{'node':'test'})
+            wb.save(out/'submission.json',{'prompt_id':'same'})
+            raise TimeoutError('Job may still be running')
+        with patch.object(wb,'run_job',wait):
+            with self.assertRaises(TimeoutError):self.run_on()
+        name='s2-0-0'
+        record=self.state()['records'][name]
+        self.assertNotIn('render_failed',record)
+        self.assertIn('Job may still be running',self.cli('status'))
+        self.cli('next','--comfy-root',str(self.p))
+        resumed=self.state()['records'][name]
+        self.assertEqual(resumed['id'],record['id'])
+        self.assertNotIn('failure',resumed)
+        self.assertEqual(wb.load(self.p/'runs'/resumed['id']/'submission.json')['prompt_id'],'same')
+
+    def test_graph_without_ticket_requires_check_before_retry(self):
+        self.start()
+        self.accept('preview')
+        def disconnected(p,plan,records,j,root,out):
+            wb.save(out/'graph.json',{'node':'test'})
+            raise ConnectionError('Lost response')
+        with patch.object(wb,'run_job',disconnected):
+            with self.assertRaisesRegex(ValueError,'Lost response'):self.run_on()
+        name='s2-0-0'
+        before=self.state()
+        record=before['records'][name]
+        for interrupted in (False,True):
+            # A killed controller never got to save the exception.
+            if interrupted:
+                record.pop('failure')
+                wb.save(self.p/'progress.json',before)
+            with self.subTest(interrupted=interrupted),patch.object(wb,'run_job') as render:
+                status=self.cli('status')
+                self.assertIn('queue and history',status)
+                self.assertIn('retry PROJECT --job '+name,status)
+                self.assertNotIn('using next',status)
+                for cmd in ('run','next'):
+                    with self.assertRaisesRegex(ValueError,'queue and history'):self.cli(cmd)
+                render.assert_not_called()
+                self.assertEqual(self.state(),before)
+        self.cli('retry','--job',name,'--note','confirmed rejection and fixed the cause')
+        self.cli('next','--comfy-root',str(self.p))
+        self.assertNotEqual(self.state()['records'][name]['id'],record['id'])
 
     def test_lock(self):
         self.start()

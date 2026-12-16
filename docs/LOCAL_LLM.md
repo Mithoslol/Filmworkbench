@@ -64,9 +64,9 @@ Look at every clip yourself. A local model sometimes reports things in a picture
 
 ## What we tried
 
-The first two on 16 December 2026, with Qwen3.8-27B (Q4_K_M, 17.4 GB, plus 0.9 GB for vision) in llama.cpp on our RTX 5090 with 32 GB.
+The first two tests used the earlier two-clip trial on 16 December 2026, with Qwen3.8-27B (Q4_K_M, 17.4 GB, plus 0.9 GB for vision) in llama.cpp on our RTX 5090 with 32 GB.
 
-**A local model as the agent.** Through Pi it got these pages and the first request above. ComfyUI was already running. In eight minutes and without help it checked the computer, gave the runner its own name, made the [short trial](HARDWARE.md#3-the-short-trial), looked at pictures from both clips, compared the place where they join, accepted them and put the film together. With 128,000 tokens of context 9 GB were left for the video, and the clips took 77 and 78 seconds. Clips of that size take about a minute when the whole card is free. It said openly that it couldn't check the spoken words without speech recognition. But it also reported 36 checked pictures and had looked at 15.
+**A local model as the agent.** Through Pi it got these pages and the first request above. ComfyUI was already running. In eight minutes and without help it checked the computer, gave the runner its own name, made the [v0.3.5 trial](https://github.com/Mithoslol/Filmworkbench/blob/v0.3.5/docs/HARDWARE.md#3-the-short-trial), looked at pictures from both clips, compared the place where they join, accepted them and put the film together. With 128,000 tokens of context 9 GB were left for the video, and the clips took 77 and 78 seconds. Clips of that size take about a minute when the whole card is free. It said openly that it couldn't check the spoken words without speech recognition. But it also reported 36 checked pictures and had looked at 15.
 
 **A card with 24 GB.** We blocked 8 GB of ours. With a context of 64,000 tokens the LLM left 3 GB free, less than we have ever tried for a clip. With `--sleep-idle-seconds 5` and `--llm-sleeps` the two clips took 72 and 70 seconds. After each clip the LLM needed about 20 seconds to load again and to read a conversation of 39,000 tokens again. A real 24 GB card takes longer for both.
 

@@ -39,6 +39,10 @@ def schedule(plan):
     s2w,s2h=dims(plan)[1]
     scenes=plan['scenes']
     if not scenes:raise ValueError('Plan at least one scene')
+    trial=plan.get('trial_join',False)
+    if not isinstance(trial,bool) or trial and (mode!='quality' or len(scenes)!=1 or
+            [s['frames'] for s in scenes[0]['shots']]!=[124,124]):
+        raise ValueError('trial_join requires one Quality scene with two 124-frame clips')
     jobs=[]
     for stage in (['fast'] if mode=='fast' else ['s1','s2'] if stop>1 else ['s1']):
         for c,scene in enumerate(scenes):
@@ -65,6 +69,7 @@ def schedule(plan):
                 if count*s2w*s2h*12>40e9:
                     raise ValueError('Joint decode exceeds 40 GB. Plan shorter chains before rendering.')
                 jobs.append(('decode',c))
+        if stage=='s1' and trial:jobs.append(('s1decode',0))
         jobs.append(('preview',) if stage=='s1' else ('master',))
     if stop==3:
         # Refine every link first, then decode: the models are loaded once per group.
@@ -87,6 +92,9 @@ def memory(plan):
     for c,scene in enumerate(plan['scenes']):
         if len(scene['shots'])<2:continue
         n=sum(visible('quality',i,s) for i,s in enumerate(scene['shots']))
+        if plan.get('trial_join') and free is not None:
+            need=L.ram_gb(n,*dims(plan)[0])+6
+            if free<need:notes.append(f'The trial needs about {need:.1f} GB free RAM for its joint decode. Free RAM before s1decode-0.')
         gb=L.ram_gb(n,*dims(plan)[1])
         if stop==1 and gb>40:
             notes.append(f'Scene {c+1} has {n} visible frames. That is too long to raise this film to 1080p or 4K later. '
@@ -101,7 +109,7 @@ def memory(plan):
         if free<gb:
             notes.append(f'The largest 4K piece ({count} frames) needs about {gb:.0f} GB of free RAM. {free:.1f} GB are free right now.'
                          +(' "uhd_window": 90 in production.json needs less.' if size==158 else ''))
-    if free is None and (stop==3 or stop==2 and any(len(scene['shots'])>1 for scene in plan['scenes'])):
+    if free is None and (plan.get('trial_join') or stop==3 or stop==2 and any(len(scene['shots'])>1 for scene in plan['scenes'])):
         notes.append('Free RAM could not be measured, so check cannot tell whether the decodes of this film will fit. '
                      'See that the Python module psutil works.')
     return notes
@@ -123,11 +131,24 @@ def refs_gate(plan,job):
     if job[0]=='s1' and len(plan['scenes'][job[1]].get('refs',[]))>9:
         raise ValueError(f'Scene {job[1]+1} lists more than nine reference pictures (refs). H3 takes at most nine.')
 
+def trial_voice_gate(p,plan,records):
+    """A retake of clip one must not inherit the previous take's voice."""
+    if 'voice.wav' not in plan['scenes'][0]['shots'][1].get('voices',[]):return
+    first=records['s1-0-0']
+    try:
+        proof=load(asset(p,'voice.wav.provenance/receipt.json'))
+        if (proof['inputs']=={str(Path(first['file']).resolve()):first['file_sha']}
+                and proof['output']==sha(asset(p,'voice.wav'))):return
+    except (OSError,ValueError,TypeError,KeyError):
+        pass
+    raise ValueError('Cannot match voice.wav to the accepted first clip. Check its receipt or start the trial in a new folder.')
+
 def binding(p,plan,job):
     stage=job[0]
     base=dict(mode=plan['mode'],review=plan['review'],family=plan['family'],brief=plan['brief'],
               model_map=plan.get('models',{}))
     if 's1_format' in plan:base['s1_format']=plan['s1_format']
+    if plan.get('trial_join') and stage in ('s1decode','preview'):base['trial_join']=True
     if stage in ('fast','s1','s2','uhd'):
         scene=plan['scenes'][job[1]]
         s=scene['shots'][job[2]]
@@ -136,6 +157,8 @@ def binding(p,plan,job):
         base.update(shot=s,stock4=scene.get('stock4',False),files=[[n,sha(asset(p,n))] for n in names])
         if stage=='fast' and fast.route(plan)=='obvpm':
             base.update(fast_route='obvpm',provider_settings_sha=sha(Path(plan['obvpm_settings'])))
+        if stage=='fast' and fast.route(plan) in fast.INT8_ROUTES:
+            base.update(fast_route=fast.route(plan))
     if stage=='uhddec':base['uhd_window']=plan.get('uhd_window',158)
     if stage=='master':
         base.update(finish=plan.get('finish',{}),light=[[c.get('match_light',True),c.get('flicker',[])] for c in plan['scenes']])
@@ -174,7 +197,7 @@ def run_job(p,plan,records,job,root,out):
             else:
                 import wb_light as light
                 movie=concat([file('fast',c,i) for i in range(len(n))],n,out/f'chain{c}.mp4')
-                if len(n)>1 and scene.get('match_light',True) and fast.route(plan)=='standard':
+                if len(n)>1 and scene.get('match_light',True) and fast.route(plan)!='obvpm':
                     dest=out/f'light{c}.mp4'
                     light.render(movie,dest,lengths=n)
                     movie=dest
@@ -186,7 +209,12 @@ def run_job(p,plan,records,job,root,out):
                     movie=folder/'shot01.mp4'
                 parts.append(movie);counts.append(sum(n))
         if stage=='preview':
-            concat(parts,counts,result,credit=True)   # the stage 1 film is handed over too
+            if plan.get('trial_join'):
+                # Only the picture comes from the joint decode. Its audio rounds to whole latent tokens.
+                audio=concat(parts,counts,out/'soundtrack.mp4')
+                picture=concat([file('s1decode',0)],[total],out/'picture.mp4',audio=False,credit=True)
+                mux(picture,audio,result)
+            else:concat(parts,counts,result,credit=True)
             wh=dims(plan)[0]
         else:
             scale='crop=1920:1080' if stage=='master' and mode=='quality' else None
@@ -218,22 +246,34 @@ def run_job(p,plan,records,job,root,out):
         lat=Path(rec(stage,c,i)['latent'])
         return lat.parent.relative_to(root/'output').as_posix(),i+1
     staged=root/'output'/ns/'clip_00001.safetensors'
-    if stage=='decode':
+    if stage in ('s1decode','decode'):
         import wb_latent as L
+        trial=stage=='s1decode'
+        source='s1' if trial else 's2'
         n=sum(sizes[c])
-        s2wh=dims(plan)[1]
+        wh=dims(plan)[0 if trial else 1]
         if not (out/'submission.json').exists():     # else ComfyUI has the job already, and it is only fetched
-            gb=L.ram_gb(n,*s2wh)
+            if trial and shutil.disk_usage(root).free<2_000_000_000:
+                raise ValueError('The trial needs 2 GB free on the ComfyUI drive.')
+            gb=L.ram_gb(n,*wh)
             def fits():return (L.ram_frei_gb() or 0)>=gb+6
-            if gb<=40 and not fits():release_models(fits)
+            if not trial and gb<=40 and not fits():release_models(fits)
             if gb>40 or not fits():
                 raise ValueError(f'Joint decode needs about {gb+6:.1f} GB free RAM. Close other programs and restart ComfyUI, then use next. '
                                  'If that is not enough, shorten the scene.')
-            combined=L.gesamt_latent([dict(nr=i+1,bilder=k,s2_latent=rec('s2',c,i)['latent']) for i,k in enumerate(sizes[c])])
+            parents=[rec(source,c,i)['latent'] for i in range(len(sizes[c]))]
+            combined=L.gesamt_latent([dict(nr=i+1,bilder=k,s2_latent=parents[i]) for i,k in enumerate(sizes[c])])
+            if trial:
+                import numpy as np
+                w,h=wh
+                for role,shape in [('video',(1,24,L.tokens_fuer_bilder(n),h//16,w//16)),('audio',(1,32,2,L.ton_token(n)))]:
+                    if combined[role].shape!=shape or not np.isfinite(combined[role]).all():
+                        raise ValueError(f'Invalid trial {role} for joint decode, expected finite {shape}')
             L.st_schreiben(str(staged),{k:combined[k] for k in ('video','audio')},combined['meta'])
+            if trial:post(staged,parents,dict(stage=stage,frames=n))
         g=compiled('decode',1,{},ns,slots={'ld':(ns,1)})
         path=render(g,'sv',root,out,mapping)
-        probe(path,n,*s2wh)
+        probe(path,n,*wh)
         return path,None
     i=job[2]
     s=scene['shots'][i]
@@ -263,7 +303,8 @@ def run_job(p,plan,records,job,root,out):
     from wb_backend import stage as upload
     g=compiled('stock4' if stock else stage,i+1,s,ns,upload(root,opening),
         [upload(root,asset(p,r)) for r in scene.get('refs',[])],
-        [upload(root,asset(p,r)) for r in s.get('voices',[])],slots,window,dims(plan) if 's1_format' in plan else None)
+        [upload(root,asset(p,r)) for r in s.get('voices',[])],slots,window,dims(plan) if 's1_format' in plan else None,
+        fast_route=fast.route(plan))
     if stage=='uhd':return render(g,'save',root,out,mapping,True),None
     path=render(g,{'s1':'s1_save','s2':'31','fast':'41'}[stage],root,out,mapping)
     if stage=='fast':

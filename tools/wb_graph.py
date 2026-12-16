@@ -48,9 +48,12 @@ def credit_gap():
     except (OSError,subprocess.TimeoutExpired) as exc:return str(exc)
     if done.returncode:return ' '.join(done.stderr.decode('utf8','replace').split())[-300:] or 'no reason given'
 
-def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window=None,dims=None):
+def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window=None,dims=None,fast_route='standard'):
     key=stage+str(min(number,2)) if stage in ('s1','s2') else stage
-    g=copy.deepcopy(GRAPHS[key])
+    if stage in ('fast','stock4'):
+        from wb_fast import template
+        g=template(stage,fast_route)
+    else:g=copy.deepcopy(GRAPHS[key])
     for node in g.values():
         v=node['inputs']
         if 'filename_prefix' in v:
@@ -155,10 +158,24 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=Tru
     for mod in (['numpy','psutil','cv2','av'] if fast else ['numpy','psutil']):
         if not importlib.util.find_spec(mod):issues.add(f'Missing Python module {mod} (cv2 = opencv-python)')
     if info is not None and fast:
+        from wb_fast import INT8_ROUTES,spark_node
+        experimental=[cap for cap in INT8_ROUTES.values() if spark_node(cap) in nodes]
         try:
             caps=subprocess.check_output(['nvidia-smi','--query-gpu=compute_cap','--format=csv,noheader'],text=True,timeout=60)
-            if '12.0' not in caps.split():issues.add('Fast requires SM120 and CUDA-compatible Spark-H3 kernels')
-        except (OSError,subprocess.SubprocessError):issues.add('Cannot verify SM120 with nvidia-smi')
+            if experimental:
+                # Never borrow the capability of a different card in a mixed rig.
+                if len(experimental)!=1 or set(caps.split())!=set(experimental) or 'HyperFlowLoader' in nodes:
+                    issues.add(f'Experimental Fast requires compute capability {experimental[0]} on all NVIDIA devices. '
+                               'Check --fast-route and the Spark-H3 build in docs/FAST.md.')
+                devices=api('/system_stats')['devices']
+                if devices[0]['type']!='cuda' or 'nvidia' not in str(devices[0]['name']).lower():
+                    issues.add('Experimental Fast needs ComfyUI running on the NVIDIA device')
+                notes.add('Experimental pi-H3 INT8. No Filmworkbench render verified on RTX 30 or 40. Try one 124-frame clip first.')
+            elif '12.0' not in caps.split():
+                issues.add('Fast requires SM120 and CUDA-compatible Spark-H3 kernels')
+                notes.add('For RTX 30 or 40 see experimental routes in docs/FAST.md.')
+        except (OSError,subprocess.SubprocessError,KeyError,IndexError,TypeError,ValueError):
+            issues.add('Cannot verify Fast GPU with nvidia-smi and ComfyUI' if experimental else 'Cannot verify SM120 with nvidia-smi')
     if verify and not root:raise ValueError('--verify requires --comfy-root')
     for name in sorted(models):
         spec=WEIGHTS[used(name)]

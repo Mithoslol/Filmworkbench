@@ -5,7 +5,7 @@ Open the unpacked folder in your agent and describe the film. If needed, start w
 ## Before running commands
 
 1. Check what the agent can do here. Can it read and write files, run commands, see pictures, make or edit them, and start an independent reviewer? If it can only chat, prepare the story, shot list and picture prompts with filenames and required references. Without independent review, offer guided approval.
-2. Look for an existing project, its images and `.workbench-setup.json` in the Filmworkbench folder. For an existing `production.json`, keep its choices and use `status PROJECT` after step 1. A project with `film.json` follows the [older workflow](GATES.md).
+2. Look for an existing project, its images and `.workbench-setup.json` in the Filmworkbench folder. For an existing `production.json`, keep its choices and use `status PROJECT` after step 1. A project with `film.json` follows the [older workflow](GATES.md). For new films, after checking Python, run `python tools/trial_report.py` to read any [agent preference](HARDWARE.md#remember-a-choice). The user's current request comes first.
 3. Check the saved or user-specified ComfyUI location. If missing or ambiguous, ask which folder to use. Avoid a system-wide search. Replace `COMFY` below with the folder containing `models`, `input` and `output`. Use forward slashes even on Windows.
 
 Work from the Filmworkbench folder unless indicated. Skip installed components. If ComfyUI is already running, go from step 1 to [step 6](#6-check) and investigate only the gaps.
@@ -18,7 +18,7 @@ Try it. [Your computer](HARDWARE.md) says which files to take, has a [short tria
 - **AMD, Apple or Intel graphics** are experimental: [Other hardware](OTHER_HARDWARE.md).
 - **RAM counts too.** 1080p decodes a whole scene at once ([how much that needs](STAGES.md#will-this-scene-fit-1080p-or-4k)). `check` warns in advance. The runner never refuses a card because of its VRAM.
 - **Never silently substitute a different model or precision.** The runner accepts one smaller file, a [text encoder](HARDWARE.md#2-pick-the-files).
-- pi-H3 [fast mode](FAST.md) needs an RTX 50-series card.
+- pi-H3 [Fast mode](FAST.md) uses RTX 50 by default. [RTX 30 and 40](FAST.md#experimental-rtx-30-and-40) are experimental.
 
 Our films were made on Windows with an RTX 5090 (32 GB) and 128 GB of RAM. A completely fresh installation hasn't been tested end to end.
 
@@ -34,7 +34,11 @@ ffmpeg -encoders
 ffmpeg -filters
 ```
 
-Use Python 3.11 or newer, but not the one inside the portable ComfyUI: it doesn't find Filmworkbench's own files. For missing modules, install with `python -m pip install numpy psutil` after approval. Check that [FFmpeg](https://ffmpeg.org/download.html) lists `libx264` and `drawtext`. `doctor` tests both by drawing the credit on one test frame. The add-on commands use [Git](https://git-scm.com/downloads).
+Use Python 3.11 or newer for Filmworkbench. The Python bundled with portable ComfyUI cannot find Filmworkbench's own files. If needed, install `numpy` and `psutil` with `python -m pip install numpy psutil` after approval.
+
+**Fast mode (pi-H3)** also needs OpenCV and PyAV. Run `python -c "import cv2, av"` in the same Filmworkbench environment. If either import fails, check which package is missing and install it after approval. The package names are `opencv-python` for `cv2` and `av` for PyAV.
+
+Check that [FFmpeg](https://ffmpeg.org/download.html) lists the `libx264` encoder and the `drawtext` filter. `doctor` tests both by drawing the credit on one frame. **Quick HD** also uses the `cas` filter for sharpening. Look for `cas` in the output of `ffmpeg -filters` before exporting. The add-on commands use [Git](https://git-scm.com/downloads).
 
 ## 2. ComfyUI
 
@@ -119,6 +123,10 @@ No image tool? There are [two ways](IMAGES.md#no-image-tool), and one of them ne
 
 **Check the same root and target throughout.** Quality defaults to stage 2. Add `--stage 1` or `--stage 3` to both commands and to `init` for a different target. For pi-H3 use [Fast setup](FAST.md#first-use-and-saved-choices) with `--mode fast` and its own models and add-ons.
 
+**For the trial**, add `--stage 1` to both commands below. Its pictures are included, so you can use `--image-route provided` if you have no saved route. Check for the `cas` filter for the included Quick HD copy. Once setup is ready, follow [the trial instructions](HARDWARE.md#3-the-short-trial) starting with `python tools/trial_report.py --init projects/trial --family codex`. Substitute `claude` or `local` as appropriate.
+
+For your own film, confirm the picture route again. If you choose [Quick HD](STAGES.md#quick-hd), use Quality with `--stage 1`. Before trying stage 2 later, check the stage 2 setup and [scene lengths](STAGES.md#planning-numbers).
+
 ```sh
 python tools/workbench.py setup --comfy-root "COMFY" --online IMAGE_OPTIONS
 python tools/workbench.py doctor --comfy-root "COMFY" --online
@@ -126,6 +134,6 @@ python tools/workbench.py doctor --comfy-root "COMFY" --online
 
 - `--online` checks the single local ComfyUI instance for node registrations and loader choices. Offline, omit the flag to inspect local files. Without a root or a backend, a fresh quality `doctor` has nothing to check. Distinguish files missing at a checked path from checks that never ran.
 - Inspect `ready`, `issues`, `warnings` and `images.issues` in the setup report. Setup saves a selection even when `ready` is false. A successful quality `doctor` alone proves neither image access nor speech recognition.
-- [Create the project](NEW_FILM.md#1-create-the-project) with the right family. `init` repeats an **offline** inventory. If only live checks are now unverified, rely on the matching online result. Recheck changes and investigate real gaps before rendering. No reinstall is needed just because the offline report says `ready: false`.
+- For your own film, [create the project](NEW_FILM.md#1-create-the-project) with the right family. `init` repeats an **offline** inventory. If only live checks are now unverified, rely on the matching online result. Recheck changes and investigate real gaps before rendering. No reinstall is needed just because the offline report says `ready: false`.
 
 Optional speech checks use `openai-whisper` (install with `python -m pip install openai-whisper` after approval) and trusted local [weights](https://github.com/openai/whisper#available-models-and-languages) via `--weights`. That option takes the path of a downloaded `.pt` file, not a model name. Our films used `large-v3.pt` (about 3 GB). Ask before installing or downloading either. If unavailable, disclose which speech checks remain open and arrange a listening review.

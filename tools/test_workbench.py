@@ -309,6 +309,8 @@ class FilmTests(unittest.TestCase):
 
     def test_short_trial_as_the_guide_describes_it(self):
         """The commands of "The short trial" in docs/HARDWARE.md, without rendering."""
+        import trial_voice
+        import wave
         repo=Path(wb.__file__).resolve().parent.parent
         p=Path(self.setup_folder.name)/'trial'
         by=['--by','claude/worker','--note','hardware trial, no plan review']
@@ -320,24 +322,34 @@ class FilmTests(unittest.TestCase):
         sent=[]
         def fake(project,plan,records,job,root,out):
             sent.append((job,jobs.dims(plan)[0]))
-            f=out/'file';f.write_bytes(jobs.key(job).encode())
+            f=out/'render.mp4';f.write_bytes(jobs.key(job).encode())
             return f,f if job[0]=='s1' else None
+        def fake_voice(*args):
+            with wave.open(str(args[-1]),'wb') as audio:
+                audio.setparams((1,2,44100,0,'NONE',''))
+                audio.writeframes(bytes(90405*2))
+            jobs.post(args[-1],[args[args.index('-i')+1]],args)
         with patch.object(wb,'run_job',fake),patch.object(wb,'doctor'):
             cli('init','--family','claude','--stage','1','--s1-format','864x480','--brief','Hardware trial')
             (p/'plan.md').write_text('my own plan')     # nothing of the user's is overwritten
-            self.assertIn('already has prompts, a plan or pictures',fill().stderr)
+            self.assertIn('already has trial inputs',fill().stderr)
             self.assertEqual(((p/'plan.md').read_text(),sorted(f.suffix for f in p.iterdir())),('my own plan',['.json','.json','.md']))
             (p/'plan.md').unlink()
             self.assertEqual(fill().returncode,0)
-            self.assertIn('already has prompts',fill().stderr)
+            self.assertIn('already has trial inputs',fill().stderr)
             for d in ('input','output'):(p/d).mkdir()
             cli('approve',*by)
             self.assertIn('seconds',cli('check','--comfy-root',str(p)))
             for job in ('s1-0-0','s1-0-1'):
                 cli('next','--comfy-root',str(p),*by)
                 cli('accept','--job',job,*by)
+                if job=='s1-0-0':
+                    with self.assertRaisesRegex(ValueError,'no voice samples'):
+                        cli('next','--comfy-root',str(p),*by)
+                    with patch.object(trial_voice,'ff',fake_voice),contextlib.redirect_stdout(io.StringIO()):
+                        trial_voice.prepare(p)
             self.assertIn('preview',cli('run','--comfy-root',str(p)))
-        self.assertEqual([job for job,size in sent],[('s1',0,0),('s1',0,1),('preview',)])
+        self.assertEqual([job for job,size in sent],[('s1',0,0),('s1',0,1),('s1decode',0),('preview',)])
         self.assertEqual({size for job,size in sent},{(864,480)})
 
     def test_missing_numpy_is_named_before_any_traceback(self):

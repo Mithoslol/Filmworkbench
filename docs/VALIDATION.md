@@ -1,3 +1,48 @@
+# v0.4.0 · First film and optional finishes
+
+## The eight-second trial
+
+[The First Trip](HARDWARE.md#3-the-short-trial) uses two 124-frame clips with 56 frames of overlap. The example has 192 frames at 24 fps. These timings come from the selected takes on one Windows computer with an RTX 5090 and all models installed.
+
+| Operation | Measured time | What the clock covers |
+|---|---:|---|
+| Stage 1 at 960×544 | 50.81 + 64.97 s | Opening and continuation |
+| Ordinary preview | 0.90 s | Assembly in the timing run |
+| Joint picture decode and export | 19.56 s | Both clips decoded together for the selected scene |
+| Quick HD at 1920×1080 | 3.435 s | CPU export of that scene |
+
+The timing run took about 2 min 16 s through joint decoding and export, including the ordinary preview. The [trial commands](HARDWARE.md#3-the-short-trial) now schedule the joint decode before preview assembly. Setup, review, other attempts and Quick HD are outside that total. The [render estimate](HARDWARE.md#estimate-a-film) uses only the first row. We measured this version at 960×544 only.
+
+The boatbuilder's first line supplies the voice sample for his reply. She finishes speaking at about 3.58 s. Both are visible again at 3.96 s and he smiles before the join at 5.17 s. The camera cuts in to him at 5.42 s and his reply starts at about 5.83 s. All three lines are audible. The room tone shifts slightly and a door hinge changes position in his close-up. The Quick HD copy has the same 192 frames and all 376 AAC packets match the original audio.
+
+## Package checks
+
+On Windows, 53 tests in the main folder and 111 in `tools` passed using `python -m unittest discover` and `python -m unittest discover -s tools`. The tests cover the two stage 1 sizes, the voice sample, joint picture and original sound, the automatic Quick HD export and recovery after an export failure. The graphics card is not used in those tests.
+
+A separate replay compared both clip graphs, the joint decode graph and the merged latent with the actual 960×544 run. Starting from the saved renderer outputs, the packaged commands reproduced both downloadable files byte for byte. The replay checks assembly and export. A fresh model run can differ.
+
+## The tea scene
+
+This was an earlier trial with different dialogue and longer clips. The following measurements and review describe that run on a Windows computer with an RTX 5090 and all models installed. The two clips share 56 frames. The film lasts 430 frames at 24 fps (17.92 seconds).
+
+| Operation | Measured time | What the clock covers |
+|---|---:|---|
+| Stage 1 at 864×480 | 87.0 + 78.7 s | Two jobs as timed by the runner |
+| Stage 1 film | 1.5 s | Assembly |
+| Quick HD at 1920×1080 | 7.0 s | Optional CPU export with the same AAC packets |
+| Stage 2 at 1920×1080 | 102.8 + 152.1 + 49.6 s | ComfyUI execution of two refinements and one joint decode |
+| Master | 7.3 s | Assembly |
+
+The controller stopped during the first refinement. The server finished it. After checking the queue and the stopped controller, the runner recovered that same submission. The 290.6 s recorded by the runner for this job include the pause. The stage 2 row therefore reports server times only. Installation, approvals and reviews are extra. We also verified that exporting Quick HD leaves the stage 1 takes available for stage 2.
+
+We checked picture and sound in all three files. The room tone drops at 10.1 seconds and the four lines remain intelligible. The master is louder. Quick HD crops a narrow edge to preserve proportions. Stage 2 resolves more detail in the faces and clothing. See the close-up at 15 seconds.
+
+The earlier time report gave 30 minutes for 22 takes at this size and 44 minutes with ten more attempts. The estimate rises to about two hours to reach the first film if planning, pictures and reviews take as long as in [one previous project](PERFORMANCE.md). Larger frames, stage 2 and other computers need their own measurements.
+
+## Experimental Fast
+
+The [INT8 variants](FAST.md#experimental-rtx-30-and-40) are opt-in. Actual SM86 and SM89 kernels, drivers and memory use on RTX 30 and 40 hardware remain untested. The regular trial measures Quality stage 1 only.
+
 # v0.3.6: other graphics cards · 16 December 2026
 
 The runner no longer refuses AMD, Intel and Apple graphics. No recipe, film rule or check changes, and an NVIDIA card gets the same graphs as before.
@@ -15,7 +60,7 @@ No recipe, film rule or check changes.
 - **Automatic tests (no graphics card):** 53 in the main folder (`python -m unittest discover`) and 72 in `tools` (`python -m unittest discover -s tools`), all passing. Five are new: the smaller text encoder in the runner and in `setup_models.py`, the commands of the short trial, the decode that asks ComfyUI to let go of its models when RAM is short, and the local LLM that may share the card. The messages for a full graphics card and full RAM are covered too. The new code was altered in 28 single steps, and a test failed every time.
 - **Limited memory.** On 15 and 16 December 2026 the public runner and its standard files ran on the RTX 5090 while other programs held part of the memory. When ComfyUI started, 5.6, 10.1, 14.1 or 22.1 GiB of VRAM were free (a card with 8, 12, 16 or 24 GB), and about 10.5 or 24 GiB of RAM (a computer with 16 or 32 GB). [The times, also of the runs that got stuck](HARDWARE.md#7-what-we-measured), and [1080p](HARDWARE.md#1080p-on-a-smaller-card). The runs with 243 frames in stage 2 and the 345-frame run on 8 GB used the small text encoder, the others the standard one.
 - **Joins.** In the two-clip chains the picture changes at the join by the same small amount with and without the limits (4.15 and 4.16 of 255, averaged over all pixels). No step is visible in the frames around it.
-- **The short trial** was run exactly as printed on the page, at 8 GB of VRAM and 16 GB of RAM. Both clips and the joined film came out. Whisper wrote down all four spoken lines word for word.
+- **The v0.3.5 trial** was run as documented for that version, at 8 GB of VRAM and 16 GB of RAM. Both clips and the joined film came out. Whisper wrote down all four spoken lines word for word.
 - **Pictures** at the same limit: an empty room with Krea 2 in 27 seconds, a scene opening from five references with H3-Image in 49 seconds.
 - **1080p decode.** After refining two clips of 158 frames with 14.1 GiB of VRAM and 24 GiB of RAM free at the start, the old runner refused the joint decode, which needs 12.6 GB of free RAM. With the change the same run went through to the finished 1080p film without a restart. After a restart and `next` the decode also worked for two clips of 124 frames (a 12 GB card) and of 243 frames (24 GB).
 - **A local LLM on the same card.** Qwen3.8-27B (Q4_K_M with vision, 64,000 tokens of context) stayed loaded in llama.cpp on the RTX 5090 while the short trial ran. The runner first refused to render and named the program, as it should. After `setup --llm-server` both clips and the joined film came out, 81 and 74 seconds per clip. The LLM answered within two seconds after each clip.

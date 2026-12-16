@@ -27,7 +27,7 @@ Before each render the runner asks `nvidia-smi` whether another program computes
 - **You watch the card yourself.** The runner can't see other programs there. Close games, a local LLM and other AI programs before a render.
 - **Missing kernels don't stop it.** Our recipe uses two fast kinds of attention, "comfy kitchen attention" and Block Sparse Attention. Where the kernels for them don't exist, ComfyUI itself uses the ordinary attention of PyTorch. That is slower.
 - **One render may take an hour.** Then the command stops waiting, but ComfyUI goes on. Use `next` again: it waits for the same clip.
-- **Only for NVIDIA:** the [fast mode](FAST.md) (RTX 50 series) and keeping a [local LLM](LOCAL_LLM.md#one-graphics-card-for-both) loaded during a render. Stage 3 wasn't looked at.
+- **Only for NVIDIA:** the [fast mode](FAST.md) (RTX 50 series by default, RTX 30 and 40 experimentally) and keeping a [local LLM](LOCAL_LLM.md#one-graphics-card-for-both) loaded during a render. Stage 3 wasn't looked at.
 
 ## AMD
 
@@ -83,11 +83,11 @@ python -m unittest discover
 python -m unittest discover -s tools
 ```
 
-Look at second 10 of the trial. If the picture jumps there, the chain doesn't work yet, whatever the messages say. Compare one clip with the standard files if you can.
+Watch both people at the join, 5.17 seconds into the [eight-second trial](HARDWARE.md#3-the-short-trial). The cut to the boatbuilder follows shortly afterwards. Check for an unintended jump before that cut and listen for his whole reply.
 
 ## What we tested
 
-On 16 December 2026, on our Windows computer with the RTX 5090. Two connected clips with dialogue and five reference pictures each time, through the normal runner:
+These v0.3.6 tests used the earlier trial on 16 December 2026. On Windows with an RTX 5090, the runner made two connected clips with dialogue and five reference pictures.
 
 | Pretended computer | Clips | Result |
 |---|---|---|
@@ -98,7 +98,7 @@ On 16 December 2026, on our Windows computer with the RTX 5090. Two connected cl
 
 So on our card stage 1 took about 2 and 2½ times as long without these kernels, but the files and the chain work. The memory wasn't limited in these runs.
 
-The runner was also started under Ubuntu 24.04 (in WSL, the Linux inside Windows) with Ubuntu's own FFmpeg. All automatic tests pass there, and it made the two clips of the short trial and joined them. ComfyUI itself ran on the Windows side.
+The runner was also started under Ubuntu 24.04 (in WSL, the Linux inside Windows) with Ubuntu's own FFmpeg. The v0.3.6 tests passed there, and the runner made and joined both clips of that trial. ComfyUI itself ran on the Windows side.
 
 Not tested: any real AMD, Intel or Apple device, their drivers and kernels, ComfyUI itself on Linux or macOS, and stage 3.
 

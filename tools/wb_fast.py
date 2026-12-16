@@ -5,16 +5,44 @@ import sys
 from pathlib import Path
 from wb_receipt import load,sha
 
-ROUTES=('standard','obvpm')
+INT8_ROUTES={'int8-sm86':'8.6','int8-sm89':'8.9'}
+ROUTES=('standard','obvpm',*INT8_ROUTES)
 PMD_NODES=('H3LoadMCtx (obvpm)','H3MCtxApplyPins (obvpm)',
            'H3DegradationPrevention (obvpm)','H3TrimAndSaveVideoWithMCtx (obvpm)',
            'ValuePresets (obvpm)')
 
 def route(plan):
     value=plan.get('fast_route','standard')
-    if value not in ROUTES:raise ValueError('fast_route must be standard or obvpm')
-    if value!='standard' and plan['mode']!='fast':raise ValueError('Drift prevention is Fast only')
+    if value not in ROUTES:raise ValueError('Choose fast_route from '+', '.join(ROUTES))
+    if value!='standard' and plan['mode']!='fast':raise ValueError('fast_route is for Fast only')
     return value
+
+def spark_node(cap):
+    return 'MiniMaxH3SparkAttentionSM'+cap.replace('.','')
+
+def template(name,chosen):
+    """Same recipe for setup, check and actual Fast jobs. Leave the saved templates intact."""
+    from wb_graph import GRAPHS
+    if name not in ('fast','stock4') or chosen not in ('standard',*INT8_ROUTES):
+        raise ValueError('Choose standard or an experimental INT8 route for a last-frame Fast graph')
+    g=copy.deepcopy(GRAPHS[name])
+    if chosen=='standard':return g
+    # Follow the upstream pi-H3 1.5 DWD Spark workflows. Load the stock FL2VA
+    # backbone directly. A different Spark kernel alone cannot replace HyperFlow.
+    adapter=g['2']['inputs']['adapter_name']
+    for k in ('1','2'):
+        g[k]=copy.deepcopy(GRAPHS['stock4'][k])
+    g['2']['inputs']['adapter_name']=adapter
+    g['8']['inputs'].update(max_raw_t=1.,final_step_size_scale=.5)
+    g['20']=copy.deepcopy(GRAPHS['fast']['20'])
+    g['20']['class_type']=spark_node(INT8_ROUTES[chosen])
+    g['20']['inputs']['steps']=g['8']['inputs']['steps']
+    # Use the same built-in MP4 output as Quality. No HyperFlow, VHS or NVENC needed.
+    g['video']=copy.deepcopy(GRAPHS['s11']['s1_vid'])
+    g['video']['inputs'].update(images=['12',0],audio=['13',0])
+    g['41']=copy.deepcopy(GRAPHS['s11']['s1_save'])
+    g['41']['inputs'].update(video=['video',0],filename_prefix='film')
+    return g
 
 def references(g,paths,conditioning=None,vae='4'):
     """Identity RefMods 0.7, as in the paired pi-H3 reference experiment."""
