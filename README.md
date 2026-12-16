@@ -1,25 +1,60 @@
-# Filmworkbench: make AI short films on your own computer, with Claude Code, Codex or a local LLM
+# Filmworkbench
 
 English · [简体中文](README.zh-CN.md)
 
+**Make AI short films with Claude Code, Codex or a local LLM.** Describe your idea in chat. MiniMax H3 renders the film with dialogue and sound on your own computer.
+
+[Download v0.3.6](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip) · [Get started](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v036)
+
+**Teaser · Cinema Is Alive** · 2:00 · [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
+
 https://github.com/user-attachments/assets/28314750-615b-4287-a2f8-99b2154dd6a7
 
-**Cinema Is Alive**, a two-minute film made with Filmworkbench 0.3.1. Video, voices and sound: MiniMax H3, rendered locally on one RTX 5090. Start pictures: ChatGPT. Music: ElevenLabs. [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
+Made with Filmworkbench v0.3.1 on one RTX 5090. MiniMax H3 generated the video, voices and sound. ChatGPT supplied the starting images. ElevenLabs provided the music for this teaser.
 
-**Open the unpacked folder in Claude Code, OpenAI Codex or an agent with a [local LLM](docs/LOCAL_LLM.md) and write your idea in your language.** You can ask for help before installing anything.
+## From chat to film
+
+Describe a film in your own language to Claude Code, OpenAI Codex or an agent running a [local LLM](docs/LOCAL_LLM.md). Filmworkbench gives the agent tools and [scene recipes](recipes/README.md) to plan shots, write prompts and check how the clips fit together. The workflow draws on [MiniMax’s official H3 prompting guide](https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/SKILL.md) and [techniques from the ComfyUI community](docs/CREDITS.md).
+
+1. **Generate the film.** MiniMax H3 runs in ComfyUI on your GPU. Each clip in a scene picks up where the previous one ended. You get the whole film at 960×544 with dialogue and sound.
+2. **Upscale and refine.** The same takes become a **1080p master** with the original sound. [4K is optional](docs/STAGES.md).
+
+Video renders locally. Your agent and image tools may use cloud services.
+
+## Tutorial · Eight scene recipes
+
+**6:59 · English narration** · [Download 1080p](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.3.6/Filmworkbench_0.2.0_Eight_Scene_Recipes_EN_1080p.mp4) · [English subtitles (SRT)](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.3.6/Eight_Scene_Recipes_EN.srt)
+
+How do you cut to the other side of a conversation and still recognize the room? At **1:01**, compare the starting images with the shots they produce. At **4:02**, see how the kitchen scene in *Graufels* came together.
+
+https://github.com/user-attachments/assets/81461431-e0b8-4959-9f37-e3848516bf7d
+
+Recorded with v0.2.0. [Explore all eight recipes and the marketplace example](recipes/README.md) · [Follow the current workflow](docs/NEW_FILM.md)
+
+## Example · Graufels
+
+**2:57 · German dialogue with English subtitles** · [Download 1080p](https://github.com/Mithoslol/Filmworkbench/releases/download/v0.3.6/Graufels_1080p_EN-Subs.mp4)
+
+It’s Jon’s first night on watch at a lighthouse. While Hedda shows him how to keep the light running, the clockwork stops.
+
+https://github.com/user-attachments/assets/e5c930b3-472b-465f-84a0-5fb38ce5c3b1
+
+## Try it in chat
+
+[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip), unpack it and open the folder in your agent. Try a request like this one.
 
 > Make a three-minute film: a woman brings her late father's pocket watch to an old watchmaker, and he recognises it.
+
+If your agent doesn't read [project instructions](AGENTS.md) automatically, start with `Read AGENTS.md and tell me what my computer can do before downloading anything.` The agent checks what you have and asks before installing, downloading, uploading private material or spending money. Even without video models you can work on the story and [picture plan](docs/IMAGES.md). [Check model licences and disk space](#what-you-need).
 
 - **New to AI video?** [Start here](docs/NEW_TO_AI_VIDEO.md). It explains in plain words what you can do in the browser, by hand or with an agent, also on a MacBook.
 - **A smaller graphics card?** [Which files you need, and the times to expect](docs/HARDWARE.md).
 - **Radeon, Mac, Intel Arc or Linux?** Experimental, but worth a look. [What is known, and what your agent can adapt](docs/OTHER_HARDWARE.md).
 - **No Claude or Codex?** [It also works with a local LLM](docs/LOCAL_LLM.md), with more help from you.
 
-If your agent doesn't read project instructions automatically, start with `Read AGENTS.md.` The agent checks what you have and asks before installing, downloading, uploading private material or spending money. Even without video models you can work on the story and [picture plan](docs/IMAGES.md).
+By default, the agent and the characters use your language. You can ask for a different dialogue language. We tested German films and short English scenes.
 
-The agent plans the shots and checks each clip. MiniMax H3 renders video and sound on your graphics card through ComfyUI. By default, the agent and the characters use your language. You can ask for a different dialogue language. We tested German films and short English scenes.
-
-**[Download v0.3.6](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip)** · [What's new](#whats-new-in-v036) · [Current development snapshot](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.3.5](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.5)
+[Current development snapshot](https://github.com/Mithoslol/Filmworkbench/archive/refs/heads/main.zip) · [Example clips](examples/README.md) · [Older version 0.3.5](https://github.com/Mithoslol/Filmworkbench/releases/tag/v0.3.5)
 
 ## Three stages
 
