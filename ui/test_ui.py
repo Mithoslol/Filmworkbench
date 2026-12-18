@@ -206,6 +206,16 @@ class Handoff(unittest.TestCase):
         text = [l for l in log if not l.startswith('[handoff]')]
         self.assertEqual(text, ['first', 'held', 'film ran', 'last'])
 
+    def test_history_of_a_running_command_is_json(self):
+        import json, time
+        run = self.runner.start(self.schema, 'film.py', None, dict(code='0'),
+                                handoff=dict(before=[f'{sys.executable} -c "import time; time.sleep(1)"'], after=[], lock_file=''))
+        deadline = time.time() + 10
+        while '_proc' not in self.runner.runs[run['id']] and time.time() < deadline:
+            time.sleep(.02)
+        json.dumps(self.runner.history())
+        self.runner.wait(run['id'], 30)
+
     def test_failed_before_command_stops_the_film_command(self):
         done, log = self.run_with('0', dict(before=['exit 3'], after=['echo after'], lock_file=''))
         self.assertEqual((done['status'], done['code']), ('failed', 3))
@@ -241,6 +251,20 @@ class Handoff(unittest.TestCase):
             self.assertIsNone(server.handoff_for('tools/workbench.py', 'status', dict(project='/nowhere')))
         finally:
             server.settings = saved
+
+
+class ComfyEnd(unittest.TestCase):
+    def test_empty_queue_ends_a_job_that_announces_no_end(self):
+        import json
+        from comfy_watch import ComfyWatch
+        watch = ComfyWatch('http://127.0.0.1:8188', lambda k, d: None)
+        def send(kind, **data):
+            watch.handle(json.dumps(dict(type=kind, data=data)))
+        send('progress', prompt_id='p', node='1', value=1, max=2)
+        send('status', status=dict(exec_info=dict(queue_remaining=1)))
+        self.assertFalse(watch.public().get('finished'))
+        send('status', status=dict(exec_info=dict(queue_remaining=0)))
+        self.assertEqual(watch.public()['finished'], 'finished')
 
 
 class DownloadProgress(unittest.TestCase):

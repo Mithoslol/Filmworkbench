@@ -155,8 +155,11 @@ def workbench_state(p, running=False):
     except Exception:
         hd = None
     out['quick_hd'] = hd
+    names = dict(workbench.STAGES.values())
+    if plan.get('mode') == 'fast':
+        names = {'master': 'Fast film, 1344×768'}    # a Fast film is stored as job master; it has no stages
     out['films'] = [dict(job=job, name=name, file=records[job]['file'], accepted=bool(records[job].get('accepted')))
-                    for job, name in workbench.STAGES.values() if records.get(job, {}).get('file')]
+                    for job, name in names.items() if records.get(job, {}).get('file')]
     out['started'] = st.get('started')
     out['texts'] = {name: _text(p / name) for name in ('plan.md', 'corrections.md') if (p / name).is_file()}
     out['files'] = media(p)

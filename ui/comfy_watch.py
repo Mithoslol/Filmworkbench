@@ -88,6 +88,10 @@ class ComfyWatch:
         s['last'] = time.time()
         if kind == 'status':
             s['queue'] = ((data.get('status') or {}).get('exec_info') or {}).get('queue_remaining')
+            # A job sent without client_id (as Filmworkbench does) announces no end: an empty queue is the end.
+            if s['queue'] == 0 and s['prompt_id'] and not s.get('finished'):
+                self._end('finished')
+                return
         elif kind == 'execution_start':
             self._begin(data.get('prompt_id'))
         elif kind == 'executing':

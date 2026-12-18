@@ -189,7 +189,8 @@ class Runner:
             out.write(json.dumps(run, ensure_ascii=False) + '\n')
 
     def history(self, limit=200):
-        return sorted(self.runs.values(), key=lambda r: r['started'], reverse=True)[:limit]
+        # public(): a running command holds its process object, which can't be sent to the browser
+        return [public(r) for r in sorted(list(self.runs.values()), key=lambda r: r['started'], reverse=True)[:limit]]
 
     def log(self, run_id, tail=None):
         if run_id in self.logs:
