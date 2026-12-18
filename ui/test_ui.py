@@ -1,0 +1,333 @@
+"""Tests of the Filmworkbench screen. No GPU, no ComfyUI, no network.
+
+    ui/.venv/bin/python -m unittest discover -s ui
+"""
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import textwrap
+import time
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+
+import cli_schema  # noqa: E402
+import comfy_watch  # noqa: E402
+import downloads  # noqa: E402
+import projects  # noqa: E402
+from runner import Lines, Refused, Runner, build_argv, display, read_only  # noqa: E402
+
+SCHEMA = json.loads(subprocess.run([sys.executable, str(HERE / 'cli_schema.py')], cwd=ROOT, capture_output=True,
+                                   text=True, check=True, timeout=120).stdout)
+
+
+def help_flags(script, command=None):
+    argv = [sys.executable, str(ROOT / script)] + ([command] if command else []) + ['--help']
+    text = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=60).stdout
+    return set(re.findall(r'(?<![\w-])(--[a-z0-9][a-z0-9-]*)', text)) - {'--help'}
+
+
+class SchemaCoversEveryOption(unittest.TestCase):
+    def test_every_script_option_and_subcommand(self):
+        self.assertEqual(set(SCHEMA), set(cli_schema.SCRIPTS))
+        for script, spec in SCHEMA.items():
+            commands = spec['commands'] or {None: spec}
+            if spec['commands']:
+                text = subprocess.run([sys.executable, str(ROOT / script), '--help'], cwd=ROOT, capture_output=True,
+                                      text=True, timeout=60).stdout
+                listed = set(re.search(r'\{([^}]*)\}', text).group(1).split(','))
+                self.assertEqual(listed, set(spec['commands']), script)
+            for command, sub in commands.items():
+                with self.subTest(script=script, command=command):
+                    flags = {a['flag'] for a in sub['args'] if a['flag']}
+                    self.assertEqual(flags, help_flags(script, command))
+
+    def test_workbench_matches_its_parser(self):
+        setup = {a['dest']: a for a in SCHEMA['tools/workbench.py']['commands']['setup']['args']}
+        self.assertEqual(setup['fast_route']['choices'], ['standard', 'obvpm', 'int8-sm86', 'int8-sm89'])
+        self.assertEqual(setup['llm_sleeps']['kind'], 'flag')
+        init = {a['dest']: a for a in SCHEMA['tools/workbench.py']['commands']['init']['args']}
+        self.assertTrue(init['brief']['required'] and init['project']['positional'])
+        models = {a['dest']: a for a in SCHEMA['setup_models.py']['args']}
+        self.assertEqual(models['model_root']['kind'], 'append')
+        self.assertEqual(models['download']['group'], models['verify']['group'])
+
+
+class Argv(unittest.TestCase):
+    def build(self, script, command, values):
+        return build_argv(SCHEMA, script, command, values, python='py')[2:]
+
+    def test_values_are_passed_without_a_shell(self):
+        argv = self.build('tools/workbench.py', 'retry', dict(project='projects/a b', job='s1-0-0',
+                                                               note='-seed 4; rm -rf / "quoted"'))
+        self.assertEqual(argv, [str(ROOT / 'tools/workbench.py'), 'retry', 'projects/a b', '--note=-seed 4; rm -rf / "quoted"',
+                                '--job=s1-0-0'])
+
+    def test_empty_value_forgets_llm_server(self):
+        argv = self.build('tools/workbench.py', 'setup', dict(llm_server='', llm_sleeps=False))
+        self.assertEqual(argv[-1], '--llm-server=')
+        self.assertNotIn('--llm-sleeps', argv)
+
+    def test_lists_flags_and_appends(self):
+        argv = self.build('film.py', None, dict(command='init', project='p', recipes=['K1', 'K3'], online=True))
+        self.assertEqual(argv[1:], ['init', 'p', '--recipes', 'K1', 'K3', '--online'])
+        argv = self.build('setup_models.py', None, dict(comfy_root='/c', model_root=['loras=/x', 'vae=/y']))
+        self.assertEqual(argv[1:], ['--comfy-root=/c', '--model-root=loras=/x', '--model-root=vae=/y'])
+
+    def test_refusals(self):
+        cases = [
+            ('tools/workbench.py', 'init', dict(project='p')),                       # --brief missing
+            ('tools/workbench.py', 'status', dict(project='-x')),                    # positional as option
+            ('tools/workbench.py', 'setup', dict(mode='slow')),                      # not a choice
+            ('tools/workbench.py', 'setup', dict(colour='red')),                     # unknown argument
+            ('tools/workbench.py', 'stage', dict(project='p', to='two')),            # not a number
+            ('tools/workbench.py', 'nonsense', {}),
+            ('setup_models.py', None, dict(comfy_root='/c', download=True, verify=True)),
+            ('tools/trial_report.py', None, dict(detect=True, remember='quality')),
+        ]
+        for script, command, values in cases:
+            with self.subTest(values=values), self.assertRaises(Refused):
+                self.build(script, command, values)
+
+    def test_read_only_commands(self):
+        self.assertTrue(read_only('tools/workbench.py', 'status', {}))
+        self.assertFalse(read_only('tools/workbench.py', 'next', {}))
+        self.assertTrue(read_only('tools/trial_report.py', None, dict(detect=True)))
+        self.assertFalse(read_only('tools/trial_report.py', None, dict(init='p', family='claude')))
+
+    def test_display_is_relative_and_quoted(self):
+        argv = build_argv(SCHEMA, 'tools/workbench.py', 'status', dict(project=str(ROOT / 'projects' / 'a b')), python='py')
+        self.assertEqual(display(argv, 'py', ROOT), "python tools/workbench.py status 'projects/a b'")
+
+
+class LineSplitting(unittest.TestCase):
+    def collect(self, chunks):
+        got = []
+        lines = Lines(lambda text, final: got.append((text, final)))
+        for c in chunks:
+            lines.feed(c)
+        lines.close()
+        return got
+
+    def test_carriage_return_replaces_the_line(self):
+        self.assertEqual(self.collect([b'\r 10%\r 50%', b'\r100%\n', b'done\n']),
+                         [(' 10%', False), (' 50%', False), ('100%', True), ('done', True)])
+
+    def test_windows_line_end_split_across_reads(self):
+        self.assertEqual(self.collect([b'one\r', b'\ntwo\xc3', b'\xa9\n', b'tail']),
+                         [('one', True), ('two\u00e9', True), ('tail', True)])
+
+
+SLOW = textwrap.dedent('''
+    import sys, time
+    from pathlib import Path
+    print('started', flush=True)
+    try:
+        for i in range(3):
+            sys.stderr.write(f'\\r{i}/3'); sys.stderr.flush(); time.sleep(.05)
+        sys.stderr.write('\\n')
+        time.sleep(30)
+    finally:
+        Path(sys.argv[1]).write_text('cleaned up')
+''')
+
+
+class RunnerBehaviour(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        (self.tmp / 'slow.py').write_text(SLOW)
+        (self.tmp / 'quick.py').write_text('print("hello")\n')
+        (self.tmp / 'tools').symlink_to(ROOT / 'tools')
+        arg = dict(dest='marker', flag=None, positional=True, kind='path', choices=None, required=True,
+                   optional_positional=False, default=None, help='', metavar=None, group=None)
+        self.schema = {'slow.py': dict(commands={}, args=[arg]), 'quick.py': dict(commands={}, args=[]),
+                       'tools/workbench.py': SCHEMA['tools/workbench.py']}
+        self.events = []
+        self.runner = Runner(self.tmp / 'data', lambda k, d: self.events.append((k, d)), root=self.tmp)
+
+    def test_one_changing_command_and_stop_cleans_up(self):
+        marker = self.tmp / 'marker.txt'
+        run = self.runner.start(self.schema, 'slow.py', None, dict(marker=str(marker)))
+        deadline = time.time() + 10
+        while not any(k == 'log' and d['text'] == 'started' for k, d in self.events) and time.time() < deadline:
+            time.sleep(.05)
+        with self.assertRaises(Refused):
+            self.runner.start(self.schema, 'quick.py', None, {})
+        time.sleep(.4)
+        self.runner.stop(run['id'])
+        done = self.runner.wait(run['id'], 15)
+        self.assertEqual(done['status'], 'stopped')
+        self.assertEqual(marker.read_text(), 'cleaned up')        # Ctrl+C let its finally run
+        log = self.runner.log(run['id'])
+        self.assertIn('started', log)
+        self.assertIn('2/3', log)                                  # the progress line, once
+        self.assertNotIn('0/3', log)
+        replaced = [d for k, d in self.events if k == 'log' and d['stream'] == 'err' and d['replace']]
+        self.assertTrue(replaced)
+        later = self.runner.start(self.schema, 'quick.py', None, {})
+        self.assertEqual(self.runner.wait(later['id'], 15)['status'], 'ok')
+        history = (self.tmp / 'data' / 'history.jsonl').read_text().splitlines()
+        self.assertEqual(len(history), 2)
+
+    def test_read_only_runs_beside_a_changing_command(self):
+        run = self.runner.start(self.schema, 'slow.py', None, dict(marker=str(self.tmp / 'm')))
+        status = self.runner.start(self.schema, 'tools/workbench.py', 'status', dict(project=str(self.tmp)))
+        self.runner.wait(status['id'], 30)
+        self.runner.stop(run['id'], force=True)
+        self.assertEqual(self.runner.wait(run['id'], 15)['status'], 'stopped')
+
+
+class DownloadProgress(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.models = [
+            dict(id='a', file='a.safetensors', bytes=1000, target=str(self.tmp / 'models' / 'a.safetensors'),
+                 staging=str(self.tmp / 'cache' / 'a'), remote='sub/a.safetensors', source=''),
+            dict(id='b', file='b.safetensors', bytes=3000, target=str(self.tmp / 'models' / 'b.safetensors'),
+                 staging=str(self.tmp / 'cache' / 'b'), remote='b.safetensors', source=''),
+        ]
+        self.events = []
+
+    def test_growing_partial_file_gives_percent_speed_and_eta(self):
+        w = downloads.Watch('r', self.models, 'download', lambda k, d: self.events.append(d))
+        partial = Path(self.models[0]['staging']) / '.cache' / 'huggingface' / 'download' / 'sub'
+        partial.mkdir(parents=True)
+        (partial / 'a.safetensors.123.incomplete').write_bytes(b'x' * 200)
+        first = w.snapshot(now=100.0)
+        self.assertEqual(first['models'][0]['phase'], 'downloading')
+        self.assertEqual(first['models'][0]['percent'], 20.0)
+        self.assertEqual(first['models'][1]['phase'], 'waiting')
+        (partial / 'a.safetensors.123.incomplete').write_bytes(b'x' * 600)
+        second = w.snapshot(now=102.0)
+        row = second['models'][0]
+        self.assertEqual(row['speed'], 200.0)
+        self.assertEqual(row['eta'], 2.0)
+        self.assertEqual(second['got'], 600)
+        self.assertEqual(second['eta'], (4000 - 600) / 200)
+
+    def test_finished_lines_copy_and_failure(self):
+        w = downloads.Watch('r', self.models, 'download', lambda k, d: self.events.append(d))
+        final = Path(self.models[0]['staging']) / 'sub' / 'a.safetensors'
+        final.parent.mkdir(parents=True)
+        final.write_bytes(b'x' * 1000)
+        self.assertEqual(w.snapshot()['models'][0]['phase'], 'checking')
+        target = Path(self.models[0]['target'])
+        target.parent.mkdir(parents=True)
+        target.write_bytes(b'x' * 400)
+        self.assertEqual(w.snapshot()['models'][0]['phase'], 'copying')
+        w.line(json.dumps(dict(id='a', status='downloaded and verified')))
+        self.assertEqual(self.events[-1]['models'][0]['phase'], 'done')
+        self.assertEqual(self.events[-1]['models'][1]['phase'], 'downloading')
+        w.line(json.dumps(dict(id='b', status='failed', reason='Download size or SHA-256 mismatch')))
+        last = self.events[-1]['models'][1]
+        self.assertEqual((last['phase'], last['reason']), ('failed', 'Download size or SHA-256 mismatch'))
+        self.assertIsNone(downloads.parse_line('Install Hugging Face CLI first'))
+
+    def test_listing_comes_from_setup_models(self):
+        comfy = self.tmp / 'comfy'
+        (comfy / 'models').mkdir(parents=True)
+        argv = build_argv(SCHEMA, 'setup_models.py', None, dict(comfy_root=str(comfy), all=True, download=True))
+        models = downloads.read_plan(argv, ROOT)
+        self.assertEqual(len(models), 7)
+        self.assertAlmostEqual(sum(m['bytes'] for m in models) / 1e9, 54.5, delta=.1)
+        self.assertTrue(all(m['staging'].startswith(str(comfy)) and m['remote'] for m in models))
+        self.assertFalse(any((comfy / 'models').rglob('*')))         # listing only, nothing written
+
+
+class ProjectState(unittest.TestCase):
+    def setUp(self):
+        self.p = Path(tempfile.mkdtemp()) / 'film'
+        self.p.mkdir()
+        (self.p / 'opening.png').write_bytes(b'png')
+        (self.p / 'plan.md').write_text('A plan.')
+        shot = dict(prompt='p', frames=124, seed=1)
+        plan = dict(brief='b', mode='quality', family='claude', review='autonomous', stage=1, s1_format='960x544',
+                    scenes=[dict(image='opening.png', refs=[], shots=[shot, dict(shot, seed=2)])])
+        (self.p / 'production.json').write_text(json.dumps(plan))
+        clip = self.p / 'runs' / 'r0' / 'render.mp4'
+        clip.parent.mkdir(parents=True)
+        clip.write_bytes(b'mp4')
+        (self.p / 'runs' / 'r1').mkdir()
+        (self.p / 'runs' / 'r1' / 'graph.json').write_text('{}')
+        self.records = {
+            's1-0-0': dict(id='r0', file=str(clip), accepted=dict(by='claude/r1', note='ok')),
+            's1-0-1': dict(id='r1', started=time.time()),
+        }
+        self.save()
+
+    def save(self):
+        (self.p / 'progress.json').write_text(json.dumps(dict(started=1, records=self.records)))
+
+    def test_states_follow_the_records(self):
+        s = projects.workbench_state(self.p)
+        self.assertEqual([j['key'] for j in s['jobs']], ['s1-0-0', 's1-0-1', 'preview'])
+        self.assertEqual([j['status'] for j in s['jobs']], ['accepted', 'unconfirmed', 'waiting'])
+        self.assertEqual(s['next_job'], 's1-0-1')
+        self.assertEqual(s['done'], 1)
+        self.assertEqual(projects.workbench_state(self.p, running=True)['jobs'][1]['status'], 'rendering')
+        (self.p / 'runs' / 'r1' / 'submission.json').write_text('{"prompt_id": "x"}')
+        self.records['s1-0-1'].update(failure='CUDA error', render_failed=True)
+        self.save()
+        self.assertEqual(projects.workbench_state(self.p)['jobs'][1]['status'], 'failed')
+        self.records['s1-0-1'] = dict(id='r1', file=str(self.p / 'runs' / 'r0' / 'render.mp4'))
+        self.save()
+        self.assertEqual(projects.workbench_state(self.p)['jobs'][1]['status'], 'review')
+
+    def test_schedule_errors_are_shown(self):
+        plan = json.loads((self.p / 'production.json').read_text())
+        plan['scenes'][0]['shots'][0]['frames'] = 100
+        (self.p / 'production.json').write_text(json.dumps(plan))
+        s = projects.workbench_state(self.p)
+        self.assertEqual(s['jobs'], [])
+        self.assertIn('17k+5', s['errors'][0])
+
+    def test_prompt_ids_name_the_job(self):
+        (self.p / 'runs' / 'r1' / 'submission.json').write_text('{"prompt_id": "abc"}')
+        (self.p / 'runs' / 'r1' / 'graph.json').write_text('{"8": {"class_type": "KSampler"}}')
+        found = projects.Resolver(lambda: [str(self.p)])('abc')
+        self.assertEqual((found['key'], found['nodes']['8']), ('s1-0-1', 'KSampler'))
+
+
+class ComfyMessages(unittest.TestCase):
+    def test_progress_and_preview(self):
+        events = []
+        w = comfy_watch.ComfyWatch('http://127.0.0.1:8188', lambda k, d: events.append((k, d)),
+                                   resolve=lambda pid: dict(name='film', key='s1-0-0', nodes={'5': 'Sampler'}))
+        self.assertTrue(w.ws_url().startswith('ws://127.0.0.1:8188/ws?clientId='))
+        w.handle(json.dumps(dict(type='execution_start', data=dict(prompt_id='p1'))))
+        w.handle(json.dumps(dict(type='executing', data=dict(prompt_id='p1', node='5'))))
+        w.handle(json.dumps(dict(type='progress', data=dict(prompt_id='p1', node='5', value=3, max=8))))
+        state = events[-1][1]
+        self.assertEqual((state['job']['key'], state['node_type'], state['value'], state['max']), ('s1-0-0', 'Sampler', 3, 8))
+        w.handle(struct.pack('>II', 1, 1) + b'\xff\xd8jpeg')
+        kind, preview = events[-1]
+        self.assertEqual((kind, preview['mime'], preview['job']['key']), ('preview', 'image/jpeg', 's1-0-0'))
+        meta = json.dumps(dict(node_id='5', image_type='image/png')).encode()
+        w.handle(struct.pack('>II', 4, len(meta)) + meta + b'png')
+        self.assertEqual(events[-1][1]['mime'], 'image/png')
+        w.handle(json.dumps(dict(type='executing', data=dict(prompt_id='p1', node=None))))
+        self.assertEqual(events[-1][1]['finished'], 'finished')
+
+
+class ServerFiles(unittest.TestCase):
+    def test_files_outside_or_secret_are_refused(self):
+        try:
+            import server
+        except ImportError as exc:
+            self.skipTest(f'server needs fastapi: {exc}')
+        self.assertIsNotNone(server.allowed(ROOT / 'README.md'))
+        self.assertIsNone(server.allowed('/etc/passwd'))
+        self.assertIsNone(server.allowed(ROOT / 'projects' / '..' / '..' / 'outside'))
+        self.assertIsNone(server.within(ROOT / '.env'))
+        self.assertIsNone(server.within(ROOT / '.git' / 'config'))
+
+
+if __name__ == '__main__':
+    unittest.main()
