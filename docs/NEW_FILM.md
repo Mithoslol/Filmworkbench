@@ -101,13 +101,22 @@ python tools/workbench.py accept projects/watch --job s1-0-0 --by claude/reviewe
 
 For **every remaining issue**, including a check you could not perform, append `--issue "00:04 the watch lid jumps at the cut"` to `accept` or `approve`. Repeat the flag for separate issues. A general `--note` alone does not create a finding. If check 4 reveals a new problem in an accepted clip, use `issue` with its job, reviewer and observation. The film can continue with open items. To close one after checking a fix, use `accept` on the reviewed result with `--resolve 1` (repeat per number from `status`) and explain the evidence in `--note`. Replacing the result that confirmed the fix reopens it.
 
-For a retry, give the reason and the intended change.
+### Retake part of a scene
+
+Start at the first affected clip. Give the reason and the intended change.
 
 ```sh
 python tools/workbench.py retry projects/watch --job s1-0-0 --note "hand passes through the cup, try a simpler action"
 ```
 
-`s1-0-0` is stage 1, first scene, first clip. `retry` sets aside that job and every job after it in the runner's order. For a stage 1 clip that includes the clips of all later scenes, even accepted ones, and everything from later stages. So decide about a clip before you go on. `master`, `final4k` and the 4K steps take only what uses them. Files stay. Retry first, then edit. Write the prompt of a continuation from what the last clip really shows at its end.
+`s1-0-0` is stage 1, first scene, first clip. Retry before editing. Files stay in `runs/`. For a **complete Quality preview before refinement**, `retry` normally sets aside this clip, the remaining clips in its scene and the preview. It keeps the approved clips in independent scenes. The trial, unfinished first pass, Fast and later stages keep their usual scheduling.
+
+1. Check what later scenes rely on. A planned hard cut can still depend on the position of a prop, a spoken promise or a matching exit. If that changes, use `--full-retry` at the first affected take. Also use it for new pictures, a new speaker, different timing or a planned [change of order](#change-the-remaining-action).
+2. Read the result. For **Scene retry**, edit only the replacement prompts or seeds. Continue from the actual end of the last accepted clip. Keep the same duration, speaker roles, references and scene layout. For **Normal retry**, the runner has set aside later work as well. A changed input can move the start earlier. A voice whose donor is unknown or replaced, or an image with its own source chain, can trigger this wider retry. Refresh affected samples, pictures and their source records first.
+3. Review each replacement and the whole scene. Recheck both cuts, later references, pauses and sound in the rebuilt preview before accepting it. Recheck any reopened findings. After three takes, simplify the action or report the remaining issue. If a repair needs a wider change, repeat the original retry command with `--full-retry`, even before a new take exists.
+4. Redo a separate sound edit against the new preview. Detach the old `finish.repaired_audio` before retrying. To use a new mix, set `finish.repaired_audio_preview_sha` to the new `records.preview.file_sha` from `progress.json` with that mix. Otherwise use the preview audio. Export Quick HD again if needed.
+
+Use `--scene-only` to require the complete preview and original layout as preconditions. Dependencies still trigger the wider retry. `master`, `final4k` and 4K steps invalidate only work that uses them.
 
 After the first accepted talking clip, cut a voice sample per speaker using times from the transcript below. Keep earlier samples and use a new filename if replacing one.
 

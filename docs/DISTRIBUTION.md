@@ -4,6 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
+- [Version 0.4.1 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.1.zip). Retake part of a scene in a complete Quality preview. [Release notes](RELEASE_NOTES_v0.4.1.md).
+
 - [Version 0.4.0 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.0.zip). [Try the eight-second boat scene](../README.md#try-the-scene) and time it on your computer. [Both sample videos](MEDIA.md) include a MiniMax H3 credit. [Release notes](RELEASE_NOTES_v0.4.0.md).
 - [Version 0.3.6 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.6.zip). AMD, Intel and Apple graphics may try it, with a page on what is known. [Release notes](RELEASE_NOTES_v0.3.6.md).
 - [Version 0.3.5 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.3.5.zip): which files and times for which graphics card, a short trial, local LLMs, a start page for newcomers, and pictures without an image tool. [Release notes](RELEASE_NOTES_v0.3.5.md).

@@ -12,6 +12,7 @@ import re
 from contextlib import contextmanager
 import render_example as runner
 import refinements
+from tools.wb_credit import credit_filter
 
 ROOT = Path(__file__).resolve().parent
 CASES = ('K1','K2','K3','K4','K6','K7','K8','K9','MARKET')
@@ -358,7 +359,7 @@ def concat_media(files,target,credit=False):
     filters.append(''.join(labels)+f'concat=n={len(files)}:v=1:a=1[v][a]')
     video='[v]'
     if credit:
-        filters.append("[v]drawtext=text='MiniMax H3':fontsize=24:fontcolor=white:box=1:boxcolor=black@0.5:x=(w-tw)/2:y=h-th-24[credited]")
+        filters.append("[v]"+credit_filter()+":fontsize=24:fontcolor=white:box=1:boxcolor=black@0.5:x=(w-tw)/2:y=h-th-24[credited]")
         video='[credited]'
     ffmpeg([*inputs,'-filter_complex',';'.join(filters),'-map',video,'-map','[a]',
             '-c:v','libx264','-crf','18','-preset','fast','-c:a','aac','-movflags','+faststart',target])

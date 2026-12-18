@@ -8,6 +8,7 @@ import subprocess
 import urllib.request
 from pathlib import Path
 from wb_receipt import load,sha
+from wb_credit import credit_filter
 
 ROOT=Path(__file__).resolve().parent/'rezepte'
 GRAPHS=load(ROOT/'production.json')
@@ -42,7 +43,7 @@ def api(path,payload=None):
 @functools.lru_cache
 def credit_gap():
     """Why this ffmpeg cannot draw the credit on a frame and encode it, or None. Tried once per process."""
-    cmd=['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','gray','-s','64x36','-i','-','-vf',"drawtext=text='MiniMax H3'",
+    cmd=['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','gray','-s','64x36','-i','-','-vf',credit_filter(),
          '-frames:v','1','-c:v','libx264','-pix_fmt','yuv420p','-f','null','-']
     try:done=subprocess.run(cmd,input=bytes(64*36),capture_output=True,timeout=60)
     except (OSError,subprocess.TimeoutExpired) as exc:return str(exc)

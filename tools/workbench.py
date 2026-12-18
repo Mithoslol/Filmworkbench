@@ -13,6 +13,7 @@ from wb_graph import GRAPHS, requirements, api
 import wb_setup
 import wb_fast
 import wb_review as review
+import wb_scene_retry as scene_retry
 import wb_quick_hd
 from wb_receipt import load, save, sha
 from wb_backend import RenderFailed
@@ -225,6 +226,9 @@ def validate(p,plan,st,jobs,cmd):
     if not st.get('plan'):return
     if cmd not in ('retry','replan','stage'):check_assembly_inputs(st['records'],jobs)
     review.guard(p,plan,st,cmd)
+    if st.get('scene_retry') and cmd!='retry':
+        if cmd in ('replan','stage'):raise ValueError('Finish the scene retry before changing the layout or stage.')
+        scene_retry.verify(p,plan,st,jobs,st['scene_retry'],unchanged)
     if plan['mode']=='quality' and target(plan)!=st.get('stage',target(st['plan']['initial'])):
         raise ValueError('Change the target only with: workbench.py stage PROJECT --to 1|2|3')
 
@@ -272,9 +276,15 @@ def project(a):
     if a.cmd=='retry':
         if not (a.note or '').strip():raise ValueError('Give the correction and reason with --note')
         keys=list(records)
-        if a.job not in keys:raise ValueError(f'No result for {a.job} yet. Existing jobs: '+', '.join(keys))
-        old=affected(a.job,records,plan,jobs)
+        escape=a.full_retry and st.get('scene_retry',{}).get('start')==a.job
+        if a.job not in keys and not escape:raise ValueError(f'No result for {a.job} yet. Existing jobs: '+', '.join(keys))
+        old=affected(a.job,records,plan,jobs) if a.job in keys else []
+        old,audit=scene_retry.route(p,plan,st,jobs,a.job,old,unchanged,
+                                    strict=a.scene_only,full=a.full_retry)
         st.setdefault('retries',[]).append(dict(note=a.note,records={k:records.pop(k) for k in old}))
+        if audit:
+            st['retries'][-1]['scene_retry']=audit
+            print('Review both cuts and the rebuilt preview. Redo any separate sound edit before mastering.')
         if 'preview' in old and 'quick_hd' in st:st['retries'][-1]['quick_hd']=st.pop('quick_hd')
         st.pop('delivered',None)
         persist()
@@ -326,6 +336,8 @@ def project(a):
     if a.cmd=='accept':
         if name!=a.job or not r or 'file' not in r:raise ValueError('No matching review candidate')
         r['accepted']=attestation(a,plan)
+        if name=='preview' and st.pop('scene_retry',None):
+            st['records']={key(j):records[key(j)] for j in jobs if key(j) in records}
         review.record(st,name,r['accepted'],a.issue,a.resolve)
         if job==jobs[-1]:
             st['delivered']=dict(sha=r['file_sha'],elapsed_since_init_s=time.time()-st['started'])
@@ -358,6 +370,7 @@ def project(a):
         print(name, result, 'review every seam before acceptance')
         return
     if not a.comfy_root and wb_setup.selected().get('comfy_root'):a.comfy_root=Path(wb_setup.selected()['comfy_root'])
+    scene_retry.prerequisites(p,plan,st,job)
     cpu=job[0] in ('preview','master','final4k')
     if not cpu and (not a.comfy_root or not (a.comfy_root/'input').is_dir() or not (a.comfy_root/'output').is_dir()):
         raise ValueError('Specify --comfy-root with input and output subdirectories')
@@ -442,6 +455,10 @@ def main(argv=None):
             p.add_argument('--by')
             p.add_argument('--note')
         if cmd in ('accept','retry','issue'):p.add_argument('--job',required=True)
+        if cmd=='retry':
+            scope=p.add_mutually_exclusive_group()
+            scope.add_argument('--full-retry',action='store_true',help='Also set aside all later scenes after this take')
+            scope.add_argument('--scene-only',action='store_true',help='Require a complete Quality preview and fixed layout. Source dependencies still trigger a full retry.')
         if cmd in ('approve','accept'):
             p.add_argument('--issue',action='append',default=[],help='open observation with time and effect (repeatable)')
         if cmd=='accept':

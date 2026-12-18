@@ -141,7 +141,7 @@ Free RAM the 1080p decode of one scene needs at the default size, for clips of 2
 
 | Problem | What to do |
 |---|---|
-| A clip shows a fault | `retry projects/watch --job s1-0-2 --note "what was wrong and what changes"`, then edit the prompt or seed |
+| A clip shows a fault | `retry projects/watch --job s1-0-2 --note "what was wrong and what changes"`, then edit the prompt or seed. For a complete Quality preview, [check the retry scope and both cuts](NEW_FILM.md#retake-part-of-a-scene). |
 | ComfyUI reported a failed render | Read `status` and the job's `history.json`. Resolve the cause first. Then use `retry PROJECT --job JOB --note "what you checked and fixed"` with the actual job and findings. Review stage 1 inputs again before `next`. For a technical job, resume with `run`. |
 | CUDA or memory error (also HIP, XPU, MPS), or a clip suddenly takes many times longer | Stop. Inspect the error, restart ComfyUI and [go through this list](HARDWARE.md#4-if-memory-runs-out) before considering a retry. Accepted clips stay valid. |
 | A local check or CPU step failed | Read `status`, fix the problem, then use `next` for that step. |

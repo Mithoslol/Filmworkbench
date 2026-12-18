@@ -4,6 +4,7 @@ import sys
 import time
 import urllib.error
 from pathlib import Path,PureWindowsPath
+from wb_credit import credit_filter
 from types import SimpleNamespace
 from wb_graph import api,other_card,requirements
 from wb_receipt import save,load,sha,post,ff,probe
@@ -206,7 +207,7 @@ def concat(files,counts,dest,audio=True,scale=None,credit=False):
     edits=['setpts=N/(24*TB)']
     if scale:edits.append(scale)
     if credit:
-        edits.append("drawtext=text='MiniMax H3':fontsize=h/35:fontcolor=white:box=1:boxcolor=black@0.55:x=(w-tw)/2:y=h-th-h/18:enable='gte(n,"+str(max(0,sum(counts)-48))+")'")
+        edits.append(credit_filter()+":fontsize=h/35:fontcolor=white:box=1:boxcolor=black@0.55:x=(w-tw)/2:y=h-th-h/18:enable='gte(n,"+str(max(0,sum(counts)-48))+")'")
     filters.append('[v]'+','.join(edits)+'[final]')
     opts=['-map','[a]','-c:a','aac','-b:a','256k'] if audio else ['-an']
     ff(*inputs,'-filter_complex_threads','2','-filter_complex',';'.join(filters),'-map','[final]',*opts,

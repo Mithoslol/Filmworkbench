@@ -13,4 +13,4 @@ Useful in tested cases:
 
 Still open: reliable arbitrary object replacement, identity repair, changing a speaking shot while preserving the original voice/lip sync, and edits at a continuation seam without invalidating later clips. Additional lip-sync and audio-separation approaches were considered but are not validated here.
 
-The included film runner already supports rejecting and rerendering a stage. It conservatively invalidates all later work; this is different from repairing a small region of a finished movie. A future chat-directed editor could select among the approaches above, but v0.1 does not promise commands such as "replace this person at second 12".
+The [Quality runner](NEW_FILM.md#retake-part-of-a-scene) can retake a clip and its continuation in a complete preview and keep independent later scenes. Editing a small region of a finished movie would require a separate tool.

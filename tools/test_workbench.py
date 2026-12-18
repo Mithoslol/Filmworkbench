@@ -437,7 +437,8 @@ class FilmTests(unittest.TestCase):
         # The probe asks for what the film needs, and it cannot hang.
         g.credit_gap.cache_clear()
         with patch.object(g.subprocess,'run',return_value=SimpleNamespace(returncode=0,stderr=b'')) as run:g.credit_gap()
-        self.assertIn("drawtext=text='MiniMax H3'",run.call_args.args[0])
+        self.assertIn(g.credit_filter(),run.call_args.args[0])
+        self.assertIn("drawtext=text='MiniMax H3'",g.credit_filter())
         self.assertIn('libx264',run.call_args.args[0])
         self.assertTrue(run.call_args.kwargs.get('timeout'))
 

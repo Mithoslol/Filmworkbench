@@ -1,3 +1,11 @@
+# v0.4.1 · Scene retries
+
+A real eight-minute Quality preview with 45 shots was rebuilt after replacing two shots in scene three. All 43 other takes stayed in place. The stage 2 handoff for that film was checked in a dry run.
+
+We also ran the public CLI with six synthetic clips. We measured all 576 frames and the sound in the rebuilt preview. Only the two shots of scene two changed. Quick HD was exported before and after the retry. Separate tests exercised interruption, a rejected replacement, the three-take limit, dependent voices and pictures, reordered shots, reopened findings and a soundtrack tied to the previous preview.
+
+On Windows the 53 package tests and 150 tests in `tools` passed with both FFmpeg 7.1 and 8.1. The checks use `python -m unittest discover` and `python -m unittest discover -s tools`. The two FFmpeg versions were tested on the same machine.
+
 # v0.4.0 · First film and optional finishes
 
 ## The eight-second trial
