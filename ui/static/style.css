@@ -223,5 +223,7 @@ body.has-dock #main { padding-bottom: 330px; }
 .chat-ask .opt.on { border-color: var(--accent); background: var(--accentbg); }
 .chat-foot { display: flex; gap: 8px; align-items: flex-end; padding: 9px 10px; border-top: 1px solid var(--line); }
 .chat-foot textarea { flex: 1; resize: none; min-height: 0; }
+.chat-auto { padding: 5px 10px; font-size: 11.5px; color: var(--accent2); background: var(--accentbg); border-bottom: 1px solid var(--line); }
+.chat-paused { border: 1px dashed var(--accent); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
 .chat-login { display: flex; flex-direction: column; gap: 10px; }
 @media (max-width: 900px) { #chat .chat-fab { display: block; position: fixed; z-index: 60; right: 12px; top: 12px; } }

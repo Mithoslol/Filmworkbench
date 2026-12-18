@@ -55,6 +55,12 @@ Only one command that renders or changes a project runs at a time, as on the com
 
 In *ask before changes*, claude and local show **Allow** or **Deny** before they edit or run something, and their questions appear as buttons. *Plan only* lets them plan first. codex can't ask here, so it reads only until you choose *allow changes* for a message. **Stop** ends the work, **new** starts a new conversation, **↻** restarts the screen after changes to its code.
 
+**Autonomous** is the third choice beside them. The screen allows the agent's actions itself, answers its questions with "decide yourself", and tells it to go on until it writes `DONE` or `NEEDS YOU`. You can close the browser; it goes on.
+
+- **Pause** lets what is running finish and holds the next change or command. **Resume** goes on, or write what to do instead. **Stop** ends at once. codex can't be held in the middle of a turn: Pause keeps it from starting the next one.
+- It still shows **Allow** or **Deny** for a sign-off in your name (`--by user`), installing, downloading, pushing or sending files elsewhere, stopping programs, and changes outside the Filmworkbench folder. This reads the command's words. It is not a sandbox: the agent has the rights of the screen. codex has no such question, only its own sandbox.
+- It stops after two answers without any action, or after `auto_turns` continuations (40, in `chat.json`).
+
 The agents run commands with `python ui/screen_run.py`, so you see their progress and the handoff commands run around them. When the local model asks for a picture or a clip, the handoff can wait until its answer has finished, give the card to ComfyUI, and take it back. The model then loads again and reviews the result.
 
 **Password.** The chat and the handoff commands can run anything, so they ask for a password. The screen makes one on first start and keeps it in `~/.config/filmworkbench-screen/password`. The page is plain HTTP: don't open it over a network you don't trust. The other forms need no password, so keep `--host 127.0.0.1` unless everyone on your network may run Filmworkbench commands.

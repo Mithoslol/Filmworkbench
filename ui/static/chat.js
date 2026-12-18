@@ -7,7 +7,7 @@ const CHAT = {
   agent: localStorage.getItem("fwChatAgent") || "claude", mode: {}, data: null, source: null, locked: false,
   drafts: {}, picks: {},
 };
-const CHAT_MODES = { ask: { claude: "ask before changes", local: "ask before changes", codex: "read only" }, plan: "plan only", write: "allow changes" };
+const CHAT_MODES = { ask: { claude: "ask before changes", local: "ask before changes", codex: "read only" }, plan: "plan only", write: "allow changes", auto: "autonomous" };
 
 // ------------------------------------------------------------------ a little markdown, built from text nodes
 function chatInline(text) {
@@ -74,6 +74,7 @@ function chatEvent(e) {
   else if (e.type === "ask") d.pending.push(e.ask);
   else if (e.type === "answered") d.pending = d.pending.filter((p) => p.id !== e.id);
   else if (e.type === "mode") CHAT.mode[e.agent] = e.mode;
+  else if (e.type === "run") { talk.mode = e.mode; talk.paused = e.paused; }
   else if (e.type === "reset") talk.items = [];
   chatDrawSoon();
 }
@@ -137,6 +138,7 @@ function chatAsk(ask) {
   const answer = (allow, always) => chatPost("/api/chat/answer", { id: ask.id, allow, always, message: CHAT.drafts[ask.id] || "" });
   return h("div", { class: "chat-ask" },
     h("b", {}, plan ? "Start working on this plan?" : `${ask.agent} wants to use ${ask.tool}`),
+    ask.why ? h("div", { class: "small" }, ask.why) : null,
     plan ? h("div", { class: "plan" }, chatMarkdown(ask.input.plan || "")) : h("pre", {}, ask.tool === "Bash" ? ask.input.command : JSON.stringify(ask.input, null, 1)),
     why,
     h("div", { class: "row" },
@@ -175,6 +177,7 @@ function chatDraw() {
     ["claude", "codex", "local"].map((a) => h("option", { value: a, selected: a === agent }, a + (d && d.talks[a].busy ? " …" : ""))));
   const mode = h("select", { id: "chat-mode", title: "What it may do", onchange: (e) => { CHAT.mode[agent] = e.target.value; } },
     modes.map((m) => h("option", { value: m, selected: m === CHAT.mode[agent] }, m === "ask" ? CHAT_MODES.ask[agent] : CHAT_MODES[m])));
+  mode.addEventListener("change", chatDraw);
 
   const head = h("div", { class: "chat-head" }, pick, CHAT.locked ? null : mode, h("span", { class: "grow" }),
     CHAT.locked ? null : [
@@ -192,19 +195,26 @@ function chatDraw() {
       not ? h("div", { class: "chat-msg error" }, not) : null,
       talk.items.length ? talk.items.map(chatItem) : h("div", { class: "faint small" }, "Plan a film, ask a question, have a picture made, find and fix a fault, or restart a job."),
       asks.map(chatAsk),
-      busy && !asks.length ? h("div", { class: "faint small chat-wait" }, h("span", { class: "dot run" }), ` ${agent} is working…`) : null);
-    const input = h("textarea", { id: "chat-input", rows: 2, placeholder: `Message ${agent} (Enter sends, Shift+Enter: new line)`, value: CHAT.drafts[agent] || "",
+      talk.paused ? h("div", { class: "chat-paused" }, busy ? "Paused. What is running finishes; nothing new starts. Resume, or write what to do instead." : "Paused. Resume to go on.")
+        : busy && !asks.length ? h("div", { class: "faint small chat-wait" }, h("span", { class: "dot run" }), ` ${agent} is working${talk.mode === "auto" ? " on its own" : ""}…`) : null);
+    const input = h("textarea", { id: "chat-input", rows: 2, placeholder: talk.paused ? "What to do instead" : `Message ${agent} (Enter sends, Shift+Enter: new line)`, value: CHAT.drafts[agent] || "",
       oninput: (e) => { CHAT.drafts[agent] = e.target.value; } });
     const send = async () => {
-      const text = (CHAT.drafts[agent] || "").trim(); if (!text || busy) return;
+      const text = (CHAT.drafts[agent] || "").trim(); if (!text || (busy && !talk.paused)) return;
       CHAT.drafts[agent] = ""; input.value = "";
       if (!await chatPost("/api/chat/send", { agent, text, mode: CHAT.mode[agent] })) { CHAT.drafts[agent] = text; chatDraw(); }
     };
     input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+    const pause = (paused) => chatPost("/api/chat/pause", { agent, paused });
     foot = h("div", { class: "chat-foot" }, input,
-      busy ? h("button", { class: "sm danger", onclick: () => chatPost("/api/chat/stop", { agent }) }, "Stop") : h("button", { class: "sm primary", onclick: send, disabled: !!not }, "Send"));
+      talk.paused ? h("button", { class: "sm primary", onclick: () => pause(false) }, "▶ Resume") : null,
+      !talk.paused && busy && talk.mode === "auto" ? h("button", { class: "sm", onclick: () => pause(true) }, "⏸ Pause") : null,
+      !busy || talk.paused ? h("button", { class: "sm", onclick: send, disabled: !!not }, "Send") : null,
+      busy ? h("button", { class: "sm danger", onclick: () => chatPost("/api/chat/stop", { agent }) }, "Stop") : null);
   }
-  box.replaceChildren(head, body, foot);
+  const warn = !CHAT.locked && CHAT.mode[agent] === "auto"
+    ? h("div", { class: "chat-auto" }, "Autonomous: changes files and runs commands without asking. Installs, downloads, pushes and your sign-off still wait for you.") : null;
+  box.replaceChildren(...[head, warn, body, foot].filter(Boolean));
   body.scrollTop = atEnd ? body.scrollHeight : top;
   if (focus && focus.id) { const el = document.getElementById(focus.id); if (el) { el.focus(); if (focus.at != null && el.setSelectionRange) try { el.setSelectionRange(focus.at, focus.at); } catch { /* not a text field */ } } }
 }

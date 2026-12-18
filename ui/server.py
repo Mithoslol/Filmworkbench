@@ -433,6 +433,14 @@ def chat_stop(body: dict, request: Request):
     return _chat(request, lambda: chat.stop(body['agent']))
 
 
+@app.post('/api/chat/pause')
+def chat_pause(body: dict, request: Request):
+    if body.get('agent') not in chats.AGENTS:
+        _bad('Choose claude, codex or local')
+    act = chat.pause if body.get('paused') else chat.resume
+    return _chat(request, lambda: act(body['agent']))
+
+
 @app.post('/api/chat/reset')
 def chat_reset(body: dict, request: Request):
     if body.get('agent') not in chats.AGENTS:

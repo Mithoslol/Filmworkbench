@@ -367,6 +367,118 @@ class ChatAgents(unittest.TestCase):
         self.assertTrue(said.endswith('th-1 -'), said)
 
 
+FAKE_AUTO = """
+import json, sys
+def say(**e): print(json.dumps(e), flush=True)
+n, task = 0, ''
+def act():
+    say(type='assistant', message=dict(content=[dict(type='tool_use', id=f't{n}', name='Bash', input={})]))
+    tool, data = 'Bash', dict(command='git push origin main' if task == 'push' else 'touch x')
+    if task == 'question':
+        tool, data = 'AskUserQuestion', dict(questions=[])
+    say(type='control_request', request_id=f'r{n}', request=dict(subtype='can_use_tool', tool_name=tool, input=data))
+for line in sys.stdin:
+    m = json.loads(line)
+    if m['type'] == 'user':
+        n += 1
+        if not m['message']['content'].startswith('Continue'):
+            task = m['message']['content']
+        act()
+    elif m['type'] == 'control_response':
+        r = m['response']['response']
+        say(type='user', message=dict(content=[dict(type='tool_result', tool_use_id=f't{n}',
+            content=r['behavior'] + ' ' + r.get('message', ''))]))
+        say(type='result', subtype='success', is_error=False,
+            result='all made' + chr(10) + 'DONE' if n > 1 else 'one step made')
+"""
+
+
+@unittest.skipIf(os.name == 'nt', 'the stand-in program is a script with a #! line')
+class Autonomous(unittest.TestCase):
+    def setUp(self):
+        import chat
+        self.tmp = Path(tempfile.mkdtemp())
+        (self.tmp / 'claude').write_text(f'#!{sys.executable}\n{FAKE_AUTO}')
+        (self.tmp / 'claude').chmod(0o755)
+        self.module = chat
+        self.chat = chat.Chat(self.tmp / 'data', self.tmp, 'http://screen', dict(claude_bin=str(self.tmp / 'claude')))
+        self.addCleanup(self.chat.close)
+
+    wait = ChatAgents.wait
+
+    def items(self, kind):
+        return [i for i in self.chat.state()['talks']['claude']['items'] if i['kind'] == kind]
+
+    def finished(self):
+        self.wait(lambda: any(n['text'] == 'Autonomous: finished.' for n in self.items('note')))
+
+    def test_it_allows_and_goes_on_until_done(self):
+        self.chat.send('claude', 'go', 'auto')
+        self.finished()
+        self.assertEqual([t['output'] for t in self.items('tool')], ['allow ', 'allow '])
+        self.assertFalse(self.chat.busy() or self.chat.pending)
+        self.assertEqual(sum(n['text'].startswith('Continue') for n in self.items('note')), 1)
+
+    def test_a_push_is_still_asked(self):
+        self.chat.send('claude', 'push', 'auto')
+        self.wait(lambda: self.chat.pending)
+        self.assertIn('publishes', self.chat.pending['r1']['why'])
+
+    def test_questions_are_left_to_the_agent(self):
+        self.chat.send('claude', 'question', 'auto')
+        self.finished()
+        self.assertIn('deny Autonomous mode', self.items('tool')[0]['output'])
+
+    def test_switching_from_ask_to_autonomous_in_one_conversation(self):
+        self.chat.send('claude', 'go')
+        self.wait(lambda: self.chat.pending)
+        self.chat.answer('r1', True)
+        self.wait(lambda: not self.chat.busy())
+        self.chat.send('claude', 'go', 'auto')        # a new process, so that it gets the autonomous prompt
+        self.finished()
+
+    def paused_before_the_first_action(self):
+        import time
+        real = self.chat._claude_event
+
+        def pause_first(agent, event):                # the person presses Pause while the agent is thinking
+            if event['type'] == 'control_request':
+                self.chat.pause(agent)
+                self.chat._claude_event = real
+            real(agent, event)
+        self.chat._claude_event = pause_first
+        self.chat.send('claude', 'go', 'auto')
+        self.wait(lambda: self.chat.held['claude'])
+        time.sleep(.2)
+        self.assertEqual(self.items('tool')[0]['status'], 'running')
+
+    def test_pause_holds_and_resume_goes_on(self):
+        self.paused_before_the_first_action()
+        self.chat.resume('claude')
+        self.finished()
+        self.assertEqual(self.items('tool')[0]['output'], 'allow ')
+
+    def test_words_while_paused_replace_the_action(self):
+        self.paused_before_the_first_action()
+        self.chat.send('claude', 'use blue', 'auto')
+        self.finished()
+        self.assertIn('deny The person paused you and says: use blue', self.items('tool')[0]['output'])
+
+    def test_what_is_still_asked(self):
+        ask = lambda command: self.module.must_ask('Bash', dict(command=command), self.tmp)
+        screen = "python ui/screen_run.py tools/workbench.py accept --values '%s'"
+        for command in ('python tools/workbench.py accept p --by user', screen % '{"by": "user"}', 'pip install x',
+                        'sudo apt-get -y install x', 'python setup_models.py --download', 'hf download a/b',
+                        screen % '{"download": true}', 'git -C x push', 'gh pr create', 'systemctl restart comfyui',
+                        'kill 12', 'rm -rf /etc/x', 'rm ~/notes'):
+            self.assertIsNotNone(ask(command), command)
+        for command in ('ls -l', 'pip list', 'git commit -m x', 'rm -rf projects/a', f'rm {self.tmp}/a',
+                        screen % '{"by": "local/1"}', screen % '{"prompt": "no time to kill \\"here\\""}'):
+            self.assertIsNone(ask(command), command)
+        self.assertIsNone(self.module.must_ask('Write', dict(file_path='projects/a/plan.md'), self.tmp))
+        self.assertIsNotNone(self.module.must_ask('Write', dict(file_path='/etc/passwd'), self.tmp))
+
+
 class PasswordAndPictures(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
