@@ -42,11 +42,24 @@ const fileUrl = (p) => `/api/file?path=${encodeURIComponent(p)}`;
 const baseName = (p) => String(p || "").split(/[\\/]/).pop();
 
 // ================================================================================ api
+// The password for the chat and the handoff commands. The server keeps the login in a cookie.
+function askPassword() {
+  return new Promise((done, fail) => {
+    const input = h("input", { type: "password", placeholder: "password", autocomplete: "current-password" });
+    let ok = false;
+    const close = modal("Password needed", h("div", { class: "col" },
+      h("div", { class: "muted small" }, "It is in this file on the computer that runs the screen: ~/.config/filmworkbench-screen/password"), input),
+      [["Log in", async () => { await API.post("/api/auth/login", { password: input.value }); ok = true; }, "primary"]]);
+    close.back._onclose = () => (ok ? done() : fail(new Error("Password needed")));
+    input.focus();
+  });
+}
 const API = {
-  async req(method, url, body) {
+  async req(method, url, body, how = {}) {
     const opt = { method, headers: {} };
     if (body !== undefined) { opt.headers["content-type"] = "application/json"; opt.body = JSON.stringify(body); }
     const r = await fetch(url, opt);
+    if (r.status === 401 && !how.quiet && !how.again) { await askPassword(); return this.req(method, url, body, { again: true }); }
     const text = await r.text();
     let data; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
     if (!r.ok) throw new Error(data && data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : `HTTP ${r.status}`);
@@ -151,6 +164,8 @@ const FIELD_HINTS = {
     "decode-fallback": { note: "The cause you found for the failed joint decode." },
   },
   "tools/trial_report.py": { "*": { init: "A new folder for the trial, for example projects/trial.", family: "The agent that runs the trial: claude, codex or local." } },
+  "ui/make_image.py": { "*": { prompt: "What the picture shows, in English: framing, place, person, clothes, light. End with: no text, no logos.",
+    ref: "Pictures whose person or room should be kept. Name them <image1>, <image2> in the prompt.", comfy_root: COMFY_ROOT } },
   "setup_models.py": { "*": { comfy_root: "The ComfyUI folder that holds models/.", cache: "Where hf keeps partial downloads. Default: COMFY_ROOT/.filmworkbench-downloads." } },
 };
 function fieldHint(script, command, dest) {
@@ -552,10 +567,13 @@ function projectTab(tab, P, history, by, hints) {
         h("pre", {}, s.prompt || "")))))) ;
   }
   if (tab === "media") {
-    if (!P.files.length) return h("div", { class: "empty card" }, "No pictures or sounds in the project folder.");
-    return h("div", { class: "media-grid" }, P.files.map((f) => h("div", { class: "media" },
+    const make = h("div", { class: "row", style: { marginBottom: "12px" } }, h("button", { onclick: () => commandDialog("Make a picture (Qwen Image 2.1)", { script: "ui/make_image.py",
+      preset: { out: `${P.path}/images/picture_${Math.floor(Date.now() / 1000)}.png`, comfy_root: setupValue("comfy_root") } }) }, "Make a picture…"),
+      h("span", { class: "faint small" }, "For start pictures, portraits and empty rooms. The chat can write the prompt and review the result."));
+    if (!P.files.length) return h("div", {}, make, h("div", { class: "empty card" }, "No pictures or sounds in the project folder."));
+    return h("div", {}, make, h("div", { class: "media-grid" }, P.files.map((f) => h("div", { class: "media" },
       f.kind === "picture" ? h("div", { class: "pic", onclick: () => showMedia(f.path) }, h("img", { src: fileUrl(f.path), loading: "lazy" })) : h("div", { style: { padding: "10px" } }, h("audio", { src: fileUrl(f.path), controls: true, preload: "none" })),
-      h("div", { class: "info" }, h("b", {}, f.name), h("span", { class: "faint" }, fmtBytes(f.size))))));
+      h("div", { class: "info" }, h("b", {}, f.name), h("span", { class: "faint" }, fmtBytes(f.size)))))));
   }
   if (tab === "retries") {
     return h("div", { class: "grid g2" },

@@ -267,6 +267,169 @@ class ComfyEnd(unittest.TestCase):
         self.assertEqual(watch.public()['finished'], 'finished')
 
 
+FAKE_CLAUDE = """
+import json, sys, os
+def say(**e): print(json.dumps(e), flush=True)
+for line in sys.stdin:
+    m = json.loads(line)
+    if m['type'] == 'user':
+        say(type='system', subtype='init', session_id='s-1')
+        say(type='stream_event', event=dict(type='content_block_start', content_block=dict(type='text')))
+        say(type='stream_event', event=dict(type='content_block_delta', delta=dict(type='text_delta', text='I will ')))
+        say(type='stream_event', event=dict(type='content_block_delta', delta=dict(type='text_delta', text='run it.')))
+        say(type='stream_event', event=dict(type='content_block_stop'))
+        say(type='assistant', message=dict(content=[dict(type='tool_use', id='t1', name='Bash', input=dict(command='touch x'))]))
+        say(type='control_request', request_id='r1', request=dict(subtype='can_use_tool', tool_name='Bash',
+            input=dict(command='touch x'), permission_suggestions=[dict(type='addRules', destination='localSettings')]))
+    elif m['type'] == 'control_response':
+        r = m['response']['response']
+        kept = [x['destination'] for x in r.get('updatedPermissions', [])]
+        say(type='user', message=dict(content=[dict(type='tool_result', tool_use_id='t1',
+            content=f"{r['behavior']} {kept} {os.environ.get('FILMWORKBENCH_CHAT_AGENT')} {os.environ.get('ANTHROPIC_BASE_URL')}",
+            is_error=r['behavior'] != 'allow')]))
+        say(type='result', subtype='success', session_id='s-1', is_error=False, result='done')
+"""
+
+FAKE_CODEX = """
+import json, sys
+def say(**e): print(json.dumps(e), flush=True)
+text = sys.stdin.read()
+say(type='thread.started', thread_id='th-1')
+say(type='item.completed', item=dict(id='1', type='agent_message', text=' '.join(sys.argv[1:])))
+say(type='turn.completed')
+"""
+
+
+@unittest.skipIf(os.name == 'nt', 'the stand-in programs are scripts with a #! line')
+class ChatAgents(unittest.TestCase):
+    def setUp(self):
+        import chat
+        self.tmp = Path(tempfile.mkdtemp())
+        for name, code in (('claude', FAKE_CLAUDE), ('codex', FAKE_CODEX)):
+            (self.tmp / name).write_text(f'#!{sys.executable}\n{code}')
+            (self.tmp / name).chmod(0o755)
+        (self.tmp / 'key').write_text('k\n')
+        self.config = dict(claude_bin=str(self.tmp / 'claude'), codex_bin=str(self.tmp / 'codex'),
+                           local_key_file=str(self.tmp / 'key'), local_url='http://127.0.0.1:1')
+        self.module = chat
+        self.chat = chat.Chat(self.tmp / 'data', self.tmp, 'http://screen', self.config)
+        self.addCleanup(self.chat.close)
+
+    def wait(self, check):
+        import time
+        deadline = time.time() + 20
+        while not check():
+            self.assertLess(time.time(), deadline, self.chat.state())
+            time.sleep(.02)
+
+    def items(self, agent, kind):
+        return [i for i in self.chat.state()['talks'][agent]['items'] if i['kind'] == kind]
+
+    def turn(self, agent, allow, always=False):
+        self.chat.send(agent, 'go')
+        self.wait(lambda: self.chat.pending)
+        with self.assertRaises(ValueError):
+            self.chat.send(agent, 'again')            # one turn at a time
+        self.chat.answer('r1', allow, always)
+        self.wait(lambda: not self.chat.busy())
+        return self.items(agent, 'tool')[-1]
+
+    def test_text_permission_and_memory(self):
+        tool = self.turn('claude', allow=True)
+        self.assertEqual(self.items('claude', 'text')[0]['text'], 'I will run it.')
+        self.assertEqual((tool['status'], tool['output']), ('ok', 'allow [] claude None'))
+        self.chat.reset('claude')
+        self.assertEqual(self.items('claude', 'tool'), [])
+        self.assertEqual(self.turn('claude', allow=False)['status'], 'failed')
+
+    def test_local_model_goes_to_its_server_and_allow_stays_in_the_chat(self):
+        tool = self.turn('local', allow=True, always=True)
+        self.assertEqual(tool['output'], "allow ['session'] local http://127.0.0.1:1")
+        again = self.module.Chat(self.tmp / 'data', self.tmp, 'http://screen', self.config)
+        self.assertEqual(again.talks['local']['session'], 's-1')
+
+    def test_a_local_server_without_a_key(self):
+        chat = self.module.Chat(self.tmp / 'other', self.tmp, 'http://screen', dict(self.config, local_key_file=''))
+        self.assertEqual(chat.local_token(), 'no-key')
+        self.assertIsNone(chat.missing('local'))
+        chat.config['local_key_file'] = str(self.tmp / 'nowhere')
+        self.assertIn('nowhere', chat.missing('local'))
+
+    def test_codex_reads_only_unless_changes_are_allowed(self):
+        self.chat.send('codex', 'look')
+        self.wait(lambda: not self.chat.busy())
+        self.assertIn('--sandbox read-only', self.items('codex', 'text')[-1]['text'])
+        self.chat.send('codex', 'change', 'write')
+        self.wait(lambda: not self.chat.busy())
+        said = self.items('codex', 'text')[-1]['text']
+        self.assertIn('resume', said)
+        self.assertIn('sandbox_mode="workspace-write"', said)
+        self.assertTrue(said.endswith('th-1 -'), said)
+
+
+class PasswordAndPictures(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        old = os.environ.get('FILMWORKBENCH_SCREEN_HOME')
+        os.environ['FILMWORKBENCH_SCREEN_HOME'] = str(self.tmp)
+        self.addCleanup(lambda: os.environ.pop('FILMWORKBENCH_SCREEN_HOME') if old is None
+                        else os.environ.__setitem__('FILMWORKBENCH_SCREEN_HOME', old))
+
+    def test_password(self):
+        import auth
+        word = auth.password()
+        self.assertGreaterEqual(len(word), 20)
+        if os.name != 'nt':
+            self.assertEqual(auth.password_file().stat().st_mode & 0o777, 0o600)
+        self.assertTrue(auth.allowed({}, {'x-screen-password': word}))
+        self.assertTrue(auth.allowed({auth.COOKIE: auth.token()}, {}))
+        self.assertFalse(auth.allowed({auth.COOKIE: 'x'}, {'x-screen-password': 'x'}))
+        self.assertFalse(auth.allowed({}, {}))
+
+    def test_handoff_commands_need_it(self):
+        try:
+            import server
+        except ImportError as exc:
+            self.skipTest(f'server needs fastapi: {exc}')
+        from types import SimpleNamespace
+        from fastapi import HTTPException
+        nobody = SimpleNamespace(cookies={}, headers={})
+        for call in (lambda: server.put_settings({}, nobody), lambda: server.test_handoff(nobody),
+                     lambda: server.chat_send({}, nobody), lambda: server.restart(nobody),
+                     lambda: server.chat_state(nobody)):
+            with self.assertRaises(HTTPException) as caught:
+                call()
+            self.assertEqual(caught.exception.status_code, 401)
+
+    def test_picture_handoff_and_files(self):
+        import make_image
+        with self.assertRaises(ValueError):
+            make_image.target('/etc/x.png')
+        with self.assertRaises(ValueError):
+            make_image.target('README.md')
+        self.assertEqual(make_image.pick_model(None, ['a', 'qwen-image-2.1-UC.safetensors']), 'qwen-image-2.1-UC.safetensors')
+        self.assertEqual(make_image.pick_turbo(None, ['x.safetensors', 'a/Qwen-Image-2.1-turbo.safetensors']),
+                         'a/Qwen-Image-2.1-turbo.safetensors')
+        with self.assertRaises(ValueError):
+            make_image.pick_turbo(None, ['qwen-edit-turbo.safetensors'])
+        job = make_image.graph('p', 'm', 't', 'v', 1, 64, 64, 8, 'lora', ['a.png', 'b.png'])
+        self.assertEqual(job['5']['inputs']['images.image_2'], ['22', 0])
+        self.assertEqual(job['4']['inputs']['model'], ['10', 0])
+        try:
+            import server
+        except ImportError as exc:
+            self.skipTest(f'server needs fastapi: {exc}')
+        saved = server.settings
+        server.settings = lambda: dict(handoff=dict(when='local', before=['true'], after=[], lock_file=''))
+        try:
+            self.assertIsNotNone(server.handoff_for('ui/make_image.py', None, {}))
+            values = dict(online=True, family='claude')
+            self.assertIsNone(server.handoff_for('tools/workbench.py', 'doctor', values))
+            self.assertIsNotNone(server.handoff_for('tools/workbench.py', 'doctor', values, 'local'))
+        finally:
+            server.settings = saved
+
+
 class DownloadProgress(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

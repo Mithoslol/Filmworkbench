@@ -8,6 +8,7 @@ It never edits a plan, a prompt or a picture.
 import argparse
 import asyncio
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -24,6 +25,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
+import auth  # noqa: E402
+import chat as chats  # noqa: E402
 import comfy_watch  # noqa: E402
 import downloads  # noqa: E402
 import projects  # noqa: E402
@@ -70,7 +73,7 @@ class Bus:
 
 
 bus = Bus()
-config = dict(comfy_url='http://127.0.0.1:8188')
+config = dict(comfy_url='http://127.0.0.1:8188', screen_url='http://127.0.0.1:8790')
 runner = Runner(DATA, bus.emit)
 SCHEMA = {}
 watches = {}                       # run id -> downloads.Watch
@@ -104,6 +107,8 @@ def settings():
 def uses_comfy(script, command, values):
     """Commands that render or ask the running ComfyUI. Only these get the handoff commands."""
     online = bool(values.get('online'))
+    if script == 'ui/make_image.py':
+        return True
     if script == 'tools/workbench.py':
         return command in ('next', 'run') or (command in ('check', 'doctor', 'setup') and online)
     if script == 'film.py':
@@ -127,11 +132,13 @@ def family_of(values):
     return values.get('family')
 
 
-def handoff_for(script, command, values):
+def handoff_for(script, command, values, caller=None):
+    """caller is the chat agent that asked. A local one sits on the card itself, so it counts as a local film."""
     h = settings()['handoff']
     if h['when'] == 'off' or not (h['before'] or h['after'] or h['lock_file']) or not uses_comfy(script, command, values):
         return None
-    if h['when'] == 'local' and family_of(values) != 'local':
+    # A picture always needs the card for ComfyUI, whatever film it is for.
+    if h['when'] == 'local' and not (script == 'ui/make_image.py' or caller == 'local' or family_of(values) == 'local'):
         return None
     return dict(before=list(h['before']), after=list(h['after']), lock_file=h['lock_file'])
 
@@ -183,13 +190,17 @@ runner.on_finish.append(_after)
 
 @asynccontextmanager
 async def lifespan(_app):
-    global watch
+    global watch, chat
     bus.loop = asyncio.get_running_loop()
     load_schema()
     watch = comfy_watch.ComfyWatch(config['comfy_url'], bus.emit, resolver)
     watch.start()
     threading.Thread(target=gpu_loop, daemon=True).start()
+    chat = chats.Chat(auth.home() / 'chats', ROOT, config['screen_url'], chat_config())
+    chat.listeners.append(chat_emit)
+    auth.password()                                    # made on first start
     yield
+    chat.close()
     watch.stop()
 
 
@@ -279,7 +290,7 @@ def run(body: dict):
         watcher = models
     try:
         run = runner.start(SCHEMA, script, command, values, label=body.get('label'),
-                           handoff=handoff_for(script, command, values))
+                           handoff=handoff_for(script, command, values, body.get('caller')))
     except Refused as exc:
         _bad(exc)
     if watcher is not None:
@@ -333,8 +344,131 @@ def get_settings():
     return settings()
 
 
+def require_password(request):
+    if not auth.allowed(request.cookies, request.headers):
+        raise HTTPException(401, 'Password needed')
+
+
+@app.get('/api/auth')
+def auth_state(request: Request):
+    return dict(ok=auth.allowed(request.cookies, request.headers), file=str(auth.password_file()))
+
+
+@app.post('/api/auth/login')
+def login(body: dict):
+    if not auth.same(body.get('password'), auth.password()):
+        time.sleep(1)                                  # slows down guessing
+        raise HTTPException(403, 'Wrong password')
+    answer = JSONResponse(dict(ok=True))
+    answer.set_cookie(auth.COOKIE, auth.token(), max_age=30 * 86400, httponly=True, samesite='strict', path='/')
+    return answer
+
+
+# ================================================================================================ chat
+def chat_config():
+    try:
+        return json.loads((auth.home() / 'chat.json').read_text('utf8'))
+    except (OSError, ValueError):
+        return {}
+
+
+chat_subs = []          # the browsers that are logged in and listen
+
+
+def chat_emit(event):
+    for q in list(chat_subs):
+        if bus.loop:
+            bus.loop.call_soon_threadsafe(q.put_nowait, json.dumps(event, ensure_ascii=False))
+
+
+@app.get('/api/chat/state')
+def chat_state(request: Request):
+    require_password(request)
+    return chat.state()
+
+
+@app.get('/api/chat/events')
+async def chat_events(request: Request):
+    require_password(request)
+    q = asyncio.Queue()
+    chat_subs.append(q)
+
+    async def gen():
+        try:
+            yield ': open\n\n'
+            while not await request.is_disconnected():
+                try:
+                    yield f'data: {await asyncio.wait_for(q.get(), 15)}\n\n'
+                except asyncio.TimeoutError:
+                    yield ': still here\n\n'
+        finally:
+            chat_subs.remove(q)
+    return StreamingResponse(gen(), media_type='text/event-stream', headers={'Cache-Control': 'no-cache'})
+
+
+def _chat(request, act):
+    require_password(request)
+    try:
+        act()
+    except (ValueError, OSError) as exc:
+        _bad(exc)
+    return dict(ok=True)
+
+
+@app.post('/api/chat/send')
+def chat_send(body: dict, request: Request):
+    return _chat(request, lambda: chat.send(body.get('agent'), body.get('text'), body.get('mode') or 'ask'))
+
+
+@app.post('/api/chat/answer')
+def chat_answer(body: dict, request: Request):
+    return _chat(request, lambda: chat.answer(body.get('id'), bool(body.get('allow')), bool(body.get('always')),
+                                              body.get('answers'), body.get('message') or ''))
+
+
+@app.post('/api/chat/stop')
+def chat_stop(body: dict, request: Request):
+    if body.get('agent') not in chats.AGENTS:
+        _bad('Choose claude, codex or local')
+    return _chat(request, lambda: chat.stop(body['agent']))
+
+
+@app.post('/api/chat/reset')
+def chat_reset(body: dict, request: Request):
+    if body.get('agent') not in chats.AGENTS:
+        _bad('Choose claude, codex or local')
+    return _chat(request, lambda: chat.reset(body['agent']))
+
+
+def restart_later():
+    """Start the screen again with the same options, so that changes in ui/*.py take effect."""
+    time.sleep(.5)
+    chat.close()
+    watch.stop()
+    if os.name == 'nt':                  # execv on Windows breaks paths with spaces and detaches the console
+        subprocess.Popen([sys.executable] + sys.argv)
+        os._exit(0)
+    os.execv(sys.executable, [sys.executable] + sys.argv)
+
+
+@app.post('/api/restart')
+def restart(request: Request):
+    require_password(request)
+    if runner.busy:
+        _bad('A command is running. Restart the screen when it has ended.')
+    if chat.busy():
+        _bad('The chat is still working. Wait or press Stop first.')
+    checked = subprocess.run([sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import server',
+                              str(HERE)], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    if checked.returncode:                              # a broken change would leave no screen at all
+        _bad('The screen would not start again:\n' + checked.stderr[-1500:])
+    threading.Thread(target=restart_later, daemon=True).start()
+    return dict(ok=True)
+
+
 @app.put('/api/settings')
-def put_settings(body: dict):
+def put_settings(body: dict, request: Request):
+    require_password(request)
     h = body.get('handoff') or {}
     if h.get('when') not in ('off', 'local', 'always'):
         _bad('when must be off, local or always')
@@ -355,7 +489,8 @@ def put_settings(body: dict):
 
 
 @app.post('/api/settings/test-handoff')
-def test_handoff():
+def test_handoff(request: Request):
+    require_password(request)
     h = settings()['handoff']
     if not (h['before'] or h['after']):
         _bad('No handoff commands saved yet')
@@ -469,11 +604,15 @@ def main():
     parser.add_argument('--comfy-url', default='http://127.0.0.1:8188', help='ComfyUI address for progress and previews')
     a = parser.parse_args()
     config['comfy_url'] = a.comfy_url
+    os.environ['FILMWORKBENCH_COMFY_URL'] = a.comfy_url            # for the picture script
+    config['screen_url'] = f"http://{'127.0.0.1' if a.host in ('0.0.0.0', '::') else a.host}:{a.port}"
     if a.host not in ('127.0.0.1', 'localhost', '::1'):
-        print(f'WARNING: anyone who reaches {a.host}:{a.port} can run commands on this computer.', file=sys.stderr)
+        print(f'WARNING: anyone who reaches {a.host}:{a.port} can run Filmworkbench commands on this computer. '
+              'The chat and the handoff commands ask for the password.', file=sys.stderr)
     import uvicorn
     print(f'Filmworkbench screen: http://{a.host}:{a.port}', flush=True)
-    uvicorn.run(app, host=a.host, port=a.port, log_level='warning')
+    print(f'Password for the chat: the file {auth.password_file()}', flush=True)
+    uvicorn.run(app, host=a.host, port=a.port, log_level='warning', timeout_graceful_shutdown=3)
 
 
 if __name__ == '__main__':

@@ -20,6 +20,7 @@ SCRIPTS = {
     'tools/trial_voice.py': 'Trial',
     'tools/wb_speech.py': 'Tools',
     'tools/wb_pauses.py': 'Tools',
+    'ui/make_image.py': 'Pictures',
     'setup_models.py': 'Setup',
     'doctor.py': 'Recipes (older)',
     'film.py': 'Recipes (older)',

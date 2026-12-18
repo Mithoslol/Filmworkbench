@@ -17,6 +17,7 @@
     <a href="#/recipes" data-nav="recipes"><i>☰</i>Recipes (older)</a>
     <a href="#/commands" data-nav="commands"><i>⌘</i>All commands</a>
     <a href="#/history" data-nav="history"><i>↺</i>History</a>
+    <button class="nav-chat" onclick="chatToggle()"><i>✦</i>Chat</button>
     <div class="nav-sep"></div>
     <div id="side-comfy" class="side-box"></div>
     <div id="side-gpu" class="side-box"></div>
@@ -25,10 +26,12 @@
   <main id="main"></main>
 </div>
 <div id="dock" class="hidden"></div>
+<div id="chat"></div>
 <div id="toasts"></div>
 <div id="modal-root"></div>
 <script src="app.js"></script>
 <script src="dock.js"></script>
 <script src="fixes.js"></script>
+<script src="chat.js"></script>
 </body>
 </html>
