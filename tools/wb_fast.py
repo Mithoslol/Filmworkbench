@@ -260,6 +260,7 @@ def run_pmd(p,plan,records,job,root,out):
     result=out/'film.mp4'
     B.ff('-i',path,'-vf',f'trim=start_frame={a}:end_frame={a+n},setpts=PTS-STARTPTS',
          '-af',f'aresample=48000,atrim=start_sample={a*2000}:end_sample={(a+n)*2000},asetpts=PTS-STARTPTS',
+         '-r','24',
          '-colorspace','bt709','-color_range','tv','-color_trc','bt709','-color_primaries','bt709',
          '-c:v','libx264','-preset','fast','-crf','17','-c:a','aac','-b:a','192k',result)
     B.probe(result,n,1344,768)
