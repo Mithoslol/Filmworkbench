@@ -312,6 +312,7 @@ def run_job(p,plan,records,job,root,out):
         a=int(i>0)
         ff('-i',path,'-vf',f'trim=start_frame={a}:end_frame={a+n},setpts=PTS-STARTPTS',
            '-af',f'aresample=48000,atrim=start_sample={a*2000}:end_sample={(a+n)*2000},asetpts=PTS-STARTPTS',
+           '-r','24',   # ffmpeg 7.1 gives the last trimmed frame no duration: the average rate would miss 24
            '-colorspace','bt709','-color_range','tv','-color_trc','bt709','-color_primaries','bt709',
            '-c:v','libx264','-preset','fast','-crf','17','-c:a','aac','-b:a','192k',result)
         probe(result,n,1344,768)
