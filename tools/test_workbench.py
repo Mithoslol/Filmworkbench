@@ -376,6 +376,7 @@ class FilmTests(unittest.TestCase):
         for d in ('input','output'):(folder/d).mkdir()
         with patch.object(wb,'doctor'),patch.object(wb,'run_job',return_value=(folder/'opening.png',None)) as run_job:
             cli('approve',*by)
+            plan=wb.load(folder/'production.json')
             def refused():
                 for cmd in (['check'],['next','--comfy-root',str(folder),*by]):
                     with self.assertRaisesRegex(ValueError,'Scene 1 lists more than nine reference pictures'):cli(*cmd)

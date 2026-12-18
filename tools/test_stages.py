@@ -237,14 +237,14 @@ class Film(unittest.TestCase):
 
     def test_failed_steps_run_again_in_a_new_folder(self):
         self.start('--stage','1')
-        self.accept('preview')
+        self.cli('accept','--job','preview',*self.by,'--issue','Check the door at 00:04')
         self.cli('stage','--to','2')
+        render=wb.run_job
         for job,error in (('s2-0-1',wb.RenderFailed('CUDA')),('master',RuntimeError('ffmpeg'))):
             def fail(p,plan,records,j,root,out):
                 if jobs.key(j)==job:raise error
-                f=out/'file'
-                with f.open('xb') as h:h.write(b'x')
-                return f,None
+                self.assertFalse((out/'file').exists())
+                return render(p,plan,records,j,root,out)
             with patch.object(wb,'run_job',fail):
                 with self.assertRaises(RuntimeError):self.run_on()
             first=self.state()['records'][job]['id']
@@ -265,6 +265,9 @@ class Film(unittest.TestCase):
             r=self.state()['records'][job]
             self.assertNotEqual(r['id'],first)
             self.assertNotIn('failure',r)
+            self.assertIn('Check the door',self.cli('status'))
+        self.accept('master')
+        self.assertEqual(self.state()['delivered']['open_issues'][0]['text'],'Check the door at 00:04')
 
     def test_cuda_error_without_backend_flag_needs_review(self):
         self.start()

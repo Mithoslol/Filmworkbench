@@ -132,13 +132,24 @@ The checks have limits, so that they don't eat the time:
 
 | When | What is checked |
 |---|---|
-| **1. Plan** | Dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
+| **1. Plan** | Compare the [scene openings](#scene-openings-in-check-1) together. Check dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
 | **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? |
 | **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Do faces, hands and objects stay right? Are all words there, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
 | **4. Every finished scene**, as a whole | Cuts and joins: actions shown twice, jumps in position, light or speed. Do this while the next scene renders. |
-| **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what the story is and where they stumbled. Then they judge the pauses (below). Only then do they read the plan and compare. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
+| **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what they understood, felt and stumbled over. Then they judge the pauses (below). Only then do they read the plan and compare their first impressions with the intended effect of each scene. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
 
 Check 5 works best that way round: in a test on six films, a reviewer who watched first, with a transcript, found 16 of 28 faults the director had named. An earlier check that started with the plan, without a transcript, found none fully and six in part. The first reviewer also named many faults that didn't matter.
+
+### Scene openings, in check 1
+
+Before making pictures, put the openings in story order in `plan.md`. Use one row per scene. A continuation picks up the action in the same scene.
+
+| Scene | Opening shot | First action in the space | First cut, if any | What the viewer should understand or feel |
+|---|---|---|---|---|
+| 1 | Wide view down the station stairs | Two sisters race down the steps | The guard raises his whistle | They might miss the train. |
+| 2 | Wide view along the platform | One boards, the other stops at the open door | Their hands part as she steps back | One sister has chosen to stay. |
+
+Read the openings together. If the same arrangement recurs, what does the repetition tell us? Keep a deliberate echo. If only the backdrop changes, find an action that belongs to this place. Check that the audience can see or hear what leads to each turn. The director makes these choices in the existing plan round.
 
 ### Pauses, in check 5
 
@@ -163,7 +174,7 @@ A reviewer who is only told to look for faults misses things. So the worker writ
 | **Furniture** | Does the counter reach the standing woman at the same point of the body in the first wide shot and in this one? |
 | **Room** | Same door, window and lamp in the same place as in the first wide shot? Is the door still open or shut as before? |
 | **Place** | Is each person where the clip before left them, still sitting or standing? |
-| **Prop** | Same object in the first close-up and in this one: size, parts, lid open or shut, what is inside? Who holds it? |
+| **Prop** | Same object in the first close-up and in this one: size, parts, lid open or shut, what is inside? Who holds it? If she lifts a bottle to her lips, does the movement look continuous across the cut? |
 | **Reaction** | After his line, do her eyes move down to the watch, as planned? |
 | **Meaning** | Can the person really see what they react to? Does the photograph face them? |
 

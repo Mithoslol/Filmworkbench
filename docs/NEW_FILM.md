@@ -17,10 +17,12 @@ The runner, `tools/workbench.py`, doesn't plan and contains no language model. I
 | `next PROJECT` | Do the next job, e.g. render one clip |
 | `run PROJECT` | Do all technical jobs until somebody has to look |
 | `accept` / `retry PROJECT --job KEY` | Record the decision about a result |
+| `replan PROJECT --note "..."` | Explain an edit to the sequence of remaining clips |
+| `issue PROJECT --job KEY --by FAMILY/name --note "..."` | Add a finding about an accepted result, e.g. after watching a whole scene |
 | `stage PROJECT --to N` | Change how far the film goes |
 | `quick-hd PROJECT` | Export a [1080p CPU copy](STAGES.md#quick-hd) of an accepted stage 1 preview |
 
-`next` and `run` need `--comfy-root` unless `setup` has saved it. Decisions need `--by` and `--note`. `--by` is `FAMILY/name`, e.g. `claude/reviewer-3`, or `user` in a guided film.
+`next` and `run` need `--comfy-root` unless `setup` has saved it. Review decisions need `--by` and `--note`. `--by` is `FAMILY/name`, e.g. `claude/reviewer-3`, or `user` in a guided film. The director records a `retry` or `replan` with `--note`.
 
 ## 1. Create the project
 
@@ -40,6 +42,8 @@ Before choosing shots, consider [what the characters can do only in this place](
 
 Write `plan.md`: story, style, floor map of each room, characters, the prop table, and every clip with its visible end state and dialogue. Test each important action: can it be shown in ten seconds? Simplify if not, but keep the point of the scene.
 
+Include the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. During check 1, read them together and check how the first shot, action and cut support each scene’s intended effect. Adjust any unintended repetition in the same plan round.
+
 Then fill in `production.json`. A *scene* is a chain of clips in one place. A *shot* is one generated clip and may contain cuts.
 
 ```json
@@ -51,7 +55,7 @@ Then fill in `production.json`. A *scene* is a chain of clips in one place. A *s
 
 - `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then the empty views of the room, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages. H3 takes at most nine `refs` per scene, and the runner refuses more.
 - `frames` is 124, 141, 158 … 345 (24 per second). A continuation repeats 56 frames, so its new part is 56 shorter.
-- `"voices": ["anna.wav"]` lists up to three voice samples per clip; the first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)), and the runner stops if the entry is missing. Use `[]` if everyone in the clip speaks for the first time. `"voice_samples": false` at the top level turns the rule off. Add a file name only when the sample exists, which is after the first accepted talking clip ([step 4](#4-clips-stage-1)). `check` and `next` stop with "Missing project input" for a listed file that isn't there.
+- `"voices": ["anna.wav"]` lists up to three voice samples per clip. The first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)). If all speakers in a later clip are new, set `"voices": []` and name them in the same shot, e.g. `"voice_debut": "station guard"`. Add a sample path only after the file exists ([step 4](#4-clips-stage-1)). Keep the Quality default `"voice_samples": true`. Any exception must be agreed in the plan before approval.
 - Before approval, check [visible frames per scene](STAGES.md#planning-numbers) for 1080p or 4K, even if you start with stage 1 and plan to upgrade later. Six clips of 243 frames are a tested guide. Six of 345 exceed the stage 2 limit.
 
 Have a fresh reviewer read the plan. [Check 1](FILM_RULES.md#6-the-five-checks-must) allows one correction round. Record the actual decision after review.
@@ -60,7 +64,18 @@ Have a fresh reviewer read the plan. [Check 1](FILM_RULES.md#6-the-five-checks-m
 python tools/workbench.py approve projects/watch --by claude/plan-reviewer --note "what they found"
 ```
 
-After approval `plan.md` is fixed. Keep later corrections in `corrections.md`. Prompts, seeds and pictures of clips that aren't rendered yet can still change.
+Approval fixes `plan.md`, the brief, review mode, family, production and image routes, stage 1 format and voice policy. Read `production.json` again after approval. Keep the assigned `clip_id` on each shot. Adjust pending prompts, seeds and pictures freely. Record corrections in `corrections.md`.
+
+### Change the remaining action
+
+When combining, dropping, adding or moving clips, edit the remaining shots in `production.json`. Keep the surviving IDs, omit the ID on a new shot and remove empty scenes. For a change to an existing take, first use [retry](#4-clips-stage-1). The director updates the plan of work in the same session, without a new approval round or a wait for the user in autonomous mode.
+
+```sh
+python tools/workbench.py replan projects/watch --note "The first clip already shows the exit. Drop the second clip to avoid repeating it."
+python tools/workbench.py status projects/watch
+```
+
+The runner detects a changed sequence and asks for this note before proceeding. Describe why and where the original action now happens, or why it was cut. The initial plan and each change remain in `progress.json`. Older projects without IDs compare clip counts per scene and keep their original voice policy. The supplied hardware trial keeps its fixed template.
 
 ## 3. Pictures
 
@@ -83,6 +98,8 @@ After review choose **one** of the following actions, using the real reviewer an
 ```sh
 python tools/workbench.py accept projects/watch --job s1-0-0 --by claude/reviewer-1 --note "what they saw"
 ```
+
+For **every remaining issue**, including a check you could not perform, append `--issue "00:04 the watch lid jumps at the cut"` to `accept` or `approve`. Repeat the flag for separate issues. A general `--note` alone does not create a finding. If check 4 reveals a new problem in an accepted clip, use `issue` with its job, reviewer and observation. The film can continue with open items. To close one after checking a fix, use `accept` on the reviewed result with `--resolve 1` (repeat per number from `status`) and explain the evidence in `--note`. Replacing the result that confirmed the fix reopens it.
 
 For a retry, give the reason and the intended change.
 
@@ -110,7 +127,7 @@ python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language DIALOGUE_CODE
 
 Give the reviewer the room map, the prop table, the marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. That is the whole list.
 
-After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer goes through all of it without knowing the plan, then compares it with the plan, including both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
+After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer records their first impressions from the pictures and transcript alone and judges the pauses. Only then share the plan, questions, replans and open findings from `status`. Compare those impressions with each scene’s intended effect and check both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
 
 Prepare the film transcript for check 5. Use a fresh folder per version (`preview-try1`, `master-try1`, `final4k-try1`, etc.). Leave the `pauses` subfolder for `list` to create. Reports and cut files must also have unused paths.
 
@@ -154,6 +171,8 @@ python tools/workbench.py accept projects/watch --job master --by claude/worker 
 If decoding a scene fails, find the cause and `retry` once. If it fails again, `decode-fallback PROJECT --by ... --note "cause"` joins the single clips instead. Look at each join before you accept that.
 
 ## 6. Deliver
+
+Read `status` and include `delivered.open_issues` and `delivered.replans` from `progress.json` in the handover. Check the original time marks against the delivered edit. An item marked for recheck comes from a replaced attempt. Identify any remaining uncertainty.
 
 Check the actual ending of **every file you hand over** for the “MiniMax H3” credit. The runner adds it to the last 48 frames of `preview`, `master` and `final4k`. A `preview` built by an older version has none. Resolve missing credits before sharing. Keep internal originals intact.
 

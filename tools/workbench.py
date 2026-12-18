@@ -12,6 +12,7 @@ except ModuleNotFoundError:sys.exit('Filmworkbench: Python module numpy is missi
 from wb_graph import GRAPHS, requirements, api
 import wb_setup
 import wb_fast
+import wb_review as review
 import wb_quick_hd
 from wb_receipt import load, save, sha
 from wb_backend import RenderFailed
@@ -80,7 +81,7 @@ def doctor(a,plan=None):
     if result['issues']:raise ValueError('Resolve the listed issues. No models were installed.')
 
 def attestation(a,plan):
-    if not a.note or not a.by:raise ValueError('Record actual review with --by and --note')
+    if not (a.note or '').strip() or not a.by:raise ValueError('Record actual review with --by and --note')
     expected='user' if plan['review']=='guided' else plan['family']+'/'
     if not (a.by=='user' if expected=='user' else a.by.startswith(expected) and len(a.by)>len(expected)):
         raise ValueError('Reviewer must be user (guided) or FAMILY/reviewer-id (autonomous)')
@@ -202,10 +203,12 @@ def run(a):
         plan=load(p/'production.json')
         st=load(p/'progress.json')
         jobs=schedule(plan)
+        validate(p,plan,st,jobs,'run')
         job=checked(p,plan,st,jobs) if st.get('plan') else None
         if job:
             r=st['records'].get(key(job))
             if r and 'file' in r:
+                review.report(st)
                 print(key(job),'review '+r['file'],'- then accept or retry')
                 return
             pending=unconfirmed_submission(p,key(job),r)
@@ -218,6 +221,13 @@ def run(a):
         project(a)
         if job is None:return
 
+def validate(p,plan,st,jobs,cmd):
+    if not st.get('plan'):return
+    if cmd not in ('retry','replan','stage'):check_assembly_inputs(st['records'],jobs)
+    review.guard(p,plan,st,cmd)
+    if plan['mode']=='quality' and target(plan)!=st.get('stage',target(st['plan']['initial'])):
+        raise ValueError('Change the target only with: workbench.py stage PROJECT --to 1|2|3')
+
 def project(a):
     if a.cmd=='run':return run(a)
     p=a.project.resolve()
@@ -225,7 +235,11 @@ def project(a):
     jobs=schedule(plan)
     st=load(p/'progress.json')
     records=st['records']
-    def persist():save(p/'progress.json',st)
+    def persist():
+        review.handover(st)
+        save(p/'progress.json',st)
+    if a.cmd=='status':review.report(st)
+    validate(p,plan,st,jobs,a.cmd)
     def unsent(j):
         """True until ComfyUI has been handed this attempt of a clip. Until then its inputs can still be refused."""
         r=records.get(key(j))
@@ -247,7 +261,11 @@ def project(a):
     if a.cmd=='approve':
         if st.get('plan'):raise ValueError('Plan already approved. Update pending prompts and log corrections.')
         if not (p/'plan.md').read_text('utf8').strip():raise ValueError('Write plan.md')
-        st['plan']=dict(sha=sha(p/'plan.md'),review=attestation(a,plan),initial=copy.deepcopy(plan))
+        decision=attestation(a,plan)
+        review.prepare(p,plan,st)
+        st['plan']=dict(sha=sha(p/'plan.md'),review=decision,initial=copy.deepcopy(plan),
+                        clip_ids=bool(st.get('review_version') and not plan.get('trial_join')))
+        review.record(st,'plan',decision,a.issue)
         if plan['mode']=='quality':st['stage']=target(plan)
         persist()
         return
@@ -264,14 +282,21 @@ def project(a):
     if not st.get('plan'):
         if a.cmd=='status':print('Plan review required');return
         raise ValueError('Review plan.md, then approve')
-    if plan.get('trial_join',False)!=st['plan']['initial'].get('trial_join',False):
-        raise ValueError('trial_join is fixed at plan approval')
-    if st['plan']['sha']!=sha(p/'plan.md') or any(plan.get(f)!=st['plan']['initial'].get(f) for f in ('brief','family','review','mode','s1_format')):
-        raise ValueError('Approved story, brief, mode, s1_format and reviewer family are fixed')
-    if plan['mode']=='quality' and target(plan)!=st.get('stage',target(st['plan']['initial'])):
-        raise ValueError('Change the target only with: workbench.py stage PROJECT --to 1|2|3')
     # A missing later master must not prevent a CPU copy of the intact stage 1 film.
     job=checked(p,plan,st,jobs,through_preview=a.cmd=='quick-hd')
+    if a.cmd=='replan':
+        review.replan(p,plan,st,a.note)
+        persist()
+        review.report(st)
+        return
+    if a.cmd=='issue':
+        if not records.get(a.job,{}).get('accepted'):
+            raise ValueError('Use an accepted job for a later observation.')
+        review.record(st,a.job,attestation(a,plan),[a.note])
+        persist()
+        review.report(st)
+        return
+    if a.cmd=='quick-hd' or (a.cmd=='next' and job is None):review.report(st)
     def export_hd():
         if plan['mode']!='quality':raise ValueError('Quick HD requires a quality project with stage 1.')
         frames=sum(visible('quality',i,s) for scene in plan['scenes'] for i,s in enumerate(scene['shots']))
@@ -301,9 +326,11 @@ def project(a):
     if a.cmd=='accept':
         if name!=a.job or not r or 'file' not in r:raise ValueError('No matching review candidate')
         r['accepted']=attestation(a,plan)
+        review.record(st,name,r['accepted'],a.issue,a.resolve)
         if job==jobs[-1]:
             st['delivered']=dict(sha=r['file_sha'],elapsed_since_init_s=time.time()-st['started'])
         persist()
+        review.report(st)
         print(name,r['file'])
         if name=='preview' and plan.get('trial_join') and target(plan)==1:
             # Keep the reviewed scene and recover the optional CPU export independently.
@@ -341,6 +368,7 @@ def project(a):
     # submission instead reuses its ticket and fetches the same job.
     if r and needs_retry(r):raise ValueError(failure_message(name,r))
     if not r:
+        review.voice_exception(plan,st,job)
         voice_gate(plan,job)
         r=dict(binding=binding(p,plan,job),id=uuid.uuid4().hex,started=time.time())
         if job[0]=='s1decode':r['parents']=[records[f's1-0-{i}']['latent_sha'] for i in range(2)]
@@ -370,6 +398,7 @@ def project(a):
     if job[0] in ('s1decode','s2','decode','uhd','uhddec'):
         r['accepted']=dict(by='technical',note='Decoded media and checked format, frame count and expected streams')
     persist()
+    if 'accepted' not in r:review.report(st)
     print(name,path, 'technical check passed' if 'accepted' in r else 'review required')
 
 def main(argv=None):
@@ -377,7 +406,10 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest='cmd',required=True)
     sub.add_parser('quick-hd',help='enlarge an accepted stage 1 film to 1080p on the CPU').add_argument('project',type=Path)
-    for cmd in ('setup','init','doctor','approve','status','check','next','run','accept','retry','stage','decode-fallback'):
+    change=sub.add_parser('replan',help='record a change to the remaining clip sequence and continue')
+    change.add_argument('project',type=Path)
+    change.add_argument('--note',required=True,help='reason and where each affected action went')
+    for cmd in ('setup','init','doctor','approve','status','check','next','run','accept','retry','issue','stage','decode-fallback'):
         p=sub.add_parser(cmd)
         if cmd not in ('setup','doctor'):p.add_argument('project',type=Path)
         if cmd in ('setup','init','doctor'):
@@ -406,10 +438,14 @@ def main(argv=None):
         if cmd in ('setup','check','doctor'):
             p.add_argument('--online',action='store_true')
             p.add_argument('--verify',action='store_true')
-        if cmd in ('approve','next','run','accept','retry','decode-fallback'):
+        if cmd in ('approve','next','run','accept','retry','issue','decode-fallback'):
             p.add_argument('--by')
             p.add_argument('--note')
-        if cmd in ('accept','retry'):p.add_argument('--job',required=True)
+        if cmd in ('accept','retry','issue'):p.add_argument('--job',required=True)
+        if cmd in ('approve','accept'):
+            p.add_argument('--issue',action='append',default=[],help='open observation with time and effect (repeatable)')
+        if cmd=='accept':
+            p.add_argument('--resolve',type=int,action='append',default=[],help='verified issue number from status (repeatable)')
     a=parser.parse_args(argv)
     if a.cmd=='setup':
         choice=wb_setup.configure(a)
@@ -421,8 +457,9 @@ def main(argv=None):
         wb_setup.apply(plan)
         a.project.mkdir(parents=True)
         save(a.project/'production.json',plan)
-        save(a.project/'progress.json',dict(started=time.time(),records={}))
+        save(a.project/'progress.json',dict(started=time.time(),records={},review_version=1))
         print('Write plan.md and complete production.json.')
+        print('For films, compare scene openings and intended viewer reactions together in plan review.')
         return
     if not (a.project/'production.json').is_file():raise ValueError(f'No film project at {a.project}')
     lock=a.project/'controller.lock'
