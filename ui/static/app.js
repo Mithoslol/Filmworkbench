@@ -152,12 +152,15 @@ const SAFETY = {
 };
 
 // One field for one argparse argument. vals is changed in place.
-function argField(arg, vals, changed) {
+// extra (optional): {placeholder, note, check(value)} from the project, for example what --by must look like.
+function argField(arg, vals, changed, extra) {
   const label = arg.positional ? arg.dest.toUpperCase() : arg.flag;
   const def = arg.default !== null && arg.default !== false && arg.default !== undefined && !(Array.isArray(arg.default) && !arg.default.length)
     ? `default: ${Array.isArray(arg.default) ? arg.default.join(" ") : arg.default}` : "";
   const hint = [arg.help, def, arg.metavar && !arg.positional ? `value: ${arg.metavar}` : ""].filter(Boolean).join(" · ");
-  const set = (v) => { if (v === "" || v === undefined) delete vals[arg.dest]; else vals[arg.dest] = v; changed(); };
+  const warn = extra && extra.note ? h("span", { class: "hint" }, extra.note) : null;
+  const judge = () => { if (warn && extra.check) warn.style.color = vals[arg.dest] && !extra.check(vals[arg.dest]) ? "var(--err)" : ""; };
+  const set = (v) => { if (v === "" || v === undefined) delete vals[arg.dest]; else vals[arg.dest] = v; judge(); changed(); };
   if (arg.kind === "flag") {
     return h("label", { class: "chk" }, h("input", { type: "checkbox", checked: !!vals[arg.dest], onchange: (e) => set(e.target.checked || undefined) }),
       h("span", {}, h("span", { class: "mono" }, label), hint ? h("small", {}, hint) : null));
@@ -179,7 +182,7 @@ function argField(arg, vals, changed) {
     input = h("textarea", { value: vals[arg.dest] ?? "", oninput: (e) => set(e.target.value) });
   } else {
     input = h("input", { type: arg.kind === "int" || arg.kind === "float" ? "number" : "text", step: arg.kind === "float" ? "any" : null,
-      value: vals[arg.dest] ?? "", placeholder: arg.metavar || (arg.kind === "path" ? "path" : ""), oninput: (e) => set(e.target.value) });
+      value: vals[arg.dest] ?? "", placeholder: (extra && extra.placeholder) || arg.metavar || (arg.kind === "path" ? "path" : ""), oninput: (e) => set(e.target.value) });
   }
   // An option whose help shows "--flag=" can be passed with an empty value (for example --llm-server= forgets it).
   const empty = !arg.positional && arg.kind !== "flag" && (arg.help || "").includes(`${arg.flag}=`)
@@ -187,9 +190,10 @@ function argField(arg, vals, changed) {
       if (e.target.checked) { vals[arg.dest] = ""; input.disabled = true; } else { delete vals[arg.dest]; input.disabled = false; } changed(); } }), `pass ${arg.flag}= (empty)`)
     : null;
   if (vals[arg.dest] === "" && empty) input.disabled = true;
+  judge();
   const wide = ["note", "brief"].includes(arg.dest) || arg.kind === "append" || (arg.kind === "list" && arg.choices);
   return h("label", { class: `f ${wide ? "wide" : ""}` }, h("span", {}, h("span", { class: "mono" }, label), arg.required ? h("span", { style: { color: "var(--err)" } }, " *") : null),
-    input, empty, hint ? h("span", { class: "hint" }, hint) : null);
+    input, empty, warn, hint ? h("span", { class: "hint" }, hint) : null);
 }
 
 // A form for one command. o: {script, command, preset, hide, only, runLabel, label, onDone, buttons(vals)}
@@ -211,7 +215,7 @@ function commandForm(o) {
   const groups = {};
   for (const a of spec.args) if (a.group !== null && a.group !== undefined) (groups[a.group] = groups[a.group] || []).push(a.positional ? a.dest.toUpperCase() : a.flag);
   const groupNotes = Object.values(groups).filter((g) => g.length > 1).map((g) => h("div", { class: "group-note" }, `Use only one of: ${g.join(", ")}`));
-  const fields = h("div", { class: "fields" }, args.map((a) => argField(a, vals, update)));
+  const fields = h("div", { class: "fields" }, args.map((a) => argField(a, vals, update, (o.hints || {})[a.dest])));
   const run = async () => {
     const r = await runCommand(o.script, o.command, cleanValues(vals), { label: o.label, onDone: o.onDone });
     if (r && o.onStart) o.onStart(r);
@@ -391,7 +395,8 @@ async function pageProject(main, params) {
     const pre = { project: P.path };
     const comfyRoot = setupValue("comfy_root");
     const by = plan.review === "guided" ? "user" : undefined;
-    const act = (label, command, extra = {}, intro, hint) => h("button", { title: hint || "", onclick: () => commandDialog(`${label}`, Object.assign({ script: "tools/workbench.py", command, preset: Object.assign({}, pre, extra), hide: ["project"] }), intro) }, label);
+    const hints = { by: byHint(plan) };
+    const act = (label, command, extra = {}, intro, hint) => h("button", { title: hint || "", onclick: () => commandDialog(`${label}`, Object.assign({ script: "tools/workbench.py", command, preset: Object.assign({}, pre, extra), hide: ["project"], hints }), intro) }, label);
     const tabs = [["jobs", "Jobs"], ["films", "Films"], ["plan", "Plan"], ["shots", "Shots"], ["media", "Pictures & sounds"], ["retries", "Retries & stages"], ["json", "production.json"], ["runs", "Commands"]];
     const body = h("div", {});
     main.replaceChildren(
@@ -423,7 +428,7 @@ async function pageProject(main, params) {
           P.trial ? h("button", { onclick: () => quick("tools/trial_report.py", null, pre) }, "trial report") : null)),
       h("div", { class: "tabs" }, tabs.map(([k, label]) => h("a", { class: tab === k ? "on" : "", onclick: () => { tab = k; drawTab(); $$(".tabs a").forEach((a, i) => a.classList.toggle("on", tabs[i][0] === k)); } }, label))),
       body);
-    const drawTab = () => body.replaceChildren(projectTab(tab, P, history, by));
+    const drawTab = () => body.replaceChildren(projectTab(tab, P, history, by, hints));
     drawTab();
     S.live = { project: P.path };
     updateLive();
@@ -432,11 +437,21 @@ async function pageProject(main, params) {
   await draw();
 }
 
+// What workbench.py's attestation() accepts as --by: user in a guided film, FAMILY/reviewer-id in an autonomous one.
+function byHint(plan) {
+  if (plan.review === "guided") return { note: "Guided film: --by user records your own decision.", check: (v) => v === "user" };
+  const fam = plan.family || "FAMILY";
+  return {
+    placeholder: `${fam}/reviewer-id`,
+    note: `Autonomous film: --by must be ${fam}/ and the id of the reviewer who really checked it, for example ${fam}/reviewer-1. Only a guided film accepts user.`,
+    check: (v) => v.startsWith(`${fam}/`) && v.length > fam.length + 1,
+  };
+}
 function statusBadge(s) {
   const kinds = { accepted: "ok", review: "acc", failed: "err", unconfirmed: "err", rendering: "info", started: "warn", waiting: "" };
   return badge(s, kinds[s] || "");
 }
-function projectTab(tab, P, history, by) {
+function projectTab(tab, P, history, by, hints) {
   const pre = { project: P.path };
   if (tab === "jobs") {
     const comfyJob = S.comfy && S.comfy.job && S.comfy.job.project === P.path && !S.comfy.finished ? S.comfy.job.key : null;
@@ -453,7 +468,7 @@ function projectTab(tab, P, history, by) {
           h("td", { class: "small" }, j.accepted ? h("div", {}, h("b", {}, j.accepted.by), h("div", { class: "muted" }, j.accepted.note)) : null,
             j.input_review ? h("div", { class: "faint" }, `input: ${j.input_review.by}`) : null),
           h("td", {}, h("div", { class: "col" },
-            j.status === "review" ? h("button", { class: "sm primary", onclick: () => commandDialog(`accept ${j.key}`, { script: "tools/workbench.py", command: "accept", preset: Object.assign({}, pre, { job: j.key, by }), hide: ["project"] }, "Accept only after the review. --by is the real reviewer: user in a guided film, FAMILY/reviewer-id in an autonomous one. --note says what was checked.") }, "accept…") : null,
+            j.status === "review" ? h("button", { class: "sm primary", onclick: () => commandDialog(`accept ${j.key}`, { script: "tools/workbench.py", command: "accept", preset: Object.assign({}, pre, { job: j.key, by }), hide: ["project"], hints }, "Accept only after the review. --by is the real reviewer: user in a guided film, FAMILY/reviewer-id in an autonomous one. --note says what was checked.") }, "accept…") : null,
             j.status !== "waiting" ? h("button", { class: "sm", onclick: () => commandDialog(`retry ${j.key}`, { script: "tools/workbench.py", command: "retry", preset: Object.assign({}, pre, { job: j.key }), hide: ["project"] }, "Change the prompt, seed or pictures of the take first (the agent does that in production.json). --note says what was corrected and why.") }, "retry…") : null))))),
       P.outdated.length ? h("div", { class: "note-box", style: { marginTop: "12px" } }, `Records from an older version of this film: ${P.outdated.join(", ")}. Retry the first of them.`) : null);
   }
