@@ -498,6 +498,40 @@ class PasswordAndPictures(unittest.TestCase):
         self.assertFalse(auth.allowed({auth.COOKIE: 'x'}, {'x-screen-password': 'x'}))
         self.assertFalse(auth.allowed({}, {}))
 
+    def test_delete_a_listed_project(self):
+        try:
+            import server
+        except ImportError as exc:
+            self.skipTest(f'server needs fastapi: {exc}')
+        from types import SimpleNamespace
+        from fastapi import HTTPException
+        tmp = Path(tempfile.mkdtemp()).resolve()
+        film, unlisted = tmp / 'film', tmp / 'unlisted'
+        for folder in (film, unlisted):
+            folder.mkdir()
+            (folder / 'production.json').write_text('{}')
+        saved = server.OPENED, server.runner
+        server.OPENED = tmp / 'opened.json'
+        server.OPENED.write_text(json.dumps([str(film)]))
+        server.runner = SimpleNamespace(busy=None, active=lambda: [])
+        try:
+            with self.assertRaises(HTTPException) as caught:
+                server.project_delete(dict(path=str(film), name='film'), SimpleNamespace(cookies={}, headers={}))
+            self.assertEqual(caught.exception.status_code, 401)
+            with self.assertRaises(HTTPException):
+                server.delete_project(unlisted)
+            (film / 'controller.lock').write_text('1')
+            with self.assertRaises(HTTPException):
+                server.delete_project(film)
+            self.assertTrue(film.is_dir())
+            (film / 'controller.lock').unlink()
+            server.delete_project(film)
+            self.assertFalse(film.exists())
+            self.assertTrue(unlisted.is_dir())
+            self.assertEqual(json.loads(server.OPENED.read_text()), [])
+        finally:
+            server.OPENED, server.runner = saved
+
     def test_handoff_commands_need_it(self):
         try:
             import server

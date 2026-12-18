@@ -416,7 +416,18 @@ function projectCard(p) {
       p.error ? h("div", { class: "faint small" }, p.error) : null,
       (p.errors || []).length ? h("div", { class: "small", style: { color: "var(--warn)" } }, p.errors[0]) : null,
       p.total ? h("div", { class: "col", style: { gap: "4px" } }, bar(pct, pct === 100 ? "ok" : ""), h("div", { class: "faint small" }, `${p.done}/${p.total} jobs accepted${p.next_job ? " · next " + p.next_job : ""}`)) : null,
-      h("div", { class: "faint small" }, ago(p.changed))));
+      h("div", { class: "row" }, h("div", { class: "faint small grow" }, ago(p.changed)), deleteButton(p, route))));
+}
+function deleteProject(p, done) {
+  const input = h("input", { placeholder: p.name, autocomplete: "off" });
+  modal(`Delete ${p.name}?`, h("div", { class: "col" },
+    h("div", { class: "err-box" }, `This deletes the folder with everything in it: plan, pictures, clips, films and records. There is no undo. Files in ComfyUI's own folders stay.\n${p.path}`),
+    h("label", { class: "f" }, `Type ${p.name} to confirm`, input)),
+    [["Delete", async () => { await API.post("/api/projects/delete", { path: p.path, name: input.value.trim() }); toast(`Deleted ${p.name}`, "ok"); done(); }, "danger"]]);
+  input.focus();
+}
+function deleteButton(p, done) {
+  return h("button", { class: "sm danger", onclick: (e) => { e.stopPropagation(); deleteProject(p, done); } }, "Delete…");
 }
 function setupValue(k) { return S.setup && S.setup.setup ? S.setup.setup[k] : undefined; }
 function newFilm() {
@@ -466,7 +477,8 @@ async function pageProject(main, params) {
         badge(plan.mode || "?"), P.target ? badge(`target: ${P.stage_names[P.target]}`, "acc") : null,
         badge(plan.review || "?"), badge(plan.family || "?"), plan.s1_format ? badge(plan.s1_format) : null, P.trial ? badge("trial", "acc") : null,
         P.approved ? badge(`plan approved by ${P.approved.by}`, "ok") : badge("plan not approved", "warn"),
-        P.plan_changed ? badge("plan.md changed after approval", "err") : null),
+        P.plan_changed ? badge("plan.md changed after approval", "err") : null,
+        h("div", { class: "grow" }), deleteButton(P, () => { location.hash = "#/"; })),
       h("div", { class: "faint small mono", style: { marginTop: "-10px", marginBottom: "12px" } }, P.path),
       P.errors.length ? h("div", { class: "err-box", style: { marginBottom: "12px" } }, P.errors.join("\n")) : null,
       P.errors.length ? fixBox({ status: "failed", failure: P.errors.join("\n"), project: P.path, values: {}, display: "" }, []) : null,
@@ -608,7 +620,7 @@ function drawRecipeProject(main, P) {
   const pre = { project: P.path };
   const forms = h("div", {});
   main.replaceChildren(
-    h("div", { class: "page-head" }, h("a", { href: "#/recipes" }, "← Recipes"), h("h1", {}, P.name), badge("recipe", "info"), badge(P.plan.review_mode || "")),
+    h("div", { class: "page-head" }, h("a", { href: "#/recipes" }, "← Recipes"), h("h1", {}, P.name), badge("recipe", "info"), badge(P.plan.review_mode || ""), h("div", { class: "grow" }), deleteButton(P, () => { location.hash = "#/recipes"; })),
     h("div", { class: "faint small mono", style: { marginTop: "-10px", marginBottom: "12px" } }, P.path),
     P.errors.length ? h("div", { class: "err-box" }, P.errors.join("\n")) : null,
     h("div", { class: "card" }, h("h3", {}, "Jobs"), h("table", { class: "jobs" }, h("tr", {}, ["Job", "State", "Result", "Note"].map((x) => h("th", {}, x))),

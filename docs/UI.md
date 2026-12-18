@@ -35,6 +35,8 @@ Open http://127.0.0.1:8790. Options: `--port`, and `--comfy-url` if ComfyUI is n
 
 Each form shows the exact command before it runs, and it can be copied. `retry`, `stage`, `decode-fallback` and a model download ask first.
 
+**Delete…** on a project's card or page removes its folder with everything in it, also for a project opened from elsewhere. It asks for the password and for the project's name, and there is no undo. It is refused while a command runs or the chat works, or while the project has a `controller.lock`. Files in ComfyUI's `input/` and `output/` folders stay.
+
 ## While something runs
 
 The dock at the bottom shows the command, its output, and ComfyUI's step and time per step. A live picture appears when ComfyUI sends one. The screen only listens: Filmworkbench queues its jobs without a client ID, so ComfyUI sends progress to every connected page. Whether a picture arrives depends on ComfyUI's `--preview-method` and on the node. Without one you still see the steps, and the finished clip appears in the job list.

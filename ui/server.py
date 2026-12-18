@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -533,6 +534,39 @@ def project_open(body: dict):
     return dict(path=str(p))
 
 
+def delete_project(path):
+    """Delete a listed project's folder with everything in it. There is no undo."""
+    p = _folder(path)
+    if p not in [Path(x).resolve() for x in project_folders()]:
+        raise HTTPException(403, f'{p} is not in the project list')
+    if p == ROOT or p in ROOT.parents:
+        _bad(f'{p} contains Filmworkbench itself')
+    if runner.busy or any(r.get('project') == str(p) for r in runner.active()):
+        _bad('A command is running. Delete the project when it has ended.')
+    if (p / 'controller.lock').exists():
+        _bad(f'Another command is working on this film. If it has ended, move {p}/controller.lock away.')
+    try:
+        shutil.rmtree(p)
+    except OSError as exc:
+        _bad(f'Could not delete {p}: {exc}')
+    finally:
+        remaining = [x for x in opened() if Path(x).resolve() != p]
+        if OPENED.is_file():
+            OPENED.write_text(json.dumps(remaining, indent=1), 'utf8')
+
+
+@app.post('/api/projects/delete')
+def project_delete(body: dict, request: Request):
+    require_password(request)
+    p = _folder(body.get('path') or '')
+    if body.get('name') != p.name:
+        _bad('Type the name of the project to delete it')
+    if chat.busy():
+        _bad('The chat is still working. Wait or press Stop first.')
+    delete_project(p)
+    return dict(ok=True)
+
+
 @app.get('/api/project')
 def project_state(path: str):
     p = _folder(path)
@@ -549,7 +583,6 @@ def setup_state():
     out['comfy_url'] = config['comfy_url']
     out['root'] = str(ROOT)
     out['python'] = sys.executable
-    import shutil
     out['hf'] = shutil.which('hf')
     out['ffmpeg'] = shutil.which('ffmpeg')
     return out
