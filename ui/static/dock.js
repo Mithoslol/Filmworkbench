@@ -52,7 +52,7 @@ function drawDock() {
   el.className = kind;
   document.body.classList.add("has-dock");
   const lines = run ? (S.logs[run.id] || []) : [];
-  const log = h("div", { class: "log" }, lines.slice(-300).map(([stream, text, live]) => h("div", { class: `${stream === "err" ? "err" : ""} ${live ? "live" : ""}` }, text || " ")));
+  const log = h("div", { class: "log" }, lines.slice(-300).map(([stream, text, live]) => h("div", { class: `${stream === "err" ? "err" : stream === "note" ? "note" : ""} ${live ? "live" : ""}` }, text || " ")));
   const oldLog = $(".log", el);
   const keepBottom = !oldLog || oldLog.scrollTop + oldLog.clientHeight >= oldLog.scrollHeight - 30;
   const d = S.download && run && S.download.run === run.id ? S.download : null;
@@ -63,6 +63,7 @@ function drawDock() {
         h("span", { class: `dot ${status === "running" ? "run" : status === "ok" ? "ok" : "err"}` }),
         run ? h("span", { class: "dock-cmd", title: run.display }, run.display) : h("span", { class: "dock-cmd" }, "No command from this screen is running"),
         run ? badge(status === "running" ? fmtTime(elapsed) : `${status}${run.code != null ? " · exit " + run.code : ""} · ${fmtTime(elapsed)}`, kind === "ok" ? "ok" : kind === "err" ? "err" : "info") : null,
+        run && status === "running" && run.step && run.step.startsWith("handoff") ? badge(run.step, "acc") : null,
         run && status === "running" ? h("button", { class: "sm danger", onclick: () => stopRun(run) }, dockState.stopAsked[run.id] ? "Force stop" : "Stop") : null,
         run ? h("button", { class: "sm ghost", title: "full log", onclick: () => showLog(run.id) }, "log") : null,
         h("button", { class: "sm ghost", title: "minimise", onclick: () => { dockState.min = true; localStorage.setItem("fwDockMin", "1"); drawDock(); } }, "▁"),
@@ -78,7 +79,8 @@ function drawDock() {
       d ? h("div", { class: "dock-comfy" }, h("b", {}, d.mode === "verify" ? "Verify" : "Download"), bar(d.percent), h("span", {}, `${d.percent}% · ${fmtBytes(d.got)} of ${fmtBytes(d.bytes)}`),
         d.speed ? h("span", { class: "muted" }, `${fmtBytes(d.speed)}/s`) : null, d.eta ? h("span", { class: "muted" }, `about ${fmtTime(d.eta)} left`) : null,
         (() => { const m = d.models.find((x) => !["done", "failed", "waiting", "not started", "stopped"].includes(x.phase)); return m ? h("span", { class: "faint" }, `${m.phase} ${m.file} ${m.percent}%`) : null; })()) : null,
-      run ? log : null),
+      run ? log : null,
+      run && status === "failed" && typeof fixBox === "function" ? fixBox(run, lines.slice(-30).map((l) => l[1])) : null),
     h("div", { class: "dock-side" },
       h("div", { class: "dock-thumb", onclick: () => pv && modal("Live preview", h("img", { class: "full", src: `data:${pv.mime};base64,${pv.b64}` }), [], true) },
         pv ? h("img", { src: `data:${pv.mime};base64,${pv.b64}` }) : comfyActive ? "No preview picture from this node" : "Live preview appears while ComfyUI renders"),

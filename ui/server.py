@@ -31,6 +31,11 @@ from runner import Refused, Runner  # noqa: E402
 
 DATA = ROOT / 'projects' / '.ui'
 OPENED = DATA / 'opened.json'
+SETTINGS = DATA / 'settings.json'
+
+# Handoff: your own shell commands, run before and after each command that uses ComfyUI. On a computer where a
+# local LLM and ComfyUI take turns on the graphics card, they hand the card over (docs/UI.md#handoff-commands).
+HANDOFF_DEFAULT = dict(when='off', before=[], after=[], lock_file='')
 
 
 # ============================================================================================ events
@@ -86,6 +91,49 @@ def project_folders():
 
 resolver = projects.Resolver(project_folders)
 watch = None
+
+
+def settings():
+    try:
+        saved = json.loads(SETTINGS.read_text('utf8'))
+    except (OSError, ValueError):
+        saved = {}
+    return dict(handoff=dict(HANDOFF_DEFAULT, **(saved.get('handoff') or {})))
+
+
+def uses_comfy(script, command, values):
+    """Commands that render or ask the running ComfyUI. Only these get the handoff commands."""
+    online = bool(values.get('online'))
+    if script == 'tools/workbench.py':
+        return command in ('next', 'run') or (command in ('check', 'doctor', 'setup') and online)
+    if script == 'film.py':
+        return values.get('command') in ('next', 'retry', 'recover') or (values.get('command') == 'check' and online)
+    if script == 'render_example.py':
+        return bool(values.get('run') or values.get('check'))
+    if script == 'doctor.py':
+        return online
+    return False
+
+
+def family_of(values):
+    """The director family of a command: from its project, else from its --family option."""
+    if values.get('project'):
+        folder = Path(values['project'])
+        folder = folder if folder.is_absolute() else ROOT / folder
+        try:
+            return json.loads((folder / 'production.json').read_text('utf8')).get('family')
+        except (OSError, ValueError):
+            return None
+    return values.get('family')
+
+
+def handoff_for(script, command, values):
+    h = settings()['handoff']
+    if h['when'] == 'off' or not (h['before'] or h['after'] or h['lock_file']) or not uses_comfy(script, command, values):
+        return None
+    if h['when'] == 'local' and family_of(values) != 'local':
+        return None
+    return dict(before=list(h['before']), after=list(h['after']), lock_file=h['lock_file'])
 
 
 def load_schema():
@@ -210,8 +258,10 @@ def preview_command(body: dict):
         argv = build_argv(SCHEMA, body.get('script'), body.get('command'), body.get('values') or {})
     except Refused as exc:
         _bad(exc)
+    values = body.get('values') or {}
     return dict(argv=argv, display=display(argv, sys.executable, ROOT),
-                read_only=read_only(body.get('script'), body.get('command'), body.get('values') or {}))
+                read_only=read_only(body.get('script'), body.get('command'), values),
+                handoff=handoff_for(body.get('script'), body.get('command'), values))
 
 
 @app.post('/api/run')
@@ -228,7 +278,8 @@ def run(body: dict):
             _bad(exc)
         watcher = models
     try:
-        run = runner.start(SCHEMA, script, command, values, label=body.get('label'))
+        run = runner.start(SCHEMA, script, command, values, label=body.get('label'),
+                           handoff=handoff_for(script, command, values))
     except Refused as exc:
         _bad(exc)
     if watcher is not None:
@@ -274,6 +325,44 @@ def models_plan(body: dict):
     except (Refused, ValueError, subprocess.SubprocessError, OSError) as exc:
         _bad(exc)
     return dict(models=models, bytes=sum(m['bytes'] for m in models))
+
+
+# ============================================================================================ settings
+@app.get('/api/settings')
+def get_settings():
+    return settings()
+
+
+@app.put('/api/settings')
+def put_settings(body: dict):
+    h = body.get('handoff') or {}
+    if h.get('when') not in ('off', 'local', 'always'):
+        _bad('when must be off, local or always')
+    lists = {}
+    for key in ('before', 'after'):
+        items = h.get(key) or []
+        if not isinstance(items, list) or not all(isinstance(x, str) for x in items):
+            _bad(f'{key} must be a list of commands')
+        lists[key] = [x.strip() for x in items if x.strip()]
+    lock = (h.get('lock_file') or '').strip()
+    if lock and not Path(lock).is_absolute():
+        _bad('lock_file must be an absolute path')
+    if lock and not Path(lock).parent.is_dir():
+        _bad(f'The folder of {lock} does not exist')
+    DATA.mkdir(parents=True, exist_ok=True)
+    SETTINGS.write_text(json.dumps(dict(handoff=dict(when=h['when'], lock_file=lock, **lists)), indent=1), 'utf8')
+    return settings()
+
+
+@app.post('/api/settings/test-handoff')
+def test_handoff():
+    h = settings()['handoff']
+    if not (h['before'] or h['after']):
+        _bad('No handoff commands saved yet')
+    try:
+        return runner.start_handoff_test(dict(before=h['before'], after=h['after'], lock_file=h['lock_file']))
+    except Refused as exc:
+        _bad(exc)
 
 
 # ============================================================================================ projects

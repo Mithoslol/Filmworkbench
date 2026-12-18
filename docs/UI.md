@@ -45,6 +45,30 @@ Only one command that renders or changes a project runs at a time, as on the com
 
 **Stop** works like Ctrl+C: the command removes its lock and ends. A clip that ComfyUI already has keeps rendering. Afterwards run `status`, then `next`: it fetches the same job instead of starting it again. A second click kills the command at once.
 
+## Handoff commands
+
+A local LLM and ComfyUI often can't share the graphics card. Under **Handoff commands** you can give your own shell commands. The screen runs them before, and if you like after, every command that uses ComfyUI: `next`, `run`, `film.py next`, `retry` and `recover`, `render_example.py`, and the `--online` checks. Choose whether they run for every such command, or only for films whose family is `local`.
+
+- They run from the Filmworkbench folder, in order. If one ends with an error, the film command doesn't run. A failure after the command doesn't change its result.
+- Their output appears in the command's log, marked `[handoff]`, and Stop also stops them.
+- Optionally the screen holds an `flock` on a lock file from the first handoff command to the end. A GPU manager that watches this file can keep LLMs off the card while `run` renders several jobs in a row.
+- **Save and test** runs the commands without a film command.
+
+For example, with [llm-manager](https://github.com/chaoszero6/llm-manager) on port 8600: it stops the LLMs on the card, starts ComfyUI and waits until it answers.
+
+```sh
+curl -sf -m 300 -X POST http://127.0.0.1:8600/api/gpu/yield
+curl -sf -m 1200 -X POST 'http://127.0.0.1:8600/api/comfyui/start?force=true&wait=true'
+```
+
+The settings are kept in `projects/.ui/settings.json`, on this computer only.
+
+## When something fails
+
+Under a failed command the screen says what the message means, where to change it and which form to open again. The scripts' own message stays above it, and it decides. Errors in `production.json` (frame counts, pictures, voices) are corrected by the director. The screen shows that file read only.
+
+Each form field says what belongs in it. For `--by` it says what this film accepts: `user` in a guided film, `FAMILY/reviewer-id` in an autonomous one.
+
 ## Where it keeps things
 
 `projects/.ui/` holds the history and the output of every command. Nothing else is written by the screen. Its tests: `ui/.venv/bin/python -m unittest discover -s ui`.

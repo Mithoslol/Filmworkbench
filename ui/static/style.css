@@ -185,3 +185,7 @@ pre, .pre { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; wo
 .pill .bar { width: 90px; }
 body.has-dock #main { padding-bottom: 330px; }
 @media (max-width: 900px) { #app { grid-template-columns: 1fr; } #nav { display: none; } #dock { left: 0; } .dock-side { display: none; } }
+.fix-box { border: 1px solid rgba(247,201,72,.45); background: rgba(247,201,72,.07); border-radius: 8px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 10px; font-size: 13px; margin-top: 8px; }
+.fix-box b { color: var(--warn); }
+.log .note { color: var(--info); }

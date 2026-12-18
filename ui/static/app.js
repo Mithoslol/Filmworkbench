@@ -124,6 +124,40 @@ const ABOUT = {
   stage: "Change how far the film goes: 1, 2 or 3.",
   "decode-fallback": "After a joint decode failed twice: join the single stage 2 clips instead. Look at each join before accepting.",
 };
+// What to put into a field, where the script's own help says nothing or too little.
+const COMFY_ROOT = "The ComfyUI folder that holds input/ and output/. setup saves it and the forms fill it in.";
+const FIELD_HINTS = {
+  "tools/workbench.py": {
+    "*": { comfy_root: COMFY_ROOT, online: "Ask the running ComfyUI. With handoff commands set, they start it first.",
+      verify: "Also read every model file and check its SHA-256. Slow.", project: "The project folder, for example projects/my-film." },
+    init: { project: "A new folder, for example projects/my-film. It must not exist yet.",
+      brief: "The film idea in a few sentences, in your language. Fixed when the plan is approved.",
+      family: "Who directs and reviews: claude, codex or local. Fixed at approval. In an autonomous film --by must start with it.",
+      guided: "You approve every step yourself with --by user. Recommended with a local LLM.",
+      mode: "quality: stages 1 to 3. fast: pi-H3 for short scenes, needs its own model files and can't go to stage 2 or 3.",
+      stage: "How far a quality film goes. Fast has no stages." },
+    setup: { family: "Not saved by setup. The family belongs to each project (init).", guided: "Not saved by setup. Choose it at init.",
+      llm_server: "The program name of your local LLM as nvidia-smi shows it, for example llama-server. It may stay on the card while clips render.",
+      image_route: "provided: you bring the pictures. local: your own Krea 2 / H3-Image in ComfyUI. subscription: your image tool.",
+      fast_route: "standard is free. obvpm needs your own licensed provider. int8-sm86/sm89 are experimental for RTX 30/40." },
+    doctor: { family: "Has no effect on the check.", guided: "Has no effect on the check." },
+    next: { note: "For a new clip: what you checked in its start picture and prompt. Technical jobs need no note." },
+    run: { note: "For a new clip: what you checked in its start picture and prompt." },
+    approve: { note: "What was checked in plan.md and the shots." },
+    accept: { note: "What you checked: picture, faces, voices, the lines spoken, the joins.", job: "The job that waits for review." },
+    retry: { note: "What you corrected and why, for example \"seed 3213: the hands merged at 00:03\".", by: "Not checked by retry. You can leave it empty.",
+      job: "This job and every later job that depends on it are set aside." },
+    stage: { to: "1 stage 1 film · 2 1080p master · 3 4K", note: "Needed when you lower the stage." },
+    "decode-fallback": { note: "The cause you found for the failed joint decode." },
+  },
+  "tools/trial_report.py": { "*": { init: "A new folder for the trial, for example projects/trial.", family: "The agent that runs the trial: claude, codex or local." } },
+  "setup_models.py": { "*": { comfy_root: "The ComfyUI folder that holds models/.", cache: "Where hf keeps partial downloads. Default: COMFY_ROOT/.filmworkbench-downloads." } },
+};
+function fieldHint(script, command, dest) {
+  const s = FIELD_HINTS[script] || {};
+  const note = (s[command] || {})[dest] || (s["*"] || {})[dest];
+  return note ? { note } : null;
+}
 function about(script, command, spec) {
   return spec.help || (script === "tools/workbench.py" && ABOUT[command]) || spec.description || "";
 }
@@ -204,18 +238,23 @@ function commandForm(o) {
   const args = spec.args.filter((a) => !hide.has(a.dest) && (!o.only || o.only.includes(a.dest)));
   if (o.only) args.sort((a, b) => o.only.indexOf(a.dest) - o.only.indexOf(b.dest));
   const line = h("div", { class: "cmdline" }, h("span", {}, "…"));
+  const handoffLine = h("div", {});
   const update = debounce(async () => {
     try {
       const r = await API.post("/api/preview-command", { script: o.script, command: o.command, values: cleanValues(vals) });
       line.className = "cmdline";
       line.replaceChildren(h("span", {}, r.display), h("button", { class: "sm ghost", title: "copy the command", onclick: () => copyText(r.display) }, "copy"),
         r.read_only ? badge("read only", "info") : null);
+      handoffLine.replaceChildren(r.handoff ? h("div", { class: "note-box small" }, h("b", {}, "Handoff: "),
+        r.handoff.lock_file ? `holds ${r.handoff.lock_file}; ` : "",
+        r.handoff.before.length ? `before it runs ${r.handoff.before.join(" · ")}` : "", r.handoff.after.length ? `; after it ${r.handoff.after.join(" · ")}` : "",
+        " ", h("a", { href: "#/settings" }, "change")) : null);
     } catch (e) { line.className = "cmdline bad"; line.replaceChildren(h("span", {}, e.message)); }
   }, 150);
   const groups = {};
   for (const a of spec.args) if (a.group !== null && a.group !== undefined) (groups[a.group] = groups[a.group] || []).push(a.positional ? a.dest.toUpperCase() : a.flag);
   const groupNotes = Object.values(groups).filter((g) => g.length > 1).map((g) => h("div", { class: "group-note" }, `Use only one of: ${g.join(", ")}`));
-  const fields = h("div", { class: "fields" }, args.map((a) => argField(a, vals, update, (o.hints || {})[a.dest])));
+  const fields = h("div", { class: "fields" }, args.map((a) => argField(a, vals, update, Object.assign({}, fieldHint(o.script, o.command, a.dest), (o.hints || {})[a.dest]))));
   const run = async () => {
     const r = await runCommand(o.script, o.command, cleanValues(vals), { label: o.label, onDone: o.onDone });
     if (r && o.onStart) o.onStart(r);
@@ -225,7 +264,7 @@ function commandForm(o) {
     o.buttons ? o.buttons(vals, run) : h("button", { class: "primary", onclick: run }, o.runLabel || "Run"),
     h("span", { class: "faint small" }, about(o.script, o.command, spec).split("\n")[0]));
   update();
-  const el = h("div", { class: "form" }, args.length ? fields : h("div", { class: "faint small" }, "No further options."), groupNotes, line, buttons);
+  const el = h("div", { class: "form" }, args.length ? fields : h("div", { class: "faint small" }, "No further options."), groupNotes, line, handoffLine, buttons);
   el.vals = vals; el.run = run;
   return el;
 }
@@ -320,7 +359,7 @@ function comfyLabel() {
 }
 
 // ================================================================================ router
-const PAGES = { "": pageProjects, setup: pageSetup, tools: pageTools, recipes: pageRecipes, commands: pageCommands, history: pageHistory, project: pageProject };
+const PAGES = { "": pageProjects, setup: pageSetup, settings: pageSettings, tools: pageTools, recipes: pageRecipes, commands: pageCommands, history: pageHistory, project: pageProject };
 function route() {
   const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
   const params = new URLSearchParams(query || "");
@@ -388,6 +427,14 @@ async function pageProject(main, params) {
     if (P.kind === "recipe") return drawRecipeProject(main, P);
     const history = (await API.get("/api/history?limit=400")).filter((r) => r.project === P.path);
     const status = history.find((r) => r.script === "tools/workbench.py" && r.command === "status" && r.status !== "running");
+    const lastCmd = history.find((r) => r.label !== "auto status" && r.status !== "running");
+    let failedBox = null;
+    if (lastCmd && lastCmd.status === "failed") {
+      let tail = []; try { tail = (await API.get(`/api/history/${lastCmd.id}?tail=30`)).log; } catch { /* gone */ }
+      failedBox = h("div", { class: "card", style: { marginBottom: "14px", borderColor: "var(--err)" } },
+        h("h3", {}, "The last command failed"), h("div", { class: "cmdline bad" }, h("span", {}, lastCmd.display)),
+        h("pre", { style: { maxHeight: "120px", marginTop: "8px" } }, tail.slice(-6).join("\n")), fixBox(lastCmd, tail));
+    }
     let statusLines = [];
     if (status) try { statusLines = (await API.get(`/api/history/${status.id}?tail=40`)).log; } catch { /* gone */ }
     const plan = P.plan;
@@ -407,6 +454,8 @@ async function pageProject(main, params) {
         P.plan_changed ? badge("plan.md changed after approval", "err") : null),
       h("div", { class: "faint small mono", style: { marginTop: "-10px", marginBottom: "12px" } }, P.path),
       P.errors.length ? h("div", { class: "err-box", style: { marginBottom: "12px" } }, P.errors.join("\n")) : null,
+      P.errors.length ? fixBox({ status: "failed", failure: P.errors.join("\n"), project: P.path, values: {}, display: "" }, []) : null,
+      failedBox,
       h("div", { class: "grid g2" },
         h("div", { class: "card" }, h("h3", {}, "Where the film stands (status)"),
           statusLines.length ? h("pre", { style: { maxHeight: "160px" } }, statusLines.join("\n")) : h("div", { class: "faint small" }, "Not asked yet."),
@@ -567,7 +616,8 @@ async function showLog(id) {
   try {
     const r = await API.get(`/api/history/${id}`);
     modal(r.run.display, h("div", { class: "col" }, h("div", { class: "row small" }, badge(r.run.status), h("span", { class: "faint" }, new Date(r.run.started * 1000).toLocaleString())),
-      h("pre", { style: { maxHeight: "65vh" } }, r.log.join("\n") || "(no output)")), [], true);
+      r.run.status === "failed" ? fixBox(r.run, r.log.slice(-30)) : null,
+      h("pre", { style: { maxHeight: "60vh" } }, r.log.join("\n") || "(no output)")), [], true);
   } catch (e) { toast(e.message, "err"); }
 }
 
@@ -666,6 +716,34 @@ function drawDownloads() {
         list.models.map((m) => h("tr", {}, h("td", { class: "mono small" }, m.file), h("td", { class: "small" }, fmtBytes(m.bytes)), h("td", { class: "mono small" }, m.target),
           h("td", { class: "small" }, m.source ? h("a", { href: m.source, target: "_blank", rel: "noopener" }, "source") : ""))))));
   } else box.replaceChildren();
+}
+
+// ================================================================================ settings: handoff
+async function pageSettings(main) {
+  const st = await API.get("/api/settings");
+  const ho = st.handoff;
+  const lines = (x) => x.join("\n");
+  const when = h("select", {}, [["off", "never"], ["local", "for films with family local (and --family local)"], ["always", "for every command that uses ComfyUI"]]
+    .map(([v, t]) => h("option", { value: v, selected: ho.when === v }, t)));
+  const before = h("textarea", { value: lines(ho.before), rows: 4, placeholder: "for example: curl -sf -m 1200 -X POST 'http://127.0.0.1:8600/api/comfyui/start?force=true&wait=true'" });
+  const after = h("textarea", { value: lines(ho.after), rows: 2, placeholder: "usually empty" });
+  const lock = h("input", { value: ho.lock_file, placeholder: "optional, an absolute path, for example /path/to/filmworkbench-gpu.lock" });
+  const read = () => ({ handoff: { when: when.value, before: before.value.split("\n"), after: after.value.split("\n"), lock_file: lock.value } });
+  main.replaceChildren(h("div", { class: "page-head" }, h("h1", {}, "Handoff commands")),
+    h("div", { class: "card" },
+      h("p", { class: "muted" }, "On a computer where a local LLM and ComfyUI take turns on the graphics card, something has to hand the card over before a render. Put your own shell commands here: the screen runs them before (and after) every command that uses ComfyUI: next, run, film.py next/retry/recover, render_example.py, and the --online checks."),
+      h("p", { class: "muted small" }, "They run from the Filmworkbench folder. If one ends with an error, the film command does not run. Their output appears in the command's log with [handoff]. Stop also stops a handoff command that is still running."),
+      h("div", { class: "form" }, h("div", { class: "fields" },
+        h("label", { class: "f wide" }, "Run them", when, h("span", { class: "hint" }, "local: when the project's family is local, or the command's --family is local.")),
+        h("label", { class: "f wide" }, "Before the command (one per line, in order)", before,
+          h("span", { class: "hint" }, "For example: free the card from the LLM, then start ComfyUI and wait until it answers. Give curl a long -m: a start can wait for running LLM answers.")),
+        h("label", { class: "f wide" }, "After the command (one per line)", after, h("span", { class: "hint" }, "Runs also when the command failed. Its failure doesn't change the command's result.")),
+        h("label", { class: "f wide" }, "Hold this lock file while it runs", lock,
+          h("span", { class: "hint" }, "An flock on this file is held from the first handoff command until the end. A GPU manager that watches the file can keep LLMs off the card for the whole run (run renders several jobs in a row)."))),
+        h("div", { class: "row" },
+          h("button", { class: "primary", onclick: async () => { try { await API.req("PUT", "/api/settings", read()); toast("Saved", "ok"); route(); } catch (e) { toast(e.message, "err"); } } }, "Save"),
+          h("button", { onclick: async () => { try { await API.req("PUT", "/api/settings", read()); const r = await API.post("/api/settings/test-handoff"); S.runs[r.id] = r; S.logs[r.id] = []; S.follow = r.id; dockState.min = false; drawDock(); } catch (e) { toast(e.message, "err"); } } }, "Save and test"),
+          h("span", { class: "faint small" }, "The test runs the commands without a film command.")))));
 }
 
 // ================================================================================ tools

@@ -202,7 +202,9 @@ class Runner:
         return lines[-tail:] if tail else lines
 
     # ------------------------------------------------------------------ running
-    def start(self, schema, script, command, values, label=None, env=None):
+    def start(self, schema, script, command, values, label=None, env=None, handoff=None):
+        """handoff (optional): {before: [shell commands], after: [...], lock_file: path or ''}. Your own commands,
+        run around this one, for example to hand the graphics card from a local LLM to ComfyUI."""
         argv = build_argv(schema, script, command, values, self.python, self.root)
         ro = read_only(script, command, values)
         project = project_of(script, command, values)
@@ -211,35 +213,56 @@ class Runner:
             project = str((project if project.is_absolute() else self.root / project).resolve())
         run = dict(id=uuid.uuid4().hex[:12], script=script, command=command, values=values,
                    argv=argv, display=display(argv, self.python, self.root), label=label or '',
-                   project=project, read_only=ro,
-                   started=time.time(), ended=None, status='running', code=None, pid=None)
+                   project=project, read_only=ro, handoff=handoff or None,
+                   started=time.time(), ended=None, status='running', code=None, pid=None, step='start')
         with self.lock:
             if not ro and self.busy:
                 other = self.runs[self.busy]
                 raise Refused(f"Another command is still running: {other['display']}. "
                               'Only one command that renders or changes a project runs at a time.')
-            full_env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', **(env or {}))
-            kwargs = {}
-            if os.name == 'nt':
-                kwargs['creationflags'] = subprocess.CREATE_NEW_PROCESS_GROUP
-            else:
-                kwargs['start_new_session'] = True     # its own group: Stop reaches hf and ffmpeg too
-            proc = subprocess.Popen(argv, cwd=self.root, env=full_env, stdin=subprocess.DEVNULL,
-                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs)
-            run['pid'] = proc.pid
-            run['_proc'] = proc
             self.runs[run['id']] = run
             self.logs[run['id']] = []
             if not ro:
                 self.busy = run['id']
+        env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', **(env or {}))
         self.emit('run', public(run))
-        threading.Thread(target=self._follow, args=(run,), daemon=True).start()
+        threading.Thread(target=self._execute, args=(run, env), daemon=True).start()
         return public(run)
 
-    def _follow(self, run):
-        proc = run['_proc']
-        log_path = self.data / 'runs' / f"{run['id']}.log"
-        out = open(log_path, 'w', encoding='utf8')
+    def start_handoff_test(self, handoff):
+        """Run only the handoff commands, to try them out."""
+        with self.lock:
+            if self.busy:
+                raise Refused(f"Another command is still running: {self.runs[self.busy]['display']}.")
+            run = dict(id=uuid.uuid4().hex[:12], script='handoff', command=None, values={}, argv=None,
+                       display='handoff commands (test)', label='handoff test', project=None, read_only=False,
+                       handoff=handoff, started=time.time(), ended=None, status='running', code=None, pid=None,
+                       step='start')
+            self.runs[run['id']] = run
+            self.logs[run['id']] = []
+            self.busy = run['id']
+        env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8')
+        self.emit('run', public(run))
+        threading.Thread(target=self._execute, args=(run, env), daemon=True).start()
+        return public(run)
+
+    def _spawn(self, run, cmd, env, shell=False):
+        kwargs = {}
+        if os.name == 'nt':
+            kwargs['creationflags'] = subprocess.CREATE_NEW_PROCESS_GROUP
+        else:
+            kwargs['start_new_session'] = True     # its own group: Stop reaches hf and ffmpeg too
+        with self.lock:
+            if run.get('stop_requested'):
+                return None
+            proc = subprocess.Popen(cmd, cwd=self.root, env=env, stdin=subprocess.DEVNULL, shell=shell,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs)
+            run['_proc'] = proc
+            run['pid'] = proc.pid
+        return proc
+
+    def _execute(self, run, env):
+        out = open(self.data / 'runs' / f"{run['id']}.log", 'w', encoding='utf8')
         lock = threading.Lock()
         buf = self.logs[run['id']]
 
@@ -263,30 +286,81 @@ class Runner:
                 self.emit('log', dict(run=run['id'], stream=stream, text=text, replace=replace, final=final))
             return Lines(emit)
 
-        def pump(pipe, stream):
-            lines = make(stream)
-            reader = getattr(pipe, 'read1', pipe.read)
-            while True:
-                data = reader(65536)
-                if not data:
-                    break
-                lines.feed(data)
-            lines.close()
+        def note(text):
+            lines = make('note')
+            lines.feed((text + '\n').encode())
 
-        threads = [threading.Thread(target=pump, args=(proc.stdout, 'out'), daemon=True),
-                   threading.Thread(target=pump, args=(proc.stderr, 'err'), daemon=True)]
-        for t in threads:
-            t.start()
-        code = proc.wait()
-        for t in threads:
-            t.join(10)
-        for pipe in (proc.stdout, proc.stderr):
-            pipe.close()
-        out.close()
+        def follow(proc):
+            def pump(pipe, stream):
+                lines = make(stream)
+                reader = getattr(pipe, 'read1', pipe.read)
+                while True:
+                    data = reader(65536)
+                    if not data:
+                        break
+                    lines.feed(data)
+                lines.close()
+            threads = [threading.Thread(target=pump, args=(proc.stdout, 'out'), daemon=True),
+                       threading.Thread(target=pump, args=(proc.stderr, 'err'), daemon=True)]
+            for t in threads:
+                t.start()
+            code = proc.wait()
+            for t in threads:
+                t.join(10)
+            for pipe in (proc.stdout, proc.stderr):
+                pipe.close()
+            return code
+
+        def step(name):
+            run['step'] = name
+            self.emit('run', public(run))
+
+        handoff = run.get('handoff') or {}
+        held = None
+        code, failure = None, None
+        try:
+            if handoff.get('lock_file'):
+                import fcntl
+                held = open(handoff['lock_file'], 'a')
+                note(f"[handoff] holding {handoff['lock_file']} until the command has ended")
+                fcntl.flock(held, fcntl.LOCK_EX)
+            for shell in handoff.get('before') or []:
+                step('handoff before')
+                note(f'[handoff] $ {shell}')
+                proc = self._spawn(run, shell, env, shell=True)
+                if proc is None:
+                    break
+                hook = follow(proc)
+                if hook:
+                    failure = (f'The handoff command ended with {hook}: {shell}. The film command did not run. '
+                               'Check the handoff settings, or run the command again.')
+                    note('[handoff] ' + failure)
+                    code = hook
+                    break
+            if failure is None and run['argv'] is None:      # a test of the handoff commands alone
+                code = 0
+            elif failure is None:
+                step('command')
+                proc = self._spawn(run, run['argv'], env)
+                code = follow(proc) if proc else None
+            for shell in handoff.get('after') or []:
+                step('handoff after')
+                note(f'[handoff] $ {shell}')
+                proc = self._spawn(run, shell, env, shell=True) if not run.get('stop_requested') else None
+                if proc and follow(proc):
+                    note('[handoff] This command after the run failed. The film command itself is not affected.')
+        except Exception as exc:  # report it in the run, never lose the run
+            failure = failure or f'{type(exc).__name__}: {exc}'
+            note('[screen] ' + failure)
+        finally:
+            if held:
+                held.close()                   # closing the file releases the lock
+            out.close()
         with self.lock:
             run['code'] = code
             run['ended'] = time.time()
-            run['status'] = 'stopped' if run.get('stop_requested') else ('ok' if code == 0 else 'failed')
+            run['failure'] = failure
+            run['status'] = 'stopped' if run.get('stop_requested') else ('ok' if code == 0 and not failure else 'failed')
             if self.busy == run['id']:
                 self.busy = None
             run.pop('_proc', None)
@@ -303,10 +377,12 @@ class Runner:
         """Ctrl+C for the command and everything it started. force kills it."""
         with self.lock:
             run = self.runs.get(run_id)
-            if not run or run['status'] != 'running' or '_proc' not in run:
+            if not run or run['status'] != 'running':
                 raise Refused('That command is not running.')
             run['stop_requested'] = True
-            proc = run['_proc']
+            proc = run.get('_proc')
+        if proc is None or proc.poll() is not None:
+            return public(run)                # between steps: nothing further starts
         if os.name == 'nt':
             proc.send_signal(signal.CTRL_BREAK_EVENT if not force else signal.SIGTERM)
         else:

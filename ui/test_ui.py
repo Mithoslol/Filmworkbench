@@ -184,6 +184,65 @@ class RunnerBehaviour(unittest.TestCase):
         self.assertEqual(self.runner.wait(run['id'], 15)['status'], 'stopped')
 
 
+class Handoff(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        (self.tmp / 'film.py').write_text('import sys; print("film ran", flush=True); sys.exit(int(sys.argv[1]))\n')
+        arg = dict(dest='code', flag=None, positional=True, kind='text', choices=None, required=True,
+                   optional_positional=False, default=None, help='', metavar=None, group=None)
+        self.schema = {'film.py': dict(commands={}, args=[arg])}
+        self.runner = Runner(self.tmp / 'data', lambda k, d: None, root=self.tmp)
+
+    def run_with(self, code, handoff):
+        run = self.runner.start(self.schema, 'film.py', None, dict(code=code), handoff=handoff)
+        return self.runner.wait(run['id'], 30), self.runner.log(run['id'])
+
+    def test_before_command_after_in_order_with_lock(self):
+        lock = self.tmp / 'gpu.lock'
+        probe = f"{sys.executable} -c \"import fcntl,sys; f=open('{lock}'); " \
+                "fcntl.flock(f, fcntl.LOCK_EX|fcntl.LOCK_NB)\" 2>/dev/null && echo free || echo held"
+        done, log = self.run_with('0', dict(before=['echo first', probe], after=['echo last'], lock_file=str(lock)))
+        self.assertEqual(done['status'], 'ok')
+        text = [l for l in log if not l.startswith('[handoff]')]
+        self.assertEqual(text, ['first', 'held', 'film ran', 'last'])
+
+    def test_failed_before_command_stops_the_film_command(self):
+        done, log = self.run_with('0', dict(before=['exit 3'], after=['echo after'], lock_file=''))
+        self.assertEqual((done['status'], done['code']), ('failed', 3))
+        self.assertNotIn('film ran', log)
+        self.assertIn('handoff command ended with 3', done['failure'])
+        self.assertIn('after', log)
+
+    def test_failed_after_command_keeps_the_result(self):
+        done, _ = self.run_with('0', dict(before=[], after=['exit 1'], lock_file=''))
+        self.assertEqual(done['status'], 'ok')
+        done, _ = self.run_with('2', None)
+        self.assertEqual(done['status'], 'failed')
+
+    def test_which_commands_get_it(self):
+        try:
+            import server
+        except ImportError as exc:
+            self.skipTest(f'server needs fastapi: {exc}')
+        uses = server.uses_comfy
+        self.assertTrue(uses('tools/workbench.py', 'next', {}))
+        self.assertTrue(uses('tools/workbench.py', 'check', dict(online=True)))
+        self.assertFalse(uses('tools/workbench.py', 'check', {}))
+        self.assertFalse(uses('tools/workbench.py', 'accept', {}))
+        self.assertTrue(uses('film.py', None, dict(command='next')))
+        self.assertFalse(uses('setup_models.py', None, dict(download=True)))
+        saved = server.settings
+        try:
+            server.settings = lambda: dict(handoff=dict(when='local', before=['true'], after=[], lock_file=''))
+            self.assertIsNone(server.handoff_for('tools/workbench.py', 'doctor', dict(online=True, family='claude')))
+            self.assertEqual(server.handoff_for('tools/workbench.py', 'doctor', dict(online=True, family='local'))['before'], ['true'])
+            server.settings = lambda: dict(handoff=dict(when='always', before=['true'], after=[], lock_file=''))
+            self.assertIsNotNone(server.handoff_for('tools/workbench.py', 'run', dict(project='/nowhere')))
+            self.assertIsNone(server.handoff_for('tools/workbench.py', 'status', dict(project='/nowhere')))
+        finally:
+            server.settings = saved
+
+
 class DownloadProgress(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
