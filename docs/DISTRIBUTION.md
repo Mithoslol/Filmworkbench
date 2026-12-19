@@ -4,6 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
+- [Version 0.4.2 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.2.zip). Follow a journey across cuts and adapt the next shot to what happened. [Release notes](RELEASE_NOTES_v0.4.2.md).
+
 - [Version 0.4.1 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.1.zip). Retake part of a scene in a complete Quality preview. [Release notes](RELEASE_NOTES_v0.4.1.md).
 
 - [Version 0.4.0 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.0.zip). [Try the eight-second boat scene](../README.md#try-the-scene) and time it on your computer. [Both sample videos](MEDIA.md) include a MiniMax H3 credit. [Release notes](RELEASE_NOTES_v0.4.0.md).

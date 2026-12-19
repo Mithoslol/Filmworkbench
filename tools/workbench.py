@@ -14,6 +14,7 @@ import wb_setup
 import wb_fast
 import wb_review as review
 import wb_scene_retry as scene_retry
+import wb_continuity as continuity
 import wb_quick_hd
 from wb_receipt import load, save, sha
 from wb_backend import RenderFailed
@@ -207,6 +208,7 @@ def run(a):
         validate(p,plan,st,jobs,'run')
         job=checked(p,plan,st,jobs) if st.get('plan') else None
         if job:
+            continuity.remind(jobs,st['records'],job)
             r=st['records'].get(key(job))
             if r and 'file' in r:
                 review.report(st)
@@ -294,6 +296,9 @@ def project(a):
         raise ValueError('Review plan.md, then approve')
     # A missing later master must not prevent a CPU copy of the intact stage 1 film.
     job=checked(p,plan,st,jobs,through_preview=a.cmd=='quick-hd')
+    if a.cmd=='continuity':
+        continuity.sheet(a,plan,records,jobs,job)
+        return
     if a.cmd=='replan':
         review.replan(p,plan,st,a.note)
         persist()
@@ -327,6 +332,7 @@ def project(a):
     r=records.get(name)
     pending=unconfirmed_submission(p,name,r)
     if a.cmd=='status':
+        continuity.remind(jobs,records,job)
         if r and 'file' in r:print(name,'review',r['file'])
         elif pending:print(pending)
         elif r and (r.get('failure') or r.get('render_failed')):print(failure_message(name,r))
@@ -336,6 +342,8 @@ def project(a):
     if a.cmd=='accept':
         if name!=a.job or not r or 'file' not in r:raise ValueError('No matching review candidate')
         r['accepted']=attestation(a,plan)
+        if getattr(a,'wide',None) is not None:
+            continuity.mark_wide(plan,job,r['accepted'],a.wide)
         if name=='preview' and st.pop('scene_retry',None):
             st['records']={key(j):records[key(j)] for j in jobs if key(j) in records}
         review.record(st,name,r['accepted'],a.issue,a.resolve)
@@ -418,6 +426,12 @@ def main(argv=None):
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(line_buffering=True)   # show progress in logs
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest='cmd',required=True)
+    sheet=sub.add_parser('continuity',help='compare visible frames across a take and its preceding cut, without rendering')
+    sheet.add_argument('project',type=Path)
+    sheet.add_argument('--job',required=True,help='current review candidate or earlier accepted s1 / fast job')
+    sheet.add_argument('--out',required=True,type=Path,help='new .jpg with a matching .json for the coordinator')
+    sheet.add_argument('--mark',type=int,nargs='+',default=[],help='additional cuts at visible frame numbers, first frame is 0')
+    sheet.add_argument('--anchor',help='compare a particular earlier view, e.g. s1-0-0:89')
     sub.add_parser('quick-hd',help='enlarge an accepted stage 1 film to 1080p on the CPU').add_argument('project',type=Path)
     change=sub.add_parser('replan',help='record a change to the remaining clip sequence and continue')
     change.add_argument('project',type=Path)
@@ -462,6 +476,7 @@ def main(argv=None):
         if cmd in ('approve','accept'):
             p.add_argument('--issue',action='append',default=[],help='open observation with time and effect (repeatable)')
         if cmd=='accept':
+            p.add_argument('--wide',type=int,help='last clear view of positions in this take (visible frame, counting from 0)')
             p.add_argument('--resolve',type=int,action='append',default=[],help='verified issue number from status (repeatable)')
     a=parser.parse_args(argv)
     if a.cmd=='setup':
@@ -477,6 +492,7 @@ def main(argv=None):
         save(a.project/'progress.json',dict(started=time.time(),records={},review_version=1))
         print('Write plan.md and complete production.json.')
         print('For films, compare scene openings and intended viewer reactions together in plan review.')
+        print('For movement, plan landmarks and the earliest plausible arrival. Drop any remaining approach once the goal is reached.')
         return
     if not (a.project/'production.json').is_file():raise ValueError(f'No film project at {a.project}')
     lock=a.project/'controller.lock'

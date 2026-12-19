@@ -1,3 +1,9 @@
+# v0.4.2 · Action across cuts
+
+We ran the public review command on rendered footage and tested the CLI with simulated renders. The production tests used the development runner on an RTX 5090. In a stage 1 sequence, both people reached a shutter in the first clip. We removed a planned approach, continued from the hand actually touching the shutter and tested the return to a visible staircase. A moving camera revealed an extra staircase on the first attempt. Changing both the camera move and the runners' route description with the same seed and duration kept the original stairs in view. The approved sequence ran for 22.875 seconds. The abrupt change in generated sound at the first join remained audible.
+
+For a separate visual check we cut between two actions. A reviewer who did not know which versions had been altered identified both a repeated approach and a repeated event in the other room, and accepted the version that let both actions advance. These are individual examples. The tool selects frames. It cannot tell whether a person arrived or why they turned around. No new GPU test of Fast, refinement or 4K was part of this change.
+
 # v0.4.1 · Scene retries
 
 A real eight-minute Quality preview with 45 shots was rebuilt after replacing two shots in scene three. All 43 other takes stayed in place. The stage 2 handoff for that film was checked in a dry run.

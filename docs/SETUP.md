@@ -38,6 +38,8 @@ Use Python 3.11 or newer for Filmworkbench. The Python bundled with portable Com
 
 **Fast mode (pi-H3)** also needs OpenCV and PyAV. Run `python -c "import cv2, av"` in the same Filmworkbench environment. If either import fails, check which package is missing and install it after approval. The package names are `opencv-python` for `cv2` and `av` for PyAV.
 
+**Quality** uses OpenCV for the optional [continuity sheet](NEW_FILM.md#check-continuity). Check with `python -c "import cv2"`. If it is unavailable, compare the clips directly or use FFmpeg to extract frames on both sides of each cut. Quality rendering can proceed without OpenCV.
+
 Check that [FFmpeg](https://ffmpeg.org/download.html) lists the `libx264` encoder and the `drawtext` filter. `doctor` tests both by drawing the credit on one frame. **Quick HD** also uses the `cas` filter for sharpening. Look for `cas` in the output of `ffmpeg -filters` before exporting. The add-on commands use [Git](https://git-scm.com/downloads).
 
 ## 2. ComfyUI

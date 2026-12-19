@@ -4,7 +4,7 @@
 
 ## Give each genre a visible test
 
-The starting styles and shot lengths are suggestions. The requested runtime takes priority. Write the genre and the visual style separately. Use the same style description in every image prompt.
+The starting styles and shot lengths are suggestions. Treat a rough runtime as a guide. Plan to an explicitly fixed runtime without stretching completed actions. Write the genre and the visual style separately. Use the same style description in every image prompt.
 
 Dialogue cuts follow [Film rules](FILM_RULES.md#2-dialogue-rhythm-must), not this table.
 
@@ -32,7 +32,7 @@ If the story turns on a change of position, frame the moment it happens. For an 
 
 Create a portrait and full-body reference per character, empty room views ([two per room](FILM_RULES.md#two-views-per-room-must-stages-1-to-3) if the film looks both ways), one picture per state of each important prop, and an opening image framed like the first shot. Prefer GPT Images if available and authorized. The local path uses Krea 2 for text and H3-Image for reference edits. Both require separate setup. Use one image family throughout. Check opposite views independently against a floor plan, fixed landmarks, lighting, doors and occlusions. Reuse the latest accepted state when returning to a room.
 
-Keep one place and continuous action in a chain. Show the destination in a wide view before the character reaches it. Show the movement. Cut at the same position. Supply a matching background for each new camera axis. Go wide, close, then wide at the reached position when geography might otherwise be lost. A new location or clear time jump earns a hard cut. Record the last readable position, movement, wardrobe and who holds each object. Don't turn a close-up into a teleport.
+Keep one place and continuous action in a chain. Show the destination in a wide view before the character reaches it. Show the movement. Match the position across the cut and allow movement during the shot, even in close-up. Supply a matching background for each new camera axis. Go wide, close, then wide at the reached position when geography might otherwise be lost. A new location or clear time jump earns a hard cut. Record the last readable position, movement, wardrobe and who holds each object. Don't turn a close-up into a teleport.
 
 If the larger geography matters to a discovery or return, plan an overview and connect it to the closer view with a recognizable landmark. Reveal the overview when the viewer needs it.
 

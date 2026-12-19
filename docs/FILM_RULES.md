@@ -91,12 +91,22 @@ The [example recipes](https://github.com/Mithoslol/Filmworkbench/tree/main/recip
 
 Inside a continuous scene, never insert a shot that was rendered separately.
 
+### What has already happened?
+
+Action in one place and movement along a route can alternate within a single shot. A tracking shot can follow a runner or reveal a room while everyone stays still. Choose the camera for what the viewer needs to see.
+
+- **Plan from the first possible arrival.** Check each person's pace against the actual opening picture. A runner may pass the cases and reach the shutter in one take. Leave room for an obstacle, a way around it and its final position. Establish the exit or branch in the appropriate room view.
+- **Start each shot at the state reached.** If the approach ends in the wide, open the close-up with “They stand face to face. She catches her breath.” When running continues in close-up, the next wide might begin “They are already past the cases, two strides from the shutter.” Use a landmark that matches the footage. Follow hands, objects, glances and what each person knows just as carefully.
+- **Follow the new goal.** A locked shutter motivates turning back to the stairs. Keep the known steps in view if continuing the camera move could carry us past them. Check for a second staircase even within an unbroken shot. Carry a fallen object forward until something moves it.
+- **Return to the right moment.** In parallel action, follow each strand from its own last view and account for time away. A clear time jump can omit action. Show its consequences in the returning view. Distinguish what the camera revealed to us from what a character saw.
+- **Use the accepted take.** Once someone arrives or exits, drop the remaining approach or departure. Replan essential missing action where it still makes sense. A rough running time can shrink. For an explicitly fixed duration, plan meaningful action for the time left. If the take itself repeats an action by mistake, retry from the first fault. Keep the existing rules for pause cuts.
+
 ### Two views per room (must, stages 1 to 3)
 
 Invent a room once, then only put people and props into it. H3 makes up every side of a room it hasn't been shown, and that is when doors, windows and lamps move.
 
 1. **Two empty pictures per room**, before any start picture. **A** is the main view: eye level, from the middle or wherever most of the room is visible. **B** is the reverse, from A plus the room map. Compare them side by side: what is on the right in A is on the left in B, the furniture has the same height, doors and lights are in the same state. If the film never looks back, A is enough. If B still doesn't match after two tries, tell the scene without the reverse. In a room, nothing hangs in the middle: put lamps on walls or tables. H3 placed a hanging lamp wrongly in close-ups, sometimes right behind a head.
-2. **Every start picture** is the empty view of its own direction plus people and props. Write: `Insert the people. Nothing in the room moves, grows or disappears.` Say where each person sits or stands, how tall they are against the furniture, and whether doors are open or shut. Posture and mood show what is already true before the first line; whatever is new happens in the clip.
+2. **Every start picture** is the empty view of its own direction plus people and props. On a return, first bring that view up to date with changes to the room. Preserve the rest with `Insert the people. Nothing in the room moves, grows or disappears.` Say where each person sits or stands, how tall they are against the furniture, and whether doors are open or shut. Posture and mood show what is already true before the first line; whatever is new happens in the clip.
 3. **Give H3 both empty views** in every clip of that room: list them in the scene's `refs`, after the people. Define the room with them:
    `<Subject 3> is the workshop, one room with two sides. Clock side, behind <Subject 2>: ... Shop front side, behind <Subject 1>: a tall window on the left, a closed door on the right. It is shown in <Picture 5> (clock side) and <Picture 6> (shop front side); both pictures are empty and only the room is taken from them.`
 4. **In each shot, describe only the side that is visible:** `seen from behind the counter toward the shop front side as in <Picture 6>: the window on the left behind her, the closed door on the right behind her.` Text alone isn't enough.
@@ -117,7 +127,7 @@ A camera that holds still is the safe default. Name the move, its size and speed
 |---|---|---|---|
 | Over the shoulder, low angle, high angle, insert of an object, wide shot, push in, pull out | Zoom in, arc shot, roll | Truck (sideways), pan, pedestal, tilt followed by a cut, shift of focus | Point of view through someone's eyes |
 
-A move that shows something outside the start picture makes H3 invent the room. In a known room, cut to a view H3 has been given as a reference picture instead (section 4). Don't circle around a quiet person (advice, untested).
+A move into unseen space can make H3 invent the room. A pullback can reveal a route established in the scene. Check it against the earlier view. For a new angle in a known room, supply the matching reference view (section 4). Don't circle around a quiet person (advice, untested).
 
 ## 6. The five checks (must)
 
@@ -132,11 +142,11 @@ The checks have limits, so that they don't eat the time:
 
 | When | What is checked |
 |---|---|
-| **1. Plan** | Compare the [scene openings](#scene-openings-in-check-1) together. Check dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
-| **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? |
-| **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Do faces, hands and objects stay right? Are all words there, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
-| **4. Every finished scene**, as a whole | Cuts and joins: actions shown twice, jumps in position, light or speed. Do this while the next scene renders. |
-| **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what they understood, felt and stumbled over. Then they judge the pauses (below). Only then do they read the plan and compare their first impressions with the intended effect of each scene. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
+| **1. Plan** | Compare the [scene openings](#scene-openings-in-check-1) together. Is there still enough route for the action before the earliest arrival? Check dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
+| **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? Can we reach the next exit from here? |
+| **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does movement across cuts fit the time and landmarks, including time in close-up? Do faces, hands and objects stay right? Are all words there, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
+| **4. Every finished scene**, as a whole | Check joins and the transition out for unintended repetitions or jumps in position, light or speed. An independent next scene may render during review. Check dependent openings before rendering and verify the cut when the first take is ready. |
+| **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what they understood, felt and stumbled over. Then they judge the pauses (below). Only then do they read the plan and compare their first impressions with the intended effect of each scene. Check returns, changes of goal and the consequences of events across the whole film. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
 
 Check 5 works best that way round: in a test on six films, a reviewer who watched first, with a transcript, found 16 of 28 faults the director had named. An earlier check that started with the plan, without a transcript, found none fully and six in part. The first reviewer also named many faults that didn't matter.
 
@@ -173,7 +183,7 @@ A reviewer who is only told to look for faults misses things. So the worker writ
 | **Eyeline** | With the face enlarged beside the full frame: does her gaze meet his eyes, or pass above or beside them? Is his head higher or lower than hers? |
 | **Furniture** | Does the counter reach the standing woman at the same point of the body in the first wide shot and in this one? |
 | **Room** | Same door, window and lamp in the same place as in the first wide shot? Is the door still open or shut as before? |
-| **Place** | Is each person where the clip before left them, still sitting or standing? |
+| **Place** | Compare the last clear view with the next one. Did each person cover the expected ground, stay put during a camera move or have a reason to turn back? |
 | **Prop** | Same object in the first close-up and in this one: size, parts, lid open or shut, what is inside? Who holds it? If she lifts a bottle to her lips, does the movement look continuous across the cut? |
 | **Reaction** | After his line, do her eyes move down to the watch, as planned? |
 | **Meaning** | Can the person really see what they react to? Does the photograph face them? |

@@ -16,6 +16,7 @@ The runner, `tools/workbench.py`, doesn't plan and contains no language model. I
 | `status PROJECT` | Show finished files and the next job |
 | `next PROJECT` | Do the next job, e.g. render one clip |
 | `run PROJECT` | Do all technical jobs until somebody has to look |
+| `continuity PROJECT --job KEY --out FILE.jpg` | [Compare positions and actions across cuts](#check-continuity) in stage 1 or Fast |
 | `accept` / `retry PROJECT --job KEY` | Record the decision about a result |
 | `replan PROJECT --note "..."` | Explain an edit to the sequence of remaining clips |
 | `issue PROJECT --job KEY --by FAMILY/name --note "..."` | Add a finding about an accepted result, e.g. after watching a whole scene |
@@ -40,7 +41,7 @@ Add `--stage 1`, `--stage 3` or `--guided` as needed. Stage 1 renders at 960×54
 
 Before choosing shots, consider [what the characters can do only in this place](DIRECTION.md#let-the-setting-shape-the-scene). Use the ideas that serve the story.
 
-Write `plan.md`: story, style, floor map of each room, characters, the prop table, and every clip with its visible end state and dialogue. Test each important action: can it be shown in ten seconds? Simplify if not, but keep the point of the scene.
+Write the story, style, room maps, characters, prop table and each clip's intended end state and dialogue in `plan.md`. Can the action fit the clip? How soon could each person arrive, counting movement during close-ups? Leave room and time for obstacles. Treat an approximate runtime as a guide. Keep the story clear even if the film ends up shorter.
 
 Include the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. During check 1, read them together and check how the first shot, action and cut support each scene’s intended effect. Adjust any unintended repetition in the same plan round.
 
@@ -68,7 +69,9 @@ Approval fixes `plan.md`, the brief, review mode, family, production and image r
 
 ### Change the remaining action
 
-When combining, dropping, adding or moving clips, edit the remaining shots in `production.json`. Keep the surviving IDs, omit the ID on a new shot and remove empty scenes. For a change to an existing take, first use [retry](#4-clips-stage-1). The director updates the plan of work in the same session, without a new approval round or a wait for the user in autonomous mode.
+If the approved take already shows the arrival, start the next prompt at the destination. Move any essential unfinished action somewhere it still makes sense. A prompt change alone needs no `replan`.
+
+When combining, dropping, adding or moving clips, edit the remaining shots in `production.json`. Keep the surviving IDs, omit the ID on a new shot and remove empty scenes. If the filmed action itself is wrong, [retry](#retake-part-of-a-scene) before editing. The director updates the plan of work in the same session, without a new approval round or a wait for the user in autonomous mode.
 
 ```sh
 python tools/workbench.py replan projects/watch --note "The first clip already shows the exit. Drop the second clip to avoid repeating it."
@@ -81,6 +84,8 @@ The runner detects a changed sequence and asks for this note before proceeding. 
 
 Follow [Images](IMAGES.md) and the [three rules](STAGES.md#three-rules-for-pictures). Note in `corrections.md` who checked which picture. User-made pictures should be 16:9 and at least 1920 pixels wide.
 
+Check that the route and any later turn are possible in the empty view. On a return, compare the start picture with the last clear view of that place and account for changes since then.
+
 When all pictures and prompts exist, check the project. This also prints the film's length:
 
 ```sh
@@ -89,15 +94,32 @@ python tools/workbench.py check projects/watch --comfy-root "COMFY" --online
 
 ## 4. Clips, stage 1
 
+Before each continuation, read `status PROJECT` and compare the previous review note and any marked view with the actual ending. Start each shot with the state already reached. Prompt only what continues or happens next. When cutting back to a parallel action, allow for elapsed time in that story.
+
 ```sh
 python tools/workbench.py next projects/watch --comfy-root "COMFY" --by claude/worker --note "start picture, prompt and end of the last clip checked"
 ```
 
-After review choose **one** of the following actions, using the real reviewer and findings.
+### Check continuity
+
+For movement or a change of state, compare the last clear view, both sides of the cut and the next clear view. Check against fixed landmarks. Did the person move, the camera, or both? Include cuts within the first clip. For check 3, this optional command uses [OpenCV](SETUP.md#1-programs) to sample the take and its predecessor if any.
 
 ```sh
-python tools/workbench.py accept projects/watch --job s1-0-0 --by claude/reviewer-1 --note "what they saw"
+python tools/workbench.py continuity projects/watch --job s1-0-0 --out projects/watch/view-1.jpg
 ```
+
+Use the actual job key and a fresh output name each time. Share the JPG with the reviewer. Keep the accompanying JSON with file paths and possible matches for the director. Similar images can be intentional. If OpenCV is missing or the sheet misses the decisive moment, inspect the original clips or extract frames around the cut with FFmpeg.
+
+- Count visible frames from 0 in each clip, excluding repeated context. Add `--mark 93 159` to see both sides of two cuts whose new shots start at those frames.
+- The sheet includes the last marked view in the preceding clip's scene if available. On a later job, use `--anchor s1-0-0:89` to compare with frame 89 of that earlier accepted take, for instance when returning to its storyline.
+
+After review, [retry a faulty take](#retake-part-of-a-scene) or accept with the real reviewer's findings. Record who reached what and what remains in `--note`. Optionally add `--wide` with the last clear view in this take for later comparisons. Omit it if there is no such view.
+
+```sh
+python tools/workbench.py accept projects/watch --job s1-0-0 --by claude/reviewer-1 --wide 89 --note "Anna is at the counter, open watch in her left hand. She can now read the inscription."
+```
+
+Before the next render, [adjust the remaining action](#change-the-remaining-action) if needed. Review the finished scene and its transitions in check 4. Another independent scene can render during that review. Resolve any dependency before starting the scene that needs it.
 
 For **every remaining issue**, including a check you could not perform, append `--issue "00:04 the watch lid jumps at the cut"` to `accept` or `approve`. Repeat the flag for separate issues. A general `--note` alone does not create a finding. If check 4 reveals a new problem in an accepted clip, use `issue` with its job, reviewer and observation. The film can continue with open items. To close one after checking a fix, use `accept` on the reviewed result with `--resolve 1` (repeat per number from `status`) and explain the evidence in `--note`. Replacing the result that confirmed the fix reopens it.
 
@@ -106,7 +128,7 @@ For **every remaining issue**, including a check you could not perform, append `
 Start at the first affected clip. Give the reason and the intended change.
 
 ```sh
-python tools/workbench.py retry projects/watch --job s1-0-0 --note "hand passes through the cup, try a simpler action"
+python tools/workbench.py retry projects/watch --job s1-0-0 --note "Anna reaches the counter twice. Start the close-up with her already there."
 ```
 
 `s1-0-0` is stage 1, first scene, first clip. Retry before editing. Files stay in `runs/`. For a **complete Quality preview before refinement**, `retry` normally sets aside this clip, the remaining clips in its scene and the preview. It keeps the approved clips in independent scenes. The trial, unfinished first pass, Fast and later stages keep their usual scheduling.
@@ -134,7 +156,7 @@ ffmpeg -n -i CLIP.mp4 -vf "fps=2,scale=960:-1" projects/watch/review/s1-0-0-try1
 python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report projects/watch/review/s1-0-0-try1/clip-transcript.json
 ```
 
-Give the reviewer the room map, the prop table, the marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. That is the whole list.
+Give the reviewer the frames, transcript, room map, prop table, marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. Include the relevant earlier frames for a comparison.
 
 After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer records their first impressions from the pictures and transcript alone and judges the pauses. Only then share the plan, questions, replans and open findings from `status`. Compare those impressions with each scene’s intended effect and check both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
 
