@@ -160,7 +160,7 @@ Why not faster, why not pi-H3 1.5, why not more reviewers, and what about fights
 
 ## More
 
-[New to AI video](docs/NEW_TO_AI_VIDEO.md) · [Local LLM](docs/LOCAL_LLM.md) · [Stages](docs/STAGES.md) · [Your computer](docs/HARDWARE.md) · [Other hardware](docs/OTHER_HARDWARE.md) · [Setup](docs/SETUP.md) · [Starter prompts](docs/STARTER_PROMPTS.md) · [Film rules](docs/FILM_RULES.md) · [Why these checks](docs/WHY_THESE_CHECKS.md) · [Directing](docs/DIRECTION.md) · [Pictures](docs/IMAGES.md) · [Technical workflow](docs/NEW_FILM.md) · [What was tested](docs/VALIDATION.md) · [Times](docs/PERFORMANCE.md)
+[New to AI video](docs/NEW_TO_AI_VIDEO.md) · [Local LLM](docs/LOCAL_LLM.md) · [Screen for the commands](docs/UI.md) · [Stages](docs/STAGES.md) · [Your computer](docs/HARDWARE.md) · [Other hardware](docs/OTHER_HARDWARE.md) · [Setup](docs/SETUP.md) · [Starter prompts](docs/STARTER_PROMPTS.md) · [Film rules](docs/FILM_RULES.md) · [Why these checks](docs/WHY_THESE_CHECKS.md) · [Directing](docs/DIRECTION.md) · [Pictures](docs/IMAGES.md) · [Technical workflow](docs/NEW_FILM.md) · [What was tested](docs/VALIDATION.md) · [Times](docs/PERFORMANCE.md)
 
 Older example recipes and their replay tools are still here: [example quickstart](docs/QUICKSTART.md), [recipes](recipes/README.md).
 

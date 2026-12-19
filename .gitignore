@@ -11,3 +11,4 @@ examples/*/*.mp4
 projects/
 
 .workbench-setup.json
+ui/.venv/

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filmworkbench</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="nav">
+    <div class="brand"><span class="logo">▶</span><div><b>Filmworkbench</b><small>commands · progress · preview</small></div></div>
+    <a href="#/" data-nav="projects"><i>▦</i>Projects</a>
+    <a href="#/setup" data-nav="setup"><i>⚙</i>Computer &amp; setup</a>
+    <a href="#/settings" data-nav="settings"><i>⇄</i>Handoff commands</a>
+    <a href="#/tools" data-nav="tools"><i>✂</i>Tools</a>
+    <a href="#/recipes" data-nav="recipes"><i>☰</i>Recipes (older)</a>
+    <a href="#/commands" data-nav="commands"><i>⌘</i>All commands</a>
+    <a href="#/history" data-nav="history"><i>↺</i>History</a>
+    <button class="nav-chat" onclick="chatToggle()"><i>✦</i>Chat</button>
+    <div class="nav-sep"></div>
+    <div id="side-comfy" class="side-box"></div>
+    <div id="side-gpu" class="side-box"></div>
+    <div id="mini-live" class="mini-live hidden"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="dock" class="hidden"></div>
+<div id="chat"></div>
+<div id="toasts"></div>
+<div id="modal-root"></div>
+<script src="app.js"></script>
+<script src="dock.js"></script>
+<script src="fixes.js"></script>
+<script src="chat.js"></script>
+</body>
+</html>
