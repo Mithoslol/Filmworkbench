@@ -36,6 +36,10 @@ Keep one place and continuous action in a chain. Show the destination in a wide 
 
 If the larger geography matters to a discovery or return, plan an overview and connect it to the closer view with a recognizable landmark. Reveal the overview when the viewer needs it.
 
+For a short duel in one clip, give the second move a different problem to solve. A guard blocks a high cut. Once the blades separate, cut to her eyes tracking the point down. Return to the same wide view for a low thrust and a sidestep. Keep both feet and weapons visible through the parry. See the [courtyard prompts](FIGHT_EXAMPLE.md). A run or a landing can stay in one view when the audience needs to follow the route.
+
+An exterior can introduce a place. At the end, ask what the same view would mean now. If the change is in a character’s face, stay for the reaction.
+
 ## Shots and sound
 
 Plan the exchange before splitting it into clips. Write dialogue in the user's language unless they ask for another. Use English visual directions and tag spoken language, e.g. `<d>[German] Ich bleibe.</d>`. In a continuation clip the first 56 frames repeat the clip before, so place the first line at second 5 and let the answer follow closely. Put delivery notes outside the tags. Give each line one speaker and let the listener react silently. Keep lines inside clip boundaries. Use purposeful pauses. Specify only what is visible or audible in this take. Write concrete synchronized sounds and `non_diegetic_music: N/A`. Describe each voice in the same words in every clip. After the first talking clip, add a [voice sample per speaker](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3); omit it for silent takes.

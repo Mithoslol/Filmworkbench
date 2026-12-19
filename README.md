@@ -4,7 +4,7 @@ English · [简体中文](README.zh-CN.md)
 
 **Describe your idea in chat.** Your agent plans the shots and checks the clips. MiniMax H3 renders the film with dialogue and sound on your GPU.
 
-[Download v0.4.2](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.2.zip) · [Watch the trial](#try-the-scene) · [Make your own film](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v042)
+[Download v0.4.3](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.3.zip) · [Watch the trial](#try-the-scene) · [Make your own film](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v043)
 
 **Teaser · Cinema Is Alive** · 1:56 · [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
 
@@ -24,7 +24,7 @@ On our RTX 5090 the first clip took **51 seconds**. Both clips and assembly took
 
 A fresh setup needs ComfyUI, a [model licence](docs/HARDWARE.md#6-licences) and about 55 GB of models. Allow [110 GB during download](docs/SETUP.md#4-models) plus space for outputs.
 
-[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.2.zip), unpack it and open the folder in your agent. Paste this request.
+[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.3.zip), unpack it and open the folder in your agent. Paste this request.
 
 > Read AGENTS.md. Check my computer and ask before installing or downloading anything. Run the short trial with Quick HD. Show me the first clip as soon as it's ready and estimate how long three minutes of stage 1 rendering would take here.
 
@@ -119,11 +119,15 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 ## Start
 
-1. [Download the v0.4.2 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.2.zip) and unpack it.
+1. [Download the v0.4.3 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.3.zip) and unpack it.
 2. Open the folder in your agent and describe the film. See [starter prompts](docs/STARTER_PROMPTS.md) for your client. Add "work with me step by step" to approve each clip.
 3. Follow [Setup](docs/SETUP.md) with your agent for any missing parts. A first installation can take a while, mostly downloads.
 
-## What's new in v0.4.2
+## What's new in v0.4.3
+
+**Directing a short duel.** The guard blocks a high cut. Her eyes follow the other blade down. When the attacker thrusts low, we understand why she is ready. [Two example prompts](docs/FIGHT_EXAMPLE.md) show how we staged it. We also [tested Singularity V3](docs/TRIED_AND_OPEN.md#fights-and-other-action) and kept Hybrid as the default. Weapon contact remains difficult. [Release notes](docs/RELEASE_NOTES_v0.4.3.md)
+
+### Previously in v0.4.2
 
 **Keep the action moving across cuts.** Two people run to a locked shutter. If they reach it early, their next shot can begin with the decision to turn back. The agent can now carry a review note and a clear view of their position into the next take, compare frames across cuts and drop a redundant approach. [How to check continuity](docs/NEW_FILM.md#check-continuity) · [Release notes](docs/RELEASE_NOTES_v0.4.2.md)
 

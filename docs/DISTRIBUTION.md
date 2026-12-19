@@ -4,6 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
+- [Version 0.4.3 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.3.zip). Direct a short duel and check the cause of an action across a cut. [Release notes](RELEASE_NOTES_v0.4.3.md).
+
 - [Version 0.4.2 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.2.zip). Follow a journey across cuts and adapt the next shot to what happened. [Release notes](RELEASE_NOTES_v0.4.2.md).
 
 - [Version 0.4.1 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.1.zip). Retake part of a scene in a complete Quality preview. [Release notes](RELEASE_NOTES_v0.4.1.md).

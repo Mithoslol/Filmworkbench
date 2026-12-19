@@ -1,3 +1,19 @@
+# v0.4.3 · A short duel and the choice of model
+
+We ran these comparisons on one RTX 5090 with the development workflow. These are small directing tests. We kept the first takes and compared the stage 2 results at 1080p. A preference can include a take with a continuity error.
+
+**One clip, two locations.** In a courtyard and a training hall, we tried two sets of directions with and without the same pair of combat LoRAs. Three seeds per location gave six groups of four clips, each 226 frames long at 24 fps. In all six groups, blind reviewers preferred a take with two distinct exchanges and a reaction close-up over a single exchange given the same time. Three winners used the LoRAs and three did not. The action, camera and pacing changed together. A shorter single exchange remains a reasonable choice.
+
+**A second pass in the courtyard.** We removed an ambiguous countercut and matched the door to the opening picture. With the cut times held at 3.3 and 5 seconds, Hybrid led once with extra time windows for the moves and once with just the order of the moves. On the timed version, adding both combat LoRAs ranked lower on both seeds. Switching from Hybrid to Singularity V3 won once and lost once. The director preferred the [Hybrid example](FIGHT_EXAMPLE.md) in the selected comparison. That viewing used a take from the second seed.
+
+**Other scenes.** In a separate sword fight and a stage dialogue, reviewers preferred V3 on both seeds per scene. It gave a hesitant fighter a counterattack and brought more life to the conversation. The sword contact was still hard to read. In a three-person scene V3 repeated a line on one seed.
+
+**Acting and likeness.** For four dialogue scenes with turns and close-ups, we compared Hybrid and Singularity V3 on two matched seeds each. We used the same pictures and voice references within each pair and kept each model in both stages. Independent GPT reviewers saw sequences of frames with the model names hidden and heard the audio separately. They preferred V3 for acting in six of eight pairs and Hybrid for portrait likeness in six of eight. One of those Hybrid takes lost its background. We saw no clear change of identity during a turn. A face could stay consistent throughout the take yet resemble the portrait less closely from the start. The director found some V3 reactions exaggerated and approaches too fast.
+
+**Longer motion.** In two 45-second comparisons of the same stylized battle, V3 had more impact. It could also invent attacks. Each 45-second chain used one model throughout. We did not test a switch to V3 just for the fighting in that sequence.
+
+**Hidden state.** In a separate door test, all twelve continuations started from the same Hybrid close-up. The prompt specified the bolt’s state and whether the door should open or hold. Three models, two seeds and two starting states produced twelve correct outcomes. None showed every step of the bolt mechanism convincingly. That is why the [continuity example](NEW_FILM.md#check-continuity) asks what the viewer sees when the bolt first comes back into view.
+
 # v0.4.2 · Action across cuts
 
 We ran the public review command on rendered footage and tested the CLI with simulated renders. The production tests used the development runner on an RTX 5090. In a stage 1 sequence, both people reached a shutter in the first clip. We removed a planned approach, continued from the hand actually touching the shutter and tested the return to a visible staircase. A moving camera revealed an extra staircase on the first attempt. Changing both the camera move and the runners' route description with the same seed and duration kept the original stairs in view. The approved sequence ran for 22.875 seconds. The abrupt change in generated sound at the first join remained audible.

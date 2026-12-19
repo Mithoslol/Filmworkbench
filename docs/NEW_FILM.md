@@ -102,7 +102,11 @@ python tools/workbench.py next projects/watch --comfy-root "COMFY" --by claude/w
 
 ### Check continuity
 
-For movement or a change of state, compare the last clear view, both sides of the cut and the next clear view. Check against fixed landmarks. Did the person move, the camera, or both? Include cuts within the first clip. For check 3, this optional command uses [OpenCV](SETUP.md#1-programs) to sample the take and its predecessor if any.
+For movement or a change of state, compare the last clear view, both sides of the cut and the next clear view. Check against fixed landmarks. Did the person move, the camera, or both? Include cuts within the first clip.
+
+Suppose a guard pulls a bolt clear, then we cut to her face. When we see the door again, the bolt should already be clear. If she only touched it, the handle can move while the door holds. Check the first clear view and what causes the door to move. A bolt that slides back by itself can give the right ending for the wrong reason.
+
+For check 3, this optional command uses [OpenCV](SETUP.md#1-programs) to sample the take and its predecessor if any.
 
 ```sh
 python tools/workbench.py continuity projects/watch --job s1-0-0 --out projects/watch/view-1.jpg

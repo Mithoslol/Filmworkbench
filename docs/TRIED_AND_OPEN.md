@@ -76,10 +76,14 @@ What we tried in November, with two fight scenes and mostly in blind pairs:
 - **[Singularity V2](https://huggingface.co/WarmBloodAban/Minimax-h3_Singularity)**, a community version of H3 tuned for more action. Livelier, but it adds blows nobody asked for. Against our usual model with action LoRAs it won two pairs and lost two. For running and jumping our usual model won three of three.
 - **The prompt.** This helped most, in three of three pairs. Say who does what, with which hand or weapon, and how it ends: it hits, it's parried, he steps back. "They fight fiercely" gives the same blow again and again.
 
-What works best for us: one contact per clip, seen from the side, with the run-up and the outcome written out. Close-ups between the exchanges. No hit right after a join, which failed four times out of four. And time for retakes.
+**For fights across several clips**, plan one contact per clip, seen from the side, with the run-up and outcome written out. Use close-ups between exchanges. A hit right after a join failed four times out of four. Allow time for retakes.
+
+**For a single short duel**, we liked a high block, a glance down and a low parry. The [full prompts](FIGHT_EXAMPLE.md) show both the revised exchange and an earlier one with a countercut. The revised version worked on Hybrid without combat LoRAs. The [comparisons](VALIDATION.md#v043--a-short-duel-and-the-choice-of-model) leave the shot count and exact timing open.
+
+**[Singularity V3](https://huggingface.co/DataifyResearch/Minimax-h3_Singularity_V3/tree/84f681f33ae00fe194b508392da926555b502e95)** gave some performances more fluidity and a longer battle more impact. We tested the community INT8 model in both stages. Reactions could become exaggerated, people rushed towards each other and weapons still drifted. In close-ups and turns we often preferred Hybrid for resemblance to the original portrait. Hybrid remains our default.
 
 ## How much is behind this
 
-Since late September 2026 we have rendered about 4,000 different clips, finished about 40 films of two minutes or more, most of them around three, and written down about 2,700 judgements and remarks on them. That covers a lot of dead ends. But it was all one director's eye, on one computer.
+Since late September 2026 we have rendered about 4,000 different clips, finished about 40 films of two minutes or more, most of them around three, and written down about 2,700 judgements and remarks on them. That covers a lot of dead ends. These are one director’s projects on one computer. Some comparisons also used independent AI reviewers with the model names hidden.
 
 Got further with one of these? Tell us in an [issue](https://github.com/Mithoslol/Filmworkbench/issues), with the model files, the settings and a clip.
