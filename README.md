@@ -6,9 +6,9 @@ English · [简体中文](README.zh-CN.md)
 
 [Download v0.4.2](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.2.zip) · [Watch the trial](#try-the-scene) · [Make your own film](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v042)
 
-**Teaser · Cinema Is Alive** · 2:00 · [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
+**Teaser · Cinema Is Alive** · 1:56 · [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
 
-https://github.com/user-attachments/assets/28314750-615b-4287-a2f8-99b2154dd6a7
+https://github.com/user-attachments/assets/deda294a-56ab-4019-ae45-d426a32c16f2
 
 Made with Filmworkbench v0.3.1 on one RTX 5090. MiniMax H3 generated the video, voices and sound. ChatGPT supplied the starting images. ElevenLabs provided the music for this teaser.
 
