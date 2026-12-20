@@ -4,6 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
+- [Version 0.4.6 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.6.zip). Plan cuts and match positions in reverse views. [Release notes](RELEASE_NOTES_v0.4.6.md).
+
 - [Version 0.4.5 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.5.zip). Optional WAS 1.0 for a full Quality scene. [Release notes](RELEASE_NOTES_v0.4.5.md).
 
 - [Version 0.4.4 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.4.zip). Review a take before continuing and plan cuts for action. [Five examples and release notes](RELEASE_NOTES_v0.4.4.md).

@@ -114,6 +114,7 @@ Invent a room once, then only put people and props into it. H3 makes up every si
 6. **In dialogue two people stand straight opposite each other, and each camera looks over a shoulder.** Both cameras stay on the same side of the line between them, so each person keeps the same side of the frame. Don't place them far apart to the left and right and then look from the front and from the back: they seem to swap places.
 7. **Same place, same moment: keep the chain running. New place or a clear jump in time: new start picture.** Where possible, end the last clip of a chain on a wide view that shows people and props. H3 makes the reverse shots inside the clip.
    A chain holds about a minute, or the 1080p decode runs out of memory. So plan the change of place or time before that. If the action has to go on in a new chain, put the last frame of the clip before beside the new start picture and check where each person stands first, then posture, hands and props. If something doesn't match, make the picture again.
+   For a critical distance on a return, the director may use [four matching corners](GROUND.md) to place feet or a prop in the new still. Check the actual result in context. A plausible small difference is fine.
 
 Add a third view only if a side wall matters, the room changes for good, or the place is an irregular one outdoors. The pictures hold the room, not the people's places: those still belong in the prompt. H3 takes at most nine reference pictures.
 
@@ -160,6 +161,10 @@ Before making pictures, put the openings in story order in `plan.md`. Use one ro
 | 2 | Wide view along the platform | One boards, the other stops at the open door | Their hands part as she steps back | One sister has chosen to stay. |
 
 Read the openings together. If the same arrangement recurs, what does the repetition tell us? Keep a deliberate echo. If only the backdrop changes, find an action that belongs to this place. Check that the audience can see or hear what leads to each turn. The director makes these choices in the existing plan round.
+
+**What would the audience lose without this cut?** A change in the balance of a fight, a clear sense of place or time to absorb a reaction can each justify a shot. Keep a quiet hold if it does the job. A new clip in a chain need not mean a cut.
+
+Use the other questions when they would change a choice. What could only this character do here? Whose view do we follow, and when should it change? If the pace feels flat, where would a pause make the next move clearer? For a payoff, what did the audience or character notice earlier that now matters? A look can answer a question. An open ending may need no echo. Put only decisions that affect the film in the existing plan.
 
 ### Pauses, in check 5
 

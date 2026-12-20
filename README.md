@@ -4,7 +4,7 @@ English · [简体中文](README.zh-CN.md)
 
 **Describe your idea in chat.** Your agent plans the shots and checks the clips. MiniMax H3 renders the film with dialogue and sound on your GPU.
 
-[Download v0.4.5](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.5.zip) · [Watch the trial](#try-the-scene) · [Make your own film](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v045) · [Five action videos](#five-action-videos-from-v044)
+[Download v0.4.6](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.6.zip) · [Watch the trial](#try-the-scene) · [Make your own film](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v046) · [Five action videos](#five-action-videos-from-v044)
 
 **Teaser · Cinema Is Alive** · 1:56 · [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
 
@@ -24,7 +24,7 @@ On our RTX 5090 the first clip took **51 seconds**. Both clips and assembly took
 
 A fresh setup needs ComfyUI, a [model licence](docs/HARDWARE.md#6-licences) and about 55 GB of models. Allow [110 GB during download](docs/SETUP.md#4-models) plus space for outputs.
 
-[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.5.zip), unpack it and open the folder in your agent. Paste this request.
+[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.6.zip), unpack it and open the folder in your agent. Paste this request.
 
 > Read AGENTS.md. Check my computer and ask before installing or downloading anything. Run the short trial with Quick HD. Show me the first clip as soon as it's ready and estimate how long three minutes of stage 1 rendering would take here.
 
@@ -119,13 +119,15 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 ## Start
 
-1. [Download the v0.4.5 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.5.zip) and unpack it.
+1. [Download the v0.4.6 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.6.zip) and unpack it.
 2. Open the folder in your agent and describe the film. See [starter prompts](docs/STARTER_PROMPTS.md) for your client. Add "work with me step by step" to approve each clip.
 3. Follow [Setup](docs/SETUP.md) with your agent for any missing parts. A first installation can take a while, mostly downloads.
 
-## What's new in v0.4.5
+## What's new in v0.4.6
 
-The director can now use [WAS 1.0 for a Quality scene](docs/NEW_FILM.md#optional-was-for-a-quality-scene) when the adapter is already installed. Hybrid remains the default. No extra download is required. [Release notes](docs/RELEASE_NOTES_v0.4.5.md)
+During planning the director asks [what each cut adds](docs/DIRECTION.md#give-each-cut-a-purpose). On a return, the director can use [four matching corners](docs/GROUND.md) to place a person or prop in a reverse view when distance matters. No extra installation. [Release notes](docs/RELEASE_NOTES_v0.4.6.md)
+
+[Optional WAS for action](docs/NEW_FILM.md#optional-was-for-a-quality-scene) remains available. Hybrid is the default.
 
 ## Five action videos from v0.4.4
 

@@ -63,6 +63,11 @@ def remind(jobs, records, job):
         print(f'Last marked view: {key(wide[0])}:{wide[1]} (visible frame, from 0)')
     if prev[1] != job[1]:
         print('For a returning storyline, check its own last view and elapsed time. Use --anchor to select it.')
+        if not records.get(key(job)):
+            print('If placement matters on a return, compare the opening with that accepted view before rendering.')
+            print('Optional: tools/wb_ground.py for four matching corners on one plane. See docs/GROUND.md.')
+        elif records[key(job)].get('file'):
+            print('On a return, check placement at the first clear view, during movement and at the end.')
     print('Check what is already done and what remains. Compare rendered cuts with continuity --job', key(job))
 
 

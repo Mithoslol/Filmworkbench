@@ -24,6 +24,8 @@ In the v0.3.0 test film most faults came from the start pictures. Three rules pr
 
 In quality mode add each reference as its own picture. Don't combine several views in one image there.
 
+For a critical return the director may use [four common corners](GROUND.md) to estimate where feet or a prop should land in a new still. The initial comparison still applies. Before using a dependent opening, check against the accepted action. Keep it if it works. Otherwise correct only that pending picture from the empty view and review it again.
+
 ## No image tool?
 
 That is normal, for example in a plain Claude Code setup, and no reason to stop. There are two ways. With both, choose `--image-route provided` and save the finished pictures in the project.

@@ -1,3 +1,11 @@
+# v0.4.6 · Placement across a reverse cut
+
+In a courtyard duel and a quiet living room scene, we compared a detailed description with the same description plus [projected ground positions](GROUND.md). Both image requests had the empty reverse, a frame from the accepted action and character references. Each setup had two independent pairs of generated stills. We ran each still with the same two video seeds through both stages on one RTX 5090. That makes 16 first takes, with eight independent start pictures. The render used a dedicated test graph with the start picture also supplied as a reference. The standard film workflow keeps its existing reference list.
+
+The courtyard depth error averaged over both fighters fell from 31% to 4% of the marked floor depth in one pair and from 31% to 22% in the other. The second pair still put the fighters on the wrong half. In the room the man was closer to his mark across the rug, while the woman remained too far forward. All eight room takes held the initial positions. Reviewers saw no consistent improvement in acting or sword contact. The two video seeds for a picture test movement from that picture, not independent placement.
+
+A separate tabletop comparison found better depth in four pairs of stills. The pot survived to the end of three of four baseline videos and two of four with the hint. Inspect the result during stage 1. This small study supports selective use for a critical distance. The directing questions are advice drawn from reviewing films, with no measured overall improvement.
+
 # v0.4.5 · Scene-level WAS selection
 
 We tested the [optional adapter](NEW_FILM.md#optional-was-for-a-quality-scene) with the regular Quality commands. The public and development builds both passed the live loader and project checks. We compared the graph builders against 80 successful jobs from the action test (32 stage 1, 32 stage 2, 16 joint decodes). Both builds matched the stored graphs. This reuses the same evidence.

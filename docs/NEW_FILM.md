@@ -47,6 +47,8 @@ Decide what the next clip depends on and what the performer can improvise. A fig
 
 Include the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. During check 1, read them together and check how the first shot, action and cut support each scene’s intended effect. Adjust any unintended repetition in the same plan round.
 
+The director decides which [directing questions](DIRECTION.md#give-each-cut-a-purpose) matter. Include the landmarks for any critical return in the existing room map. These choices need no new approval or project fields.
+
 Then fill in `production.json`. A *scene* is a chain of clips in one place. A *shot* is one generated clip and may contain cuts.
 
 ```json
@@ -106,6 +108,8 @@ python tools/workbench.py check projects/watch --comfy-root "COMFY" --online
 ```
 
 ## 4. Clips, stage 1
+
+Before starting a separate scene that depends on a previous shot, compare the planned opening with the accepted view of that storyline. If distance matters, consider [the optional placement hint](GROUND.md) before `next`. After a correction, repeat the picture and project checks for the updated input and note the source and frame in `corrections.md`. Recheck if the source take changes.
 
 Before each continuation, read `status PROJECT` and compare the previous review note and any marked view with the actual ending. Start each shot with the state already reached. Prompt only what continues or happens next. When cutting back to a parallel action, allow for elapsed time in that story.
 

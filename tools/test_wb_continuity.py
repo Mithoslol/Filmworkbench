@@ -21,6 +21,36 @@ class Continuity(unittest.TestCase):
         self.cli('accept', '--job', job, '--by', 'codex/reviewer', '--note', note,
                  '--wide', str(frame))
 
+    def test_directing_advice_at_init(self):
+        text = self.cli('init', '--brief', 'Returning to the table.')
+        self.assertIn('without a cut', text)
+        self.assertIn('docs/GROUND.md', text)
+
+    def test_placement_is_optional_only_at_a_new_scene(self):
+        plan = self.start(2, 1)
+        self.assertNotIn('wb_ground.py', self.cli('status'))
+        self.take()
+        self.wide('s1-0-0', 55)
+        self.assertNotIn('wb_ground.py', self.cli('status'))
+        self.take()
+        self.accept('s1-0-1')
+        before = wb.load(self.progress)
+        for text in [self.cli('status'), self.cli('run', *self.backend)]:
+            self.assertIn('wb_ground.py', text)
+        self.assertEqual(before, wb.load(self.progress))
+        self.assertEqual(self.rendered, ['s1-0-0', 's1-0-1'])
+        # Refresh only the unstarted scene. The opening used earlier stays bound.
+        (self.p / 'reverse.png').write_bytes(b'reviewed reverse')
+        plan['scenes'][1]['image'] = 'reverse.png'
+        wb.save(self.production, plan)
+        self.take()
+        text = self.cli('status')
+        self.assertNotIn('wb_ground.py', text)
+        self.assertIn('first clear view', text)
+        self.accept('s1-1-0')
+        self.assertNotIn('wb_ground.py', self.cli('status'))
+        self.assertEqual(self.rendered, ['s1-0-0', 's1-0-1', 's1-1-0'])
+
     def test_arrival_drops_remaining_approach_and_preserves_view(self):
         plan = self.start(3)
         self.take()

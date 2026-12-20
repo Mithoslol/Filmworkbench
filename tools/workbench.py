@@ -502,6 +502,8 @@ def main(argv=None):
         save(a.project/'progress.json',dict(started=time.time(),records={},review_version=1))
         print('Write plan.md and complete production.json.')
         print('For films, compare scene openings and intended viewer reactions together in plan review.')
+        print('Ask what the viewer would lose without a cut. A reaction or time to understand can be enough.')
+        print('For a critical return, plan common floor or table landmarks. See docs/GROUND.md.')
         print('For movement, plan landmarks and the earliest plausible arrival. Drop any remaining approach once the goal is reached.')
         return
     if not (a.project/'production.json').is_file():raise ValueError(f'No film project at {a.project}')

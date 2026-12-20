@@ -24,6 +24,12 @@ Dialogue cuts follow [Film rules](FILM_RULES.md#2-dialogue-rhythm-must), not thi
 - **Give someone a reason to move.** Even in three minutes, look for one journey worth showing. Why now? The last ferry sounds its horn. Two friends run for it, then one stops. That hesitation may tell us more than cutting straight to the dock.
 - **Let the surroundings affect the performance.** The longer the film, the less a change of backdrop does for two people talking. A bird answers a whistle. A jammed latch makes two rivals work together. When a prop returns, keep its appearance and pick up where the last shot left it, including who has it and what changed.
 
+## Give each cut a purpose
+
+Apply the [plan questions](FILM_RULES.md#scene-openings-in-check-1) as the director. Stay wide through a parry if we need to see who gives ground. Cut closer when a glance reveals a decision. A second close-up earns its place if that decision changes. In a quiet conversation, the hand that stops working at a familiar word can mark the whole turn.
+
+An earlier clue can give someone a way out. Show a guard turning toward a falling tray and let the protagonist see it. Later she can ring a bell to draw the guard away from the door. If she was absent for the discovery, give her another reason to know what to do. Use this when the story calls for a payoff.
+
 ## Before you draw
 
 Choose one short story and one delivery version. Identify the change a viewer must understand, how the starting composition makes it possible, and which motions must be visible. Distinguish essential facts from details that may vary. Simplify a difficult interaction while preserving its dramatic purpose. Never base a prompt on a real person's name or a named screen character.
