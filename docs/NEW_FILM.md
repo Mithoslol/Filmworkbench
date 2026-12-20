@@ -43,6 +43,8 @@ Before choosing shots, consider [what the characters can do only in this place](
 
 Write the story, style, room maps, characters, prop table and each clip's intended end state and dialogue in `plan.md`. Can the action fit the clip? How soon could each person arrive, counting movement during close-ups? Leave room and time for obstacles. Treat an approximate runtime as a guide. Keep the story clear even if the film ends up shorter.
 
+Decide what the next clip depends on and what the performer can improvise. A fighter may win the aisle with any plausible combination. If she needs the other person's key later, show when it changes hands. For a [brief action sequence](DIRECTION.md#cutting-for-action), give each new angle a reason. A cut overhead can reveal how far the wave has travelled since the impact.
+
 Include the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. During check 1, read them together and check how the first shot, action and cut support each scene’s intended effect. Adjust any unintended repetition in the same plan round.
 
 Then fill in `production.json`. A *scene* is a chain of clips in one place. A *shot* is one generated clip and may contain cuts.
@@ -117,6 +119,10 @@ Use the actual job key and a fresh output name each time. Share the JPG with the
 - Count visible frames from 0 in each clip, excluding repeated context. Add `--mark 93 159` to see both sides of two cuts whose new shots start at those frames.
 - The sheet includes the last marked view in the preceding clip's scene if available. On a later job, use `--anchor s1-0-0:89` to compare with frame 89 of that earlier accepted take, for instance when returning to its storyline.
 
+In check 3, have a fresh reviewer watch the stage 1 take at normal speed with the preceding action. First describe what happened. Then compare it with the intended effect. For fast action, follow the approach, the response and the result across each cut. Recheck a doubtful moment with the lead-in and original sound when available. Sound alone cannot confirm a hit. For dialogue, check who speaks, when their mouth moves and how the listener reacts. Record what you could not verify. A text-only agent needs a reviewer who can see the clip. Keep a plausible variation if the action is readable, the next clip can use it and the film rules hold. If a viewer would lose the action or a room or prop changes unexpectedly, identify the first wrong moment and the correction before retrying.
+
+Base the next clip on the accepted take. Allow up to three takes in total, including the first. Then simplify and continue from the last usable state. Report any remaining issue.
+
 After review, [retry a faulty take](#retake-part-of-a-scene) or accept with the real reviewer's findings. Record who reached what and what remains in `--note`. Optionally add `--wide` with the last clear view in this take for later comparisons. Omit it if there is no such view.
 
 ```sh
@@ -160,7 +166,7 @@ ffmpeg -n -i CLIP.mp4 -vf "fps=2,scale=960:-1" projects/watch/review/s1-0-0-try1
 python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report projects/watch/review/s1-0-0-try1/clip-transcript.json
 ```
 
-Give the reviewer the frames, transcript, room map, prop table, marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. Include the relevant earlier frames for a comparison.
+Give the reviewer the original clip with sound, the preceding action where relevant, the frames, transcript, room map, prop table, marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. Include the relevant earlier frames for a comparison. If direct playback is unavailable, inspect closely spaced frames around key moments, arrange a listening check where needed and record what the review covered.
 
 After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer records their first impressions from the pictures and transcript alone and judges the pauses. Only then share the plan, questions, replans and open findings from `status`. Compare those impressions with each scene’s intended effect and check both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
 
@@ -202,6 +208,8 @@ python tools/workbench.py accept projects/watch --job master --by claude/worker 
 ```
 
 `run` refines all clips, decodes each scene in one go and builds `master`. With target stage 3 it continues to `final4k` after the master is accepted. Look at a few frames and all joins.
+
+During the technical check, include the first 15 frames of each scene and the moments of contact. If a coloured pattern appears, compare that spot with stage 1. Keep a clean stage 1 take, its latents and its sound while investigating refinement. See the [Whiteout repair](ACTION.md#whiteout).
 
 If decoding a scene fails, find the cause and `retry` once. If it fails again, `decode-fallback PROJECT --by ... --note "cause"` joins the single clips instead. Look at each join before you accept that.
 

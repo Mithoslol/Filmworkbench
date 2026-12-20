@@ -40,11 +40,19 @@ For a short duel in one clip, give the second move a different problem to solve.
 
 An exterior can introduce a place. At the end, ask what the same view would mean now. If the change is in a character’s face, stay for the reaction.
 
+## Cutting for action
+
+Decide what the audience must see. If the fighter needs to reach the exit, let the performer choose the combination. If the next scene depends on a stolen key, show the key changing hands. Keep the roles, direction of travel and result clear in both cases.
+
+For a short, self-contained action passage in Quality, you can use more shots than usual in a single clip or in a pair of connected clips. Each angle should reveal something new while a fixed landmark keeps the space readable. Keep the same action and timing limits. In a linked fight keep one contact per clip, away from the join. After an impact, cut to the consequence already in motion. Check the first clear view for an unintended replay.
+
+[Breakwater](ACTION.md#breakwater) uses ten shots in 16.5 seconds across two clips. In the [short duel](FIGHT_EXAMPLE.md), three views were enough. To show how the distance changes, try one continuous [orbit](ORBIT.md) with an empty reverse view made by turning in place. Check the side change against the gate. Use a close-up instead if the audience needs to identify a grip.
+
 ## Shots and sound
 
 Plan the exchange before splitting it into clips. Write dialogue in the user's language unless they ask for another. Use English visual directions and tag spoken language, e.g. `<d>[German] Ich bleibe.</d>`. In a continuation clip the first 56 frames repeat the clip before, so place the first line at second 5 and let the answer follow closely. Put delivery notes outside the tags. Give each line one speaker and let the listener react silently. Keep lines inside clip boundaries. Use purposeful pauses. Specify only what is visible or audible in this take. Write concrete synchronized sounds and `non_diegetic_music: N/A`. Describe each voice in the same words in every clip. After the first talking clip, add a [voice sample per speaker](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3); omit it for silent takes.
 
-For Quality, number the free images and voices in loader order as `<Picture 1>`, `<Audio 1>` etc. The opening guide is separate. Keep the room as its own subject. Use timed shot changes inside the generation, up to three for a short clip or four for a long one. Continue from the actual result. Don't force a stop on the last frame. A walking speaker usually manages only one short sentence, near the beginning.
+For Quality, number the free images and voices in loader order as `<Picture 1>`, `<Audio 1>` etc. The opening guide is separate. Keep the room as its own subject. Time the cuts within the clip. Normally use up to three shots for a short clip or four for a long one. The [action option](#cutting-for-action) above applies only to a short passage. Continue from the actual result. Don't force a stop on the last frame. A walking speaker usually manages only one short sentence, near the beginning.
 
 Example opening prompt with one room reference and no dialogue
 

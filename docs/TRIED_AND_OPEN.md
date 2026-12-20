@@ -76,6 +76,8 @@ What we tried in November, with two fight scenes and mostly in blind pairs:
 - **[Singularity V2](https://huggingface.co/WarmBloodAban/Minimax-h3_Singularity)**, a community version of H3 tuned for more action. Livelier, but it adds blows nobody asked for. Against our usual model with action LoRAs it won two pairs and lost two. For running and jumping our usual model won three of three.
 - **The prompt.** This helped most, in three of three pairs. Say who does what, with which hand or weapon, and how it ends: it hits, it's parried, he steps back. "They fight fiercely" gives the same blow again and again.
 
+Our [four action scenes](ACTION.md) and [courtyard orbit](ORBIT.md) show how we chose between a cut and a camera move. Try Hybrid first. If a rapid combination looks stiff and the number of blows can vary, the WAS Singularity V3 adapter at 1.0 is worth comparing on a separate take. Check for extra strikes, lost weapons and changes of face. We used it only in stage 1 with a custom graph. We have no tested procedure for switching models mid-chain.
+
 **For fights across several clips**, plan one contact per clip, seen from the side, with the run-up and outcome written out. Use close-ups between exchanges. A hit right after a join failed four times out of four. Allow time for retakes.
 
 **For a single short duel**, we liked a high block, a glance down and a low parry. The [full prompts](FIGHT_EXAMPLE.md) show both the revised exchange and an earlier one with a countercut. The revised version worked on Hybrid without combat LoRAs. The [comparisons](VALIDATION.md#v043--a-short-duel-and-the-choice-of-model) leave the shot count and exact timing open.

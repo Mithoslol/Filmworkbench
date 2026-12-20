@@ -1,3 +1,11 @@
+# v0.4.4 · When to accept a take
+
+For [four action scenes](ACTION.md#how-we-tested) we kept all 24 first attempts. Each of the six combinations per scene used the same two successive seeds. These are four selected examples from the comparison. The [orbit](ORBIT.md) comes from a separate test of two setups on three seeds.
+
+**Can the next clip start?** Two independent AI reviewers looked at the six orbit takes and seven selected action sequences. One saw the 960×544 previews, the other the 1080p versions, in different random orders with the model names hidden. They agreed on going straight ahead in six cases and on holding for a closer look or a retake in six more. In 10 of 13 cases they chose the same one of the three options. Only the HD reviewer flagged the coloured grid in the original [Whiteout](ACTION.md#whiteout). The download includes the repair.
+
+This small visual check varied both reviewer and resolution. It did not score sound, measure the accuracy of either reviewer or test whether an early retake improves a whole film. We use stage 1 for the creative decision and still inspect the HD master for technical faults.
+
 # v0.4.3 · A short duel and the choice of model
 
 We ran these comparisons on one RTX 5090 with the development workflow. These are small directing tests. We kept the first takes and compared the stage 2 results at 1080p. A preference can include a take with a continuity error.

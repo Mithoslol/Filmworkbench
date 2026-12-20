@@ -199,4 +199,4 @@ Evidence: on one film, against four faults the director had named, a reviewer wi
 
 Enlarging the face helps: in a blind test with 4 bad and 7 good frames, small frames caught 1 bad one and gave 1 false alarm; with the face enlarged it was 3 and none, with one unclear.
 
-Reviewers see frames and read a transcript. They can't judge how a voice sounds.
+Frames and a transcript alone cannot tell a reviewer how a voice sounds. Use the original clip for [take review](NEW_FILM.md#check-continuity) when playback is available. Record any limits on visual or listening checks.
