@@ -18,6 +18,7 @@ Not for: a hosted service, or one quick clip. A website or a ComfyUI template is
 - [Your computer](docs/HARDWARE.md): which files for which graphics card, times to expect, a short trial, what to do if memory runs out, licences
 - [Other hardware](docs/OTHER_HARDWARE.md): AMD Radeon, Mac, Intel Arc and Linux, experimental, with a list of the places to change in a fork
 - [Setup](docs/SETUP.md): ComfyUI, add-ons, models
+- [Screen](docs/UI.md): every command in a browser, with progress, live preview and download progress
 - [Stages](docs/STAGES.md) — Quality goes to a refined 1080p master by default. Quick HD enlarges stage 1 on the CPU. Keep inputs and latents and plan scene lengths for later refinement. 4K is optional.
 - [Starter prompts](docs/STARTER_PROMPTS.md): newcomers, Claude Code, Codex, local LLM
 
