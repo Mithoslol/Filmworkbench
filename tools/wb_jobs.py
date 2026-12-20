@@ -1,6 +1,7 @@
 """One deterministic production schedule for an approved film plan."""
 from pathlib import Path
 from wb_backend import *
+import wb_was
 from wb_graph import compiled
 import wb_fast as fast
 import wb_uhd as uhd
@@ -39,6 +40,7 @@ def schedule(plan):
     s2w,s2h=dims(plan)[1]
     scenes=plan['scenes']
     if not scenes:raise ValueError('Plan at least one scene')
+    wb_was.validate(plan)
     trial=plan.get('trial_join',False)
     if not isinstance(trial,bool) or trial and (mode!='quality' or len(scenes)!=1 or
             [s['frames'] for s in scenes[0]['shots']]!=[124,124]):
@@ -148,6 +150,8 @@ def binding(p,plan,job):
     base=dict(mode=plan['mode'],review=plan['review'],family=plan['family'],brief=plan['brief'],
               model_map=plan.get('models',{}))
     if 's1_format' in plan:base['s1_format']=plan['s1_format']
+    if stage=='s1' and plan['scenes'][job[1]].get('s1_adapter')==wb_was.CHOICE:
+        base['s1_adapter']=wb_was.binding()
     if plan.get('trial_join') and stage in ('s1decode','preview'):base['trial_join']=True
     if stage in ('fast','s1','s2','uhd'):
         scene=plan['scenes'][job[1]]
@@ -305,6 +309,8 @@ def run_job(p,plan,records,job,root,out):
         [upload(root,asset(p,r)) for r in scene.get('refs',[])],
         [upload(root,asset(p,r)) for r in s.get('voices',[])],slots,window,dims(plan) if 's1_format' in plan else None,
         fast_route=fast.route(plan))
+    if stage=='s1' and scene.get('s1_adapter')==wb_was.CHOICE:
+        wb_was.inject(g,i+1)
     if stage=='uhd':return render(g,'save',root,out,mapping,True),None
     path=render(g,{'s1':'s1_save','s2':'31','fast':'41'}[stage],root,out,mapping)
     if stage=='fast':

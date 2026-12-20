@@ -5,6 +5,7 @@ from pathlib import Path,PureWindowsPath
 from wb_receipt import load,save
 from wb_graph import GRAPHS,compiled,requirements,api
 import wb_fast as fast
+import wb_was
 
 IMAGES=('subscription','local','provided')
 PREFERENCES=Path(__file__).resolve().parents[1]/'.workbench-setup.json'
@@ -75,7 +76,12 @@ def inventory(plan,choice,root=None,online=False,verify=False):
         for group in ('required','optional'):
             fields=checked_info['H3LoadMCtx (obvpm)'].get('input',{}).get(group,{})
             if 'clip' in fields:fields['clip']=['STRING',{}]
+    if plan['mode']=='quality' and plan.get('scenes'):
+        wb_was.validate(plan)
+        wb_was.preflight(plan,graphs)
     report=requirements(graphs,checked_info,root,verify,plan.get('models'))
+    if plan['mode']=='quality':
+        report['optional_was']=wb_was.inventory(root,info)
     report['issues'].extend(settings_issues)
     if plan['mode']=='fast' and fast.route(plan)=='obvpm':
         report['issues'].extend(fast.capabilities(info,root))

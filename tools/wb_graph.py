@@ -8,6 +8,7 @@ import subprocess
 import urllib.request
 from pathlib import Path
 from wb_receipt import load,sha
+import wb_was
 from wb_credit import credit_filter
 
 ROOT=Path(__file__).resolve().parent/'rezepte'
@@ -119,6 +120,9 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=Tru
     models=set()
     nodes=set()
     for g in graphs:
+        if 'testlora' in g:
+            # The optional weights never enter the default download inventory.
+            wb_was.check_selected(wb_was.inventory(root,info),info is not None)
         for n in g.values():
             kind=n['class_type']
             nodes.add(kind)

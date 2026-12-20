@@ -47,9 +47,14 @@ def voice_exception(plan, st, job):
 
 
 def layout(plan, ids):
-    if ids:
-        return [[s.get('clip_id') for s in c['shots']] for c in plan['scenes']]
-    return [len(c['shots']) for c in plan['scenes']]
+    # Keep historical layouts byte-compatible. Changing a scene's adapter is
+    # a logged replan, and existing S1 bindings still require a fresh scene.
+    def scene_key(scene):
+        clips = [s.get('clip_id') for s in scene['shots']] if ids else len(scene['shots'])
+        if 's1_adapter' in scene:
+            return dict(clips=clips, s1_adapter=scene['s1_adapter'])
+        return clips
+    return [scene_key(scene) for scene in plan['scenes']]
 
 
 def changes(plan, st):
@@ -78,6 +83,8 @@ def guard(p, plan, st, cmd):
     before, after, ids = changes(plan, st)
     if before != after:
         unit = 'clip IDs' if ids else 'clip counts'
+        if any(isinstance(c, dict) for c in before + after):
+            unit += ' or S1 adapter'
         raise ValueError(f'Changed {unit} by scene: {before} -> {after}. Restore the plan or use '
                          'replan PROJECT --note "reason and where the action went" before continuing.')
 
@@ -88,7 +95,7 @@ def replan(p, plan, st, note):
         raise ValueError('Use --note to explain the change and what happens to the action.')
     before, after, ids = changes(plan, st)
     if before == after:
-        raise ValueError('No change in clip order or scene boundaries to record.')
+        raise ValueError('No change in clip order or scene boundaries to record. The S1 adapter is also unchanged.')
     if ids:
         assign_ids(p, plan, len(st.get('replans', [])) + 1)
         after = layout(plan, True)

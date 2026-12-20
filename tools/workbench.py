@@ -11,6 +11,7 @@ try:import numpy   # the job modules need it at import: say so before a tracebac
 except ModuleNotFoundError:sys.exit('Filmworkbench: Python module numpy is missing. Install it with: python -m pip install numpy psutil')
 from wb_graph import GRAPHS, requirements, api
 import wb_setup
+import wb_was
 import wb_fast
 import wb_review as review
 import wb_scene_retry as scene_retry
@@ -64,6 +65,7 @@ def doctor(a,plan=None):
         if k=='fast':names.add('stock4' if plan['scenes'][job[1]].get('stock4') else 'fast')
         if k in ('decode','uhd','uhddec'):names.add(k)
     graphs=[copy.deepcopy(GRAPHS[k]) for k in sorted(names)]
+    wb_was.preflight(plan,graphs)
     if plan['mode']=='quality':
         graphs.append({'ref':dict(class_type='ImageScaleToTotalPixels',inputs=dict(image=['ref',0],
                        upscale_method='lanczos',megapixels=.5,resolution_steps=32)),
@@ -75,6 +77,8 @@ def doctor(a,plan=None):
     saved=wb_setup.selected().get('comfy_root')
     if a.comfy_root is None and saved:a.comfy_root=Path(saved)
     result=requirements(graphs,info,a.comfy_root,a.verify,plan.get('models'))
+    result['optional_was']=wb_was.inventory(a.comfy_root,info)
+    result['was_scenes']=[i for i,sc in enumerate(plan['scenes']) if sc.get('s1_adapter')==wb_was.CHOICE]
     if info is None and not a.comfy_root:
         result['issues'].append('Nothing was checked on this computer. Add --comfy-root PATH (model files) and --online (add-ons).')
     if a.online and info is None:result['issues'].append('Start your local ComfyUI at 127.0.0.1:8188 and repeat.')
@@ -244,7 +248,11 @@ def project(a):
     def persist():
         review.handover(st)
         save(p/'progress.json',st)
-    if a.cmd=='status':review.report(st)
+    if a.cmd=='status':
+        review.report(st)
+        for c,scene in enumerate(plan['scenes']):
+            if scene.get('s1_adapter')==wb_was.CHOICE:
+                print(f's1-{c}-* Hybrid + WAS 1.0 (stage 1 only)')
     validate(p,plan,st,jobs,a.cmd)
     def unsent(j):
         """True until ComfyUI has been handed this attempt of a clip. Until then its inputs can still be refused."""
@@ -389,6 +397,8 @@ def project(a):
     # submission instead reuses its ticket and fetches the same job.
     if r and needs_retry(r):raise ValueError(failure_message(name,r))
     if not r:
+        if job[0]=='s1' and plan['scenes'][job[1]].get('s1_adapter')==wb_was.CHOICE:
+            wb_was.check_selected(wb_was.inventory(a.comfy_root,api('/object_info/'+wb_was.LOADER)),True)
         review.voice_exception(plan,st,job)
         voice_gate(plan,job)
         r=dict(binding=binding(p,plan,job),id=uuid.uuid4().hex,started=time.time())

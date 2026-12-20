@@ -42,6 +42,8 @@ An exterior can introduce a place. At the end, ask what the same view would mean
 
 ## Cutting for action
 
+For a fast, freely choreographed sequence, the director can choose [WAS at strength 1.0](NEW_FILM.md#optional-was-for-a-quality-scene) if already installed and verified. Keep Hybrid alone for precise beats and changes of expression. Make the decision before starting a chain.
+
 Decide what the audience must see. If the fighter needs to reach the exit, let the performer choose the combination. If the next scene depends on a stolen key, show the key changing hands. Keep the roles, direction of travel and result clear in both cases.
 
 For a short, self-contained action passage in Quality, you can use more shots than usual in a single clip or in a pair of connected clips. Each angle should reveal something new while a fixed landmark keeps the space readable. Keep the same action and timing limits. In a linked fight keep one contact per clip, away from the join. After an impact, cut to the consequence already in motion. Check the first clear view for an unintended replay.

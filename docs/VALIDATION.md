@@ -1,3 +1,9 @@
+# v0.4.5 · Scene-level WAS selection
+
+We tested the [optional adapter](NEW_FILM.md#optional-was-for-a-quality-scene) with the regular Quality commands. The public and development builds both passed the live loader and project checks. We compared the graph builders against 80 successful jobs from the action test (32 stage 1, 32 stage 2, 16 joint decodes). Both builds matched the stored graphs. This reuses the same evidence.
+
+On an RTX 5090, the development build also ran a fresh two-clip stage 1 test using the Viaduct references and seeds 20127801 and 20127802. The first clip used WAS before DMAD. Its continuation used WAS before Turbo-8 and inherited the actual motion context. At 9.42 seconds the pair kept rising against the moon. Later, the foot made contact again after a cut. The test verifies the handoff. It does not show that the adapter improves hit accuracy. We did not rerun stage 2 on these seeds.
+
 # v0.4.4 · When to accept a take
 
 For [four action scenes](ACTION.md#how-we-tested) we kept all 24 first attempts. Each of the six combinations per scene used the same two successive seeds. These are four selected examples from the comparison. The [orbit](ORBIT.md) comes from a separate test of two setups on three seeds.

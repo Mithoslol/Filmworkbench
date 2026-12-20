@@ -69,6 +69,17 @@ python tools/workbench.py approve projects/watch --by claude/plan-reviewer --not
 
 Approval fixes `plan.md`, the brief, review mode, family, production and image routes, stage 1 format and voice policy. Read `production.json` again after approval. Keep the assigned `clip_id` on each shot. Adjust pending prompts, seeds and pictures freely. Record corrections in `corrections.md`.
 
+### Optional WAS for a Quality scene
+
+The director can choose the [WAS Singularity V3 adapter](https://huggingface.co/WAS/Minimax-h3_Singularity_v3_lora) on an existing installation. In autonomous mode, make the choice without asking the user for each scene. Respect any user preference. Use Hybrid alone when in doubt. Never download weights as part of this decision.
+
+1. Run `python tools/workbench.py doctor --mode quality --comfy-root "COMFY" --online` before planning. Only use WAS when `optional_was.ready` is true. The optional file must be present in `models/loras` and visible to ComfyUI. An offline check can verify the bytes but cannot confirm the loader.
+2. Choose for the whole scene. A rapid free combination or stylised burst can benefit. Prefer plain Hybrid for dialogue, close likeness, precise contact or a fixed number of strikes. Record the reason in the plan or corrections. In `production.json`, add `"s1_adapter": "was-1.0"` beside `image` and `shots` in just the chosen scene. Omit the field for Hybrid. Only 960×544 Quality supports it. The short trial and Fast keep their existing recipes.
+3. Run the usual `check --online` with the project and ComfyUI root. `was_scenes` lists zero-based scene numbers. After approval, `status` shows the choice. Review the first take before continuing. Watch for extra hits, changed faces, missing weapons and repeated movement. Count a comparison towards the existing three-take budget.
+4. To change the choice after approval, edit the scene and record a [replan](#change-the-remaining-action). If a take already exists, first use `retry PROJECT --job s1-C-0 --full-retry --note "reason"` with the actual scene index in place of C. This sets aside the scene and dependent work, including later scenes. Do it before building on that take. Never switch in the middle of a chain. If WAS becomes unavailable, restore the verified file for an existing chain or restart that scene on Hybrid. Leave it off for an unstarted scene and record the change if needed.
+
+The supported file is `minimax_h3_singularity_v3_lora_r16_bf16.safetensors` (155,133,616 bytes, SHA-256 `cfbf31d37ae93398388054679e5412fb12c55c2192e6bc5e603c6489849d86f8`). The graph applies it to the b25–49 INT8 Hybrid at strength 1.0 before DMAD on the first clip and before Turbo-8 on each continuation. Stage 2, the joint decode and any 4K finish keep the standard recipes. The adapter is separate from the full Singularity V3 checkpoint. [Examples and limitations](ACTION.md).
+
 ### Change the remaining action
 
 If the approved take already shows the arrival, start the next prompt at the destination. Move any essential unfinished action somewhere it still makes sense. A prompt change alone needs no `replan`.
