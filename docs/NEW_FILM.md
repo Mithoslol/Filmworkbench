@@ -45,7 +45,7 @@ Write the story, style, room maps, characters, prop table and each clip's intend
 
 Decide what the next clip depends on and what the performer can improvise. A fighter may win the aisle with any plausible combination. If she needs the other person's key later, show when it changes hands. For a [brief action sequence](DIRECTION.md#cutting-for-action), give each new angle a reason. A cut overhead can reveal how far the wave has travelled since the impact.
 
-List the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. In check 1, compare how each scene's first shot, action and cut serve its intended effect. Follow the action and reactions through the whole film. Fix unintended repetition in that round.
+List the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. In check 1, compare how each scene's first shot, action and cut serve its intended effect. Across the film, flag any stretch where the staging repeats for too long and consider an alternative. The director decides in that round.
 
 The director decides which [directing questions](DIRECTION.md#give-each-cut-a-purpose) matter. Include the landmarks for any critical return in the existing room map. These choices need no new approval or project fields.
 

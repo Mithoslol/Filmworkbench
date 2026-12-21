@@ -144,7 +144,7 @@ Correction limits keep reviews brief.
 
 | When | What is checked |
 |---|---|
-| **1. Plan** | Compare the [scene openings](#scene-openings-in-check-1). What keeps the film alive as the scenes unfold? Is there still enough route for the action before the earliest arrival? Check dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
+| **1. Plan** | Compare the [scene openings](#scene-openings-in-check-1). Where does the staging repeat as the story advances? Is there still enough route for the action before the earliest arrival? Check dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
 | **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? Can we reach the next exit from here? |
 | **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does movement across cuts fit the time and landmarks, including time in close-up? Do faces, hands and objects stay right? Are all words there, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
 | **4. Every finished scene**, as a whole | Check joins and the transition out for unintended repetitions or jumps in position, light or speed. An independent next scene may render during review. Check dependent openings before rendering and verify the cut when the first take is ready. |
@@ -161,13 +161,13 @@ Before making pictures, put the openings in story order in `plan.md`. Use one ro
 | 1 | Wide view down the station stairs | Two sisters race down the steps | The guard raises his whistle | They might miss the train. |
 | 2 | Wide view along the platform | One boards, the other stops at the open door | Their hands part as she steps back | One sister has chosen to stay. |
 
-Read the openings together. What does a repeated arrangement tell us? Keep deliberate echoes. Check that the audience can see or hear what leads to each turn.
+Read the openings together. What does a repeated setup tell us? Keep deliberate echoes. Can viewers see or hear what leads to each turn?
 
-**Follow the action and reactions through the whole film.** Would it be stronger to show an event the characters only describe? If a long stretch feels repetitive, the reviewer considers one concrete alternative. If only the backdrop changes, could the setting shape the action? The director decides in the same round. A quiet drama can stay at the table.
+**Follow actions and reactions throughout the film.** Would it be stronger to show an event the characters only describe? If the staging repeats for too long, the reviewer identifies the stretch and considers one concrete alternative. If only the backdrop changes, look for an action or reaction specific to that place. The director decides in the same round. A quiet drama can stay at the table.
 
-- In *Graufels*, the lighthouse beam stops turning. A ship's horn interrupts the conversation. Hedda sends Jon racing upstairs.
-- In *Cinema Is Alive*, a detective almost smiles as he questions a woman. After her reply, we cut back to his silent stare.
-- In an *anime fight*, a fall leaves a crater. The fighter springs from its rim and sprints away.
+- **The setting drives the action.** In *Graufels*, the lighthouse beam stops turning. A ship's horn interrupts the conversation. Hedda sends Jon upstairs.
+- **A reaction gives an answer weight.** In *Cinema Is Alive*, a detective almost smiles as he questions a woman. After her reply, we cut back to his silent stare.
+- **One move reshapes the space for the next.** In an *anime fight*, a fall leaves a crater. The fighter springs from its rim and sprints away.
 
 **What would the audience lose without this cut?** A change in the balance of a fight, a clear sense of place or time to absorb a reaction can each justify a shot. Keep a quiet hold if it does the job. A new clip in a chain need not mean a cut.
 
