@@ -84,6 +84,12 @@ Our [four action scenes](ACTION.md) and [courtyard orbit](ORBIT.md) show how we 
 
 **[Singularity V3](https://huggingface.co/DataifyResearch/Minimax-h3_Singularity_V3/tree/84f681f33ae00fe194b508392da926555b502e95)** gave some performances more fluidity and a longer battle more impact. We tested the community INT8 model in both stages. Reactions could become exaggerated, people rushed towards each other and weapons still drifted. In close-ups and turns we often preferred Hybrid for resemblance to the original portrait. Hybrid remains our default.
 
+### Optional repair for a smeared turn
+
+During a fast midair roll in one anime fight, the fighter’s head blurred into her sleeve. We compared two HD renders from the same stage 1 take. In a custom workflow, we applied [De-Smear V2](https://huggingface.co/BobMcoy/MinimaxH3_Temporal_Upscaler4x) at 4× temporal resolution to 17 frames within one shot. We ran two local DMAD steps before the usual stage 2 upscale and refinement. Both versions played at 24 fps.
+
+At one-sixth speed, the head and sleeve were easier to tell apart for two frames. At normal speed the difference was barely noticeable. The repair also changed an arm pose. If a key movement is hard to follow, it may be worth comparing both versions at the intended playback speed. This was a single experiment outside the standard runner.
+
 ## How much is behind this
 
 Since late September 2026 we have rendered about 4,000 different clips, finished about 40 films of two minutes or more, most of them around three, and written down about 2,700 judgements and remarks on them. That covers a lot of dead ends. These are one director’s projects on one computer. Some comparisons also used independent AI reviewers with the model names hidden.
