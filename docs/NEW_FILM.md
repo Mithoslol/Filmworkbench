@@ -1,8 +1,8 @@
 # Technical workflow
 
-This page is for the agent that makes a film. [Stages](STAGES.md) explains the process, [Setup](SETUP.md) the installation, [Direction](DIRECTION.md) the storytelling. Run all commands from the repository folder. For the supplied [eight-second trial](HARDWARE.md#3-the-short-trial), use its own setup and review sequence.
+Run all commands from the repository folder. See [Stages](STAGES.md) for the process, [Setup](SETUP.md) for installation and [Direction](DIRECTION.md) for storytelling. The supplied [eight-second trial](HARDWARE.md#3-the-short-trial) has its own setup and review sequence.
 
-The runner, `tools/workbench.py`, doesn't plan and contains no language model. It keeps the order of jobs, sends them to ComfyUI, checks files and records decisions.
+`tools/workbench.py` orders jobs, sends them to ComfyUI, checks files and records decisions. It contains no language model and does no planning.
 
 ## Commands
 
@@ -27,9 +27,9 @@ The runner, `tools/workbench.py`, doesn't plan and contains no language model. I
 
 ## 1. Create the project
 
-Follow [Setup](SETUP.md) before the first CLI call. Confirm the [picture route and online video checks](SETUP.md#6-check) for this target. For an existing project, read `production.json` and run `status PROJECT` instead of initializing again.
+Follow [Setup](SETUP.md) before the first CLI call. Confirm the [picture route and online video checks](SETUP.md#6-check) for the target. For an existing project, read `production.json` and run `status PROJECT`. Don't initialize it again.
 
-For a new project replace `FAMILY` with `claude`, `codex` (the default) or `local` to match the actual worker. The family is fixed for that film. The following examples use Claude for reviewer names. Substitute your actual family and reviewer. In guided mode use `--by user` only after a real user decision.
+Set `FAMILY` to the worker's family (`claude`, `codex` by default, or `local`). It stays fixed for the film. Replace the Claude reviewer names below with the actual family and reviewer. In guided mode use `--by user` only after a real user decision.
 
 ```sh
 python tools/workbench.py init projects/watch --family FAMILY --brief "A three-minute film about a pocket watch"
@@ -45,11 +45,11 @@ Write the story, style, room maps, characters, prop table and each clip's intend
 
 Decide what the next clip depends on and what the performer can improvise. A fighter may win the aisle with any plausible combination. If she needs the other person's key later, show when it changes hands. For a [brief action sequence](DIRECTION.md#cutting-for-action), give each new angle a reason. A cut overhead can reveal how far the wave has travelled since the impact.
 
-Include the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. During check 1, read them together and check how the first shot, action and cut support each scene’s intended effect. Adjust any unintended repetition in the same plan round.
+List the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. In check 1, compare how each scene's first shot, action and cut serve its intended effect. Fix unintended repetition in that round.
 
 The director decides which [directing questions](DIRECTION.md#give-each-cut-a-purpose) matter. Include the landmarks for any critical return in the existing room map. These choices need no new approval or project fields.
 
-Then fill in `production.json`. A *scene* is a chain of clips in one place. A *shot* is one generated clip and may contain cuts.
+Then fill in `production.json`. A *scene* chains clips in one place. A *shot* is one generated clip and may contain cuts.
 
 ```json
 {"image": "opening.png", "refs": ["anna_portrait.png", "anna_body.png", "shop_a_empty.png", "shop_b_empty.png", "watch_open.png"], "shots": [
@@ -59,7 +59,7 @@ Then fill in `production.json`. A *scene* is a chain of clips in one place. A *s
 ```
 
 - `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then the empty views of the room, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages. H3 takes at most nine `refs` per scene, and the runner refuses more.
-- `frames` is 124, 141, 158 … 345 (24 per second). A continuation repeats 56 frames, so its new part is 56 shorter.
+- At 24 fps, set `frames` to 124, 141, 158 … 345 (steps of 17). Each continuation repeats 56 frames, leaving `frames` − 56 new frames.
 - `"voices": ["anna.wav"]` lists up to three voice samples per clip. The first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)). If all speakers in a later clip are new, set `"voices": []` and name them in the same shot, e.g. `"voice_debut": "station guard"`. Add a sample path only after the file exists ([step 4](#4-clips-stage-1)). Keep the Quality default `"voice_samples": true`. Any exception must be agreed in the plan before approval.
 - Before approval, check [visible frames per scene](STAGES.md#planning-numbers) for 1080p or 4K, even if you start with stage 1 and plan to upgrade later. Six clips of 243 frames are a tested guide. Six of 345 exceed the stage 2 limit.
 
@@ -73,12 +73,12 @@ Approval fixes `plan.md`, the brief, review mode, family, production and image r
 
 ### Optional WAS for a Quality scene
 
-The director can choose the [WAS Singularity V3 adapter](https://huggingface.co/WAS/Minimax-h3_Singularity_v3_lora) on an existing installation. In autonomous mode, make the choice without asking the user for each scene. Respect any user preference. Use Hybrid alone when in doubt. Never download weights as part of this decision.
+The director may use an installed [WAS Singularity V3 adapter](https://huggingface.co/WAS/Minimax-h3_Singularity_v3_lora). Respect user preferences. In autonomous mode decide per scene without asking. When in doubt, use Hybrid alone. Never download weights for this decision.
 
 1. Run `python tools/workbench.py doctor --mode quality --comfy-root "COMFY" --online` before planning. Only use WAS when `optional_was.ready` is true. The optional file must be present in `models/loras` and visible to ComfyUI. An offline check can verify the bytes but cannot confirm the loader.
 2. Choose for the whole scene. A rapid free combination or stylised burst can benefit. Prefer plain Hybrid for dialogue, close likeness, precise contact or a fixed number of strikes. Record the reason in the plan or corrections. In `production.json`, add `"s1_adapter": "was-1.0"` beside `image` and `shots` in just the chosen scene. Omit the field for Hybrid. Only 960×544 Quality supports it. The short trial and Fast keep their existing recipes.
 3. Run the usual `check --online` with the project and ComfyUI root. `was_scenes` lists zero-based scene numbers. After approval, `status` shows the choice. Review the first take before continuing. Watch for extra hits, changed faces, missing weapons and repeated movement. Count a comparison towards the existing three-take budget.
-4. To change the choice after approval, edit the scene and record a [replan](#change-the-remaining-action). If a take already exists, first use `retry PROJECT --job s1-C-0 --full-retry --note "reason"` with the actual scene index in place of C. This sets aside the scene and dependent work, including later scenes. Do it before building on that take. Never switch in the middle of a chain. If WAS becomes unavailable, restore the verified file for an existing chain or restart that scene on Hybrid. Leave it off for an unstarted scene and record the change if needed.
+4. Never switch mid-chain. To change the adapter after approval, check for existing takes. If any exist, run `retry PROJECT --job s1-C-0 --full-retry --note "reason"` before building on them (replace C with the scene index). This sets aside the scene and dependent work, including later scenes. Then edit the scene and record a [replan](#change-the-remaining-action). If WAS becomes unavailable, restore the verified file for an existing chain or restart that scene on Hybrid. Leave it off for an unstarted scene and record the change if needed.
 
 The supported file is `minimax_h3_singularity_v3_lora_r16_bf16.safetensors` (155,133,616 bytes, SHA-256 `cfbf31d37ae93398388054679e5412fb12c55c2192e6bc5e603c6489849d86f8`). The graph applies it to the b25–49 INT8 Hybrid at strength 1.0 before DMAD on the first clip and before Turbo-8 on each continuation. Stage 2, the joint decode and any 4K finish keep the standard recipes. The adapter is separate from the full Singularity V3 checkpoint. [Examples and limitations](ACTION.md).
 
@@ -101,7 +101,7 @@ Follow [Images](IMAGES.md) and the [three rules](STAGES.md#three-rules-for-pictu
 
 Check that the route and any later turn are possible in the empty view. On a return, compare the start picture with the last clear view of that place and account for changes since then.
 
-When all pictures and prompts exist, check the project. This also prints the film's length:
+With pictures and prompts ready, run `check` to validate the project and see its length.
 
 ```sh
 python tools/workbench.py check projects/watch --comfy-root "COMFY" --online
@@ -111,7 +111,7 @@ python tools/workbench.py check projects/watch --comfy-root "COMFY" --online
 
 Before starting a separate scene that depends on a previous shot, compare the planned opening with the accepted view of that storyline. If distance matters, consider [the optional placement hint](GROUND.md) before `next`. After a correction, repeat the picture and project checks for the updated input and note the source and frame in `corrections.md`. Recheck if the source take changes.
 
-Before each continuation, read `status PROJECT` and compare the previous review note and any marked view with the actual ending. Start each shot with the state already reached. Prompt only what continues or happens next. When cutting back to a parallel action, allow for elapsed time in that story.
+Before each continuation, read `status PROJECT`. Compare the previous review note and any marked view with the actual ending. Start from the state reached and prompt only what continues or happens next. Allow for elapsed time when returning to parallel action.
 
 ```sh
 python tools/workbench.py next projects/watch --comfy-root "COMFY" --by claude/worker --note "start picture, prompt and end of the last clip checked"
@@ -136,9 +136,9 @@ Use the actual job key and a fresh output name each time. Share the JPG with the
 
 In check 3, have a fresh reviewer watch the stage 1 take at normal speed with the preceding action. First describe what happened. Then compare it with the intended effect. For fast action, follow the approach, the response and the result across each cut. Recheck a doubtful moment with the lead-in and original sound when available. Sound alone cannot confirm a hit. For dialogue, check who speaks, when their mouth moves and how the listener reacts. Record what you could not verify. A text-only agent needs a reviewer who can see the clip. Keep a plausible variation if the action is readable, the next clip can use it and the film rules hold. If a viewer would lose the action or a room or prop changes unexpectedly, identify the first wrong moment and the correction before retrying.
 
-Base the next clip on the accepted take. Allow up to three takes in total, including the first. Then simplify and continue from the last usable state. Report any remaining issue.
+Build on the accepted take. Allow up to three takes per clip, including the first. Then simplify, continue from the last usable state and report any remaining issue.
 
-After review, [retry a faulty take](#retake-part-of-a-scene) or accept with the real reviewer's findings. Record who reached what and what remains in `--note`. Optionally add `--wide` with the last clear view in this take for later comparisons. Omit it if there is no such view.
+After review, [retry a faulty take](#retake-part-of-a-scene) or accept with the actual reviewer's findings. Record who reached what and what remains in `--note`. Optionally mark this take’s last clear view with `--wide` for later comparisons. Omit it if none exists.
 
 ```sh
 python tools/workbench.py accept projects/watch --job s1-0-0 --by claude/reviewer-1 --wide 89 --note "Anna is at the counter, open watch in her left hand. She can now read the inscription."
@@ -156,16 +156,18 @@ Start at the first affected clip. Give the reason and the intended change.
 python tools/workbench.py retry projects/watch --job s1-0-0 --note "Anna reaches the counter twice. Start the close-up with her already there."
 ```
 
-`s1-0-0` is stage 1, first scene, first clip. Retry before editing. Files stay in `runs/`. For a **complete Quality preview before refinement**, `retry` normally sets aside this clip, the remaining clips in its scene and the preview. It keeps the approved clips in independent scenes. The trial, unfinished first pass, Fast and later stages keep their usual scheduling.
+`s1-0-0` means stage 1, first scene, first clip. Retry before editing. Files stay in `runs/`. For a **complete Quality preview before refinement**, `retry` normally sets aside this clip, all later clips in the same scene and the preview. It keeps approved clips in independent scenes. The trial, unfinished first pass, Fast and later stages keep their usual scheduling.
 
 1. Check what later scenes rely on. A planned hard cut can still depend on the position of a prop, a spoken promise or a matching exit. If that changes, use `--full-retry` at the first affected take. Also use it for new pictures, a new speaker, different timing or a planned [change of order](#change-the-remaining-action).
 2. Read the result. For **Scene retry**, edit only the replacement prompts or seeds. Continue from the actual end of the last accepted clip. Keep the same duration, speaker roles, references and scene layout. For **Normal retry**, the runner has set aside later work as well. A changed input can move the start earlier. A voice whose donor is unknown or replaced, or an image with its own source chain, can trigger this wider retry. Refresh affected samples, pictures and their source records first.
-3. Review each replacement and the whole scene. Recheck both cuts, later references, pauses and sound in the rebuilt preview before accepting it. Recheck any reopened findings. After three takes, simplify the action or report the remaining issue. If a repair needs a wider change, repeat the original retry command with `--full-retry`, even before a new take exists.
+3. The three-take limit applies to every clip the retry would set aside. With `--full-retry` this includes later scenes. If the limit blocks a retry, saved progress stays intact. Report the unresolved issue. Review each replacement and the whole scene. Recheck both cuts, later references, pauses, sound and reopened findings before accepting the rebuilt preview. To widen a repair, repeat the original retry command with `--full-retry`, even before a new take exists.
 4. Redo a separate sound edit against the new preview. Detach the old `finish.repaired_audio` before retrying. To use a new mix, set `finish.repaired_audio_preview_sha` to the new `records.preview.file_sha` from `progress.json` with that mix. Otherwise use the preview audio. Export Quick HD again if needed.
 
 Use `--scene-only` to require the complete preview and original layout as preconditions. Dependencies still trigger the wider retry. `master`, `final4k` and 4K steps invalidate only work that uses them.
 
-After the first accepted talking clip, cut a voice sample per speaker using times from the transcript below. Keep earlier samples and use a new filename if replacing one.
+### Voice samples and clip review
+
+After the first accepted talking clip, cut one sample per speaker using times from the transcript below. Keep earlier samples and use a new filename for any replacement.
 
 ```sh
 ffmpeg -n -ss 2.5 -t 3.2 -i CLIP.mp4 -vn -ac 1 -ar 44100 projects/watch/anna.wav
@@ -173,7 +175,7 @@ ffmpeg -n -ss 2.5 -t 3.2 -i CLIP.mp4 -vn -ac 1 -ar 44100 projects/watch/anna.wav
 
 Replace `DIALOGUE_CODE` in clip and film commands with the spoken language code. For example, a German request defaults to German replies and `de` for speech. If that request specifies French dialogue, still reply in German but tag each spoken line `<d>[French] …</d>` and use `fr`. Keep visual directions in English. Never invent lines for a silent film. For mixed dialogue preserve each speaker's language and flag the limits of a single code for the whole film. Without [Whisper](SETUP.md#6-check), disclose missing transcript checks and arrange a listening review.
 
-Make two frames per second for review and transcribe the actual clip. Use a fresh folder per job and attempt. Replace `s1-0-0-try1` throughout with `s1-0-1-try1` for the next clip or `s1-0-1-try2` for its retry. Stop if the folder exists and choose an unused name.
+Extract two frames per second and transcribe the actual clip. Use a fresh folder per job and attempt. Replace `s1-0-0-try1` throughout with `s1-0-1-try1` for the next clip or `s1-0-1-try2` for its retry. If the folder exists, stop and choose an unused name.
 
 ```sh
 python -c "from pathlib import Path; Path('projects/watch/review/s1-0-0-try1').mkdir(parents=True)"
@@ -183,7 +185,9 @@ python tools/wb_speech.py CLIP.mp4 --weights WHISPER.pt --language DIALOGUE_CODE
 
 Give the reviewer the original clip with sound, the preceding action where relevant, the frames, transcript, room map, prop table, marked emotional moments and [check 3](FILM_RULES.md#6-the-five-checks-must) with its questions. Include the relevant earlier frames for a comparison. If direct playback is unavailable, inspect closely spaced frames around key moments, arrange a listening check where needed and record what the review covered.
 
-After the last clip, `run` builds the stage 1 film (`preview`). A fresh reviewer records their first impressions from the pictures and transcript alone and judges the pauses. Only then share the plan, questions, replans and open findings from `status`. Compare those impressions with each scene’s intended effect and check both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
+### Review the stage 1 film
+
+After the last clip, `run` builds `preview`. A fresh reviewer records first impressions from the pictures and transcript alone and judges the pauses. Only then share the plan, questions, replans and open findings from `status`. Compare those impressions with each scene’s intended effect and check both sides of every cut ([check 5](FILM_RULES.md#6-the-five-checks-must)). Repair now, at most two rounds. Accepting `preview` ends stage 1.
 
 Prepare the film transcript for check 5. Use a fresh folder per version (`preview-try1`, `master-try1`, `final4k-try1`, etc.). Leave the `pauses` subfolder for `list` to create. Reports and cut files must also have unused paths.
 
@@ -192,7 +196,7 @@ python -c "from pathlib import Path; Path('projects/watch/review/preview-try1').
 python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language DIALOGUE_CODE --report projects/watch/review/preview-try1/film-transcript.json
 ```
 
-`list` and `trim` compare the transcript's `file_sha` with the actual `FILM.mp4` and stop if the transcript was made from another file. Transcribe the right file first. Use a separate transcript for each stage, since even an aligned replacement soundtrack can change the words.
+Use a separate transcript per stage. Even an aligned replacement soundtrack can change words. `list` and `trim` stop if the transcript's `file_sha` differs from the hash of `FILM.mp4`. Transcribe the correct file first.
 
 Inspect [pauses that run empty](FILM_RULES.md#pauses-in-check-5) with the reviewer.
 
@@ -255,7 +259,7 @@ Add `finish` at the top level of `production.json`:
 
 ## One clip
 
-A single clip is a film with one scene and one shot, and `init` creates exactly that plan. It is also the cheapest first try on new hardware.
+For one clip, `init` creates a one-scene, one-shot plan, the cheapest first try on new hardware.
 
 ```sh
 python tools/workbench.py init projects/clip --family FAMILY --stage 1 --brief "One clip: she opens the pocket watch"
@@ -291,4 +295,4 @@ Stage 2 uses public add-ons only: LBH's latent upscaler and ComfyUI's own `LTXVC
 
 ## Files and recovery
 
-Each job has its own folder under `runs/` with the graph, the submission and file hashes. `progress.json` holds all decisions. Changing an input of a finished job is detected; use `retry`. After a timeout, check ComfyUI's queue and use `next` on the same job. After a crash, make sure the process in `controller.lock` has ended, then move that file away.
+Each job folder under `runs/` holds the graph, submission and file hashes. `progress.json` records all decisions. If the runner detects changed inputs to a finished job, use `retry`. After a timeout, check ComfyUI's queue and use `next` on the same job. After a crash, move `controller.lock` aside only once its process has ended.

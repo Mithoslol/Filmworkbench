@@ -66,6 +66,23 @@ class SceneRetry(unittest.TestCase):
         state = self.retry(limited=False)
         self.assertEqual(set(state['records']), {'s1-0-0', 's1-0-1', 's1-0-2', 's1-1-0'})
 
+    def test_full_retry_checks_later_scenes_but_local_retry_keeps_them(self):
+        state = self.film()
+        later = 's1-2-2'
+        state['retries'] = [dict(records={later: dict(file_sha=str(i))}) for i in range(2)]
+        wb.save(self.progress, state)
+        with self.assertRaisesRegex(ValueError, 'three takes.*s1-2-2.*--full-retry'):
+            self.retry(limited=False)
+        self.assertEqual(wb.load(self.progress), state)
+
+        local = self.retry()
+        self.assertEqual(set(local['retries'][-1]['records']), {'s1-1-1', 's1-1-2', 'preview'})
+        self.assertEqual(local['records'][later], state['records'][later])
+        # Expanding the repair before the first replacement must keep the same guard.
+        with self.assertRaisesRegex(ValueError, 'three takes.*s1-2-2.*--full-retry'):
+            self.retry(limited=False)
+        self.assertEqual(wb.load(self.progress), local)
+
     def test_middle_retakes_only_the_scene_tail_and_reassembles(self):
         before = self.film()['records']
         state = self.retry()

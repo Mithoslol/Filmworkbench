@@ -102,18 +102,21 @@ def approvals(r):
     return {k: r.get(k) for k in ('accepted', 'input_review')}
 
 
-def check_limit(st, scope):
+def check_limit(st, scope, *, full=False):
     attempts = Counter(k for retry in st.get('retries', []) for k, v in retry['records'].items()
                        if v.get('file_sha'))
     exhausted = [k for k in scope if k.startswith('s1-') and attempts[k] >= 2
                  and st['records'].get(k, {}).get('file_sha')]
     if exhausted:
-        raise ValueError('Already three takes. Keep the preview and report: ' + ', '.join(exhausted))
+        why = ('--full-retry includes later scenes.' if full else
+               'The limit applies to every clip this retry would set aside.')
+        raise ValueError('Already three takes for ' + ', '.join(exhausted) + '. ' + why +
+                         ' Saved progress is unchanged. Report the unresolved issue.')
 
 
-def fallback(p, st, scope, reason):
+def fallback(p, st, scope, reason, *, full=False):
     """Never use a voice or an extracted picture from a discarded donor unchanged."""
-    check_limit(st, scope)
+    check_limit(st, scope, full=full)
     records = st['records']
     removed = {records[k].get(f) for k in scope for f in ('file_sha', 'latent_sha')} - {None}
     stale = {}
@@ -176,17 +179,17 @@ def route(p, plan, st, jobs, name, ordinary, unchanged, *, strict=False, full=Fa
             check_limit(st, scope)
             return scope, dict(start=name, repeat=True)
         cancel(st, ordinary)
-        return fallback(p, st, ordinary, 'restart during a scene repair')
+        return fallback(p, st, ordinary, 'restart during a scene repair', full=full)
     if name.startswith('s1-') and not records.get('preview', {}).get('file') and any(
             'scene_retry' in event for event in st.get('retries', [])):
-        return fallback(p, st, ordinary, 'repair in progress without a complete preview')
+        return fallback(p, st, ordinary, 'repair in progress without a complete preview', full=full)
     if (plan['mode'] != 'quality' or plan.get('trial_join') or plan.get('preview_hd')
             or not name.startswith('s1-') or not st.get('plan')
             or not records.get('preview', {}).get('file')
             or any(k != 'preview' and not k.startswith('s1-') for k in records)):
         return ordinary, None
     if full:
-        return fallback(p, st, ordinary, 'full retry requested')
+        return fallback(p, st, ordinary, 'full retry requested', full=True)
     takes = {key(j): j for j in jobs if j[0] == 's1'}
     before, after, _ = review.changes(plan, st)
     # Layout edits may have removed jobs from the new schedule. Use the old

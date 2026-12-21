@@ -1,6 +1,6 @@
 # Film rules
 
-These rules apply to every film, in all three stages (fast film, 1080p, 4K) and in the older fast mode. Stages 2 and 3 keep the content of stage 1, so everything here is decided and checked in stage 1.
+These rules cover every film, all three stages (fast film, 1080p, 4K) and the older fast mode. Decide and check content in stage 1. Stages 2 and 3 preserve it.
 
 | Level | What it means | Applies to |
 |---|---|---|
@@ -11,7 +11,7 @@ No rule stops an autonomous film. After three tries on a clip, simplify it, go o
 
 ## 1. Prompt format: the official guide
 
-Before the first prompt of a film, read MiniMax's own guide once (a local copy is fine). It defines the sections, tags and camera words for H3.
+Before each film's first prompt, read MiniMax's H3 guide once for sections, tags and camera words. A local copy is fine.
 
 - [Skill overview](https://github.com/MiniMax-AI/MiniMax-H3/tree/main/skills/h3-prompt-writing)
 - [Basics](https://github.com/MiniMax-AI/MiniMax-H3/blob/main/skills/h3-prompt-writing/references/base-en.txt)
@@ -21,22 +21,22 @@ Where the guide and Filmworkbench's own instructions differ, follow Filmworkbenc
 
 ## 2. Dialogue rhythm (must)
 
-H3 speaks at a fixed pace, in German about 0.28 seconds per word. It doesn't stretch a line to fill the clip. The rest is silence in which people stand still, and that looks robotic. In one test film no talking clip had more than one speech: roughly 39 seconds of speech in 181 seconds of film, with gaps of around 5 seconds.
+H3 speaks at a fixed pace (about 0.28 seconds per German word). It leaves spare time silent, often with people standing unnaturally still. In one 181-second film, each talking clip had just one speech. Only about 39 seconds were spoken, with gaps around 5 seconds.
 
 1. **Write the exchange first**, then divide it into clips. Keep a question and its answer in the same clip.
 2. **Fit the clip to the talk.** Seconds needed = start + words × 0.28 + 1.2 per change of speaker + 1 at the end. Start is 0.5 in the first clip of a scene and 5 in a continuation. Multiply by 24 and round up to a valid length (124, 141, 158 … 345). So 243 frames hold about three short lines in a first clip, but only one or two (about 10 words) in a continuation. For more, use 260 to 345 frames. Prefer fewer, fuller clips: many short ones cost more renders and checks.
 3. **Line, cut, answer.** Put the cut where the line should end, plus 0.3 s. Cut to a close-up of the person who answers, and write `Right after the cut, ... answers at once`. Aim for 1 to 1.5 seconds between speakers. Only in an emotional moment (section 3) leave out `answers at once`: the reaction comes first, so plan about 2 seconds more.
 4. **In a continuation clip** the first 56 frames (2.3 s) repeat the clip before. Start the first line at second 5; the lines after it follow closely. A join therefore costs about 4 seconds without speech. Put it where the scene can use a reaction or an action, never between a question and its answer. This silence alone is no reason to retry.
 5. **A pause lasts as long as something new happens in it.** Someone does, sees, understands or decides something. Once that has arrived, go on. Every cause gets its effect: a question an answer, news a reaction that fits its weight. After a heavy line stay on the listener for two to three seconds, so that it lands. Don't aim for a fixed length, and don't cut every pause: talk without any air sounds chopped.
-6. **If a line is dropped, the clip gets shorter too.** Otherwise someone stares in silence for the time the line would have taken.
+6. **Shorten the clip when dropping a line** to avoid a silent stare in its place.
 
-Rules 2 and 3 together won a blind test against the old form, but with one scene in the first clip of a chain. In continuation clips they are untested. Fast mode cuts its clips differently, so there rule 4 doesn't apply.
+Rules 2 and 3 together beat the old form in a blind test of one scene's first clip. They remain untested in continuations. Fast mode cuts differently, so rule 4 doesn't apply there.
 
 ### One voice per person (must, stages 1 to 3)
 
 Without a sample H3 invents the voice again in later clips, often deeper, like an audiobook reader. So give it one:
 
-1. Render the first talking clip as usual. When it is accepted, cut one clean line per speaker out of it: 2 to 5 seconds, normal mood, nobody else talking.
+1. Render the first talking clip as usual. Once accepted, extract one clean line per speaker (2 to 5 seconds, normal mood, no other voices).
 2. From then on, every clip in which that person speaks gets the sample in `voices`, and the prompt binds it. Keep the voice description in the same words. Silent clips get no sample.
 3. Whoever speaks for the first time later gets a sample from that clip.
 
@@ -59,6 +59,7 @@ Evidence: three blind pairs out of three, two films, stage 1. One take spoke an 
   - Listener: `When he has finished, her eyes move first, down to the watch, then her head follows a little, and she swallows once.` Sound: `one quiet breath from <Subject 1> after the line`
   - Speaker: `Her eyes react first, widening on the photograph; only then her lips part with one short, caught breath.` Line: `says almost in a whisper, unsteady with disbelief: <d>...</d>`
   - This won four blind pairs out of four (one film, one person, two moments, stage 1).
+  - **Optional for a silent listener in an emotional moment.** Briefly name what they realize to guide one of the small signs above.
   - **The speaker's line says what goes on inside them**, not just how loud or slow they speak:
 
     | Instead of | Write |
@@ -87,7 +88,7 @@ Evidence: three blind pairs out of three, two films, stage 1. One take spoke an 
 | A creature or reveal | Show the place, then let it appear in one action | K8 |
 | A walk with several actions | Chain in one place, wide view when the position changes | Market |
 
-The [example recipes](https://github.com/Mithoslol/Filmworkbench/tree/main/recipes) contain the prompts and pictures. They were made with an older runner: copy the form and the prompt style, not the commands or settings. Each has worked at least once; none is a guarantee.
+The [example recipes](https://github.com/Mithoslol/Filmworkbench/tree/main/recipes) show prompts and pictures. Borrow the form and prompt style only. The commands and settings belong to an older runner. Each recipe worked at least once, with no guarantee.
 
 Inside a continuous scene, never insert a shot that was rendered separately.
 
@@ -103,7 +104,7 @@ Action in one place and movement along a route can alternate within a single sho
 
 ### Two views per room (must, stages 1 to 3)
 
-Invent a room once, then only put people and props into it. H3 makes up every side of a room it hasn't been shown, and that is when doors, windows and lamps move.
+Design the room once, then add only people and props. H3 invents unseen sides, so doors, windows and lamps may move.
 
 1. **Two empty pictures per room**, before any start picture. **A** is the main view: eye level, from the middle or wherever most of the room is visible. **B** is the reverse, from A plus the room map. Compare them side by side: what is on the right in A is on the left in B, the furniture has the same height, doors and lights are in the same state. If the film never looks back, A is enough. If B still doesn't match after two tries, tell the scene without the reverse. In a room, nothing hangs in the middle: put lamps on walls or tables. H3 placed a hanging lamp wrongly in close-ups, sometimes right behind a head.
 2. **Every start picture** is the empty view of its own direction plus people and props. On a return, first bring that view up to date with changes to the room. Preserve the rest with `Insert the people. Nothing in the room moves, grows or disappears.` Say where each person sits or stands, how tall they are against the furniture, and whether doors are open or shut. Posture and mood show what is already true before the first line; whatever is new happens in the clip.
@@ -132,9 +133,9 @@ A move into unseen space can make H3 invent the room. A pullback can reveal a ro
 
 ## 6. The five checks (must)
 
-Each goes to a fresh reviewer who names only what a viewer would notice. A fault in the room, eyeline, position or a prop's state is always a fault to fix, never just a remark, even if the plan leaves it open. If it still shows after three tries, go on and report it.
+Assign each check to a fresh reviewer who flags only what viewers would notice. Always try to fix faults in rooms, eyelines, positions or prop states, even where the plan is silent. A note alone won't do. After three tries, continue and report any remaining fault.
 
-The checks have limits, so that they don't eat the time:
+Correction limits keep reviews brief.
 
 - **Checks 1 and 2:** one round of corrections.
 - **Check 4:** at most one retry per scene, and only if a viewer would lose the story or the place. Otherwise note it for check 5.
@@ -168,20 +169,20 @@ Use the other questions when they would change a choice. What could only this ch
 
 ### Pauses, in check 5
 
-`tools/wb_pauses.py list` finds every pause of 2 seconds or more and makes pictures of it, with the line before and after. The reviewer answers for each one:
+`tools/wb_pauses.py list` shows every pause of 2 seconds or more in pictures, with the lines before and after. For each pause the reviewer answers the following questions.
 
 1. **Cause:** what sets it off?
 2. **Effect:** what do we see because of it? Is an answer or reaction missing?
-3. **Last new thing:** at which second does something new happen for the last time?
+3. **Last new thing:** At what second does it happen?
 4. **Verdict:** fits, too long (from, to), too short, or reaction missing. If in doubt, it stays.
 
-Too long: remove the empty stretch with `wb_pauses.py trim`. It only does so at a hard cut that is already there, so no jump appears. In the middle of a shot leave the pause, unless it loses the viewer. Reaction missing: that needs a new take, so it counts as a serious fault only if the viewer loses the story. Make a new transcript of the shortened film: every word must still be there. Use the same list for the 1080p and 4K film. With music from `finish.score`, don't shorten afterwards: the music would jump.
+For an overlong pause, trim empty time with `wb_pauses.py trim` at an existing hard cut to avoid a jump. Leave pauses within shots unless they lose the viewer. A missing reaction needs a new take and counts as serious only if the viewer loses the story. Transcribe the shortened film again and verify every word. Use the same cut list for 1080p and 4K. Never shorten after adding `finish.score` music, which would jump.
 
 Evidence, one film: the director found the shortened version of a scene more natural in a blind pair. A reviewer who didn't know that judged 13 pauses, found the one the director had named and let 8 stand. The director hasn't confirmed the other verdicts.
 
 ### Questions for checks 3 to 5
 
-A reviewer who is only told to look for faults misses things. So the worker writes short yes/no questions from the plan, the room map and the prop states: about five per clip for check 3, about ten per scene for checks 4 and 5. In check 5 the reviewer gets them only after the first viewing. Cover these:
+A general search misses faults. The worker writes short yes/no questions from the plan, room map and prop states. Aim for about five per clip in check 3 and ten per scene in checks 4 and 5. In check 5 share them only after the first viewing. Cover the following points.
 
 | Ask | Example |
 |---|---|
@@ -204,4 +205,4 @@ Evidence: on one film, against four faults the director had named, a reviewer wi
 
 Enlarging the face helps: in a blind test with 4 bad and 7 good frames, small frames caught 1 bad one and gave 1 false alarm; with the face enlarged it was 3 and none, with one unclear.
 
-Frames and a transcript alone cannot tell a reviewer how a voice sounds. Use the original clip for [take review](NEW_FILM.md#check-continuity) when playback is available. Record any limits on visual or listening checks.
+Frames and a transcript alone cannot tell a reviewer how a voice sounds. Use the original clip with its lead-in and sound for [check 3](NEW_FILM.md#check-continuity) when playback is available. Record any limits on visual or listening checks.
