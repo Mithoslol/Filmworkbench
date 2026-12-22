@@ -1,3 +1,13 @@
+# v0.4.7 · Changes across a cut, and music in code
+
+**Changes across a cut.** Six small scenes, each in its own place and style: a smithy, a market square, a hangar, a jetty, an anime courtyard and a mountain road. In the first clip something changes, for example the fire goes out or crates tip over. The second clip starts from a new picture seen from the other side. In all six first clips the change happened, but in most of them not quite as planned: the boat drifted less far, the car hit the sign and not the fence.
+
+We made the second start picture in two ways: from the planned text, or from the state in the accepted clip, described from the new side and with its last frame as evidence. One take each, stage 1, one RTX 5090. A separate AI reviewer compared the pairs without knowing which was which and preferred the accepted state in six of six. From the plan alone, oranges and lantern lay on the wrong side and the knocked-over sign stood again. This is one take per case. The opening pictures, video prompts and reference lists differed together, so the comparison doesn't show which part helped most.
+
+The six reverse views broadly matched their area plans, with or without an overview from above. In the hangar without the overview, a wall marking was on the wrong wall.
+
+**Music.** We scored seven finished films of about three minutes: fantasy with a fight, comedy, horror, science fiction, drama, anime and a landscape collage. The director heard the first and approved it. For the other six an AI reviewer compared scores, frames and measured sound. It asked for changes in five of six first versions: too many notes, music doubling a sound the film already had, and echo running on into a silence. After the cuts and one last correction it accepted all six. Nobody had listened to these six when this was written. In five of the six films we checked 81 spoken stretches: all are at least 18 dB above the music by our estimate, which compares the whole film sound with the music. The sixth film has no lines.
+
 # v0.4.6 · Placement across a reverse cut
 
 In a courtyard duel and a quiet living room scene, we compared a detailed description with the same description plus [projected ground positions](GROUND.md). Both image requests had the empty reverse, a frame from the accepted action and character references. Each setup had two independent pairs of generated stills. We ran each still with the same two video seeds through both stages on one RTX 5090. That makes 16 first takes, with eight independent start pictures. The render used a dedicated test graph with the start picture also supplied as a reference. The standard film workflow keeps its existing reference list.

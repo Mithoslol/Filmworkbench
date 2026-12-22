@@ -83,7 +83,7 @@ What each check looks for is in [Film rules](FILM_RULES.md#6-the-five-checks-mus
 
 Many faults in the test film started in the pictures. These rules help prevent them.
 
-**1. Room anchor.** Draw a simple map of each room in `plan.md`: what stands where, how high the furniture is, where the light comes from, and where the camera and people are. Make two pictures of the empty room, the main view and the view back (one is enough if the film never looks back). Give both to H3 in `refs`. Build **every** start picture from the empty view of the same direction plus the characters' portrait and full-body pictures. Never build a start picture from another start picture, because small errors add up.
+**1. Room anchor.** Draw a simple map of each room in `plan.md`: what stands where, how high the furniture is, where the light comes from, and where the camera and people are. Make two pictures of the empty room, the main view and the view back (one is enough if the film never looks back). Give both to H3 in `refs`, in the state the room is in when the scene starts. Build **every** start picture from the empty view of the same direction plus the characters' portrait and full-body pictures. Never build a start picture from another start picture, because small errors add up.
 
 **2. One comparison per room.** Before the first clip, put all start pictures of a room next to each other. Check: same walls, doors and furniture? Same heights, such as the counter against the people? Do people who talk to each other look in matching directions? Fix the pictures, not the clips.
    If a later scene depends on an earlier action, [check its opening against the accepted take](GROUND.md) before using it. Review any corrected picture in the same way.

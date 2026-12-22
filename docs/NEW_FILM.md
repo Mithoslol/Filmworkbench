@@ -41,7 +41,7 @@ Add `--stage 1`, `--stage 3` or `--guided` as needed. Stage 1 renders at 960×54
 
 Before choosing shots, consider [what the characters can do only in this place](DIRECTION.md#let-the-setting-shape-the-scene). Use the ideas that serve the story.
 
-Write the story, style, room maps, characters, prop table and each clip's intended end state and dialogue in `plan.md`. Can the action fit the clip? How soon could each person arrive, counting movement during close-ups? Leave room and time for obstacles. Treat an approximate runtime as a guide. Keep the story clear even if the film ends up shorter.
+Write the story, style, room maps, characters, prop table and each clip's intended end state and dialogue in `plan.md`. Note which shots [depend on each other](FILM_RULES.md#places-and-changes-that-must-add-up-must-stages-1-to-3) because of a place or a change, or write "none". Can the action fit the clip? How soon could each person arrive, counting movement during close-ups? Leave room and time for obstacles. Treat an approximate runtime as a guide. Keep the story clear even if the film ends up shorter.
 
 Decide what the next clip depends on and what the performer can improvise. A fighter may win the aisle with any plausible combination. If she needs the other person's key later, show when it changes hands. For a [brief action sequence](DIRECTION.md#cutting-for-action), give each new angle a reason. A cut overhead can reveal how far the wave has travelled since the impact.
 
@@ -111,7 +111,7 @@ python tools/workbench.py check projects/watch --comfy-root "COMFY" --online
 
 Before starting a separate scene that depends on a previous shot, compare the planned opening with the accepted view of that storyline. If distance matters, consider [the optional placement hint](GROUND.md) before `next`. After a correction, repeat the picture and project checks for the updated input and note the source and frame in `corrections.md`. Recheck if the source take changes.
 
-Before each continuation, read `status PROJECT`. Compare the previous review note and any marked view with the actual ending. Start from the state reached and prompt only what continues or happens next. Allow for elapsed time when returning to parallel action.
+Before each continuation, read `status PROJECT`. Compare the previous review note and any marked view with the actual ending. Start from the state reached and prompt only what continues or happens next. Allow for elapsed time when returning to parallel action. If a new start picture shows something an accepted clip has changed, [the clip decides how it looks](FILM_RULES.md#places-and-changes-that-must-add-up-must-stages-1-to-3).
 
 ```sh
 python tools/workbench.py next projects/watch --comfy-root "COMFY" --by claude/worker --note "start picture, prompt and end of the last clip checked"
@@ -242,6 +242,8 @@ Check the actual ending of **every file you hand over** for the “MiniMax H3”
 - **Quick HD.** Use the `quick_hd` entry in `progress.json` for the path and hash. The export copies the full preview with its original sound. If the approved delivery has shorter pauses, apply the recorded cuts to this copy too and check the shortened file as below.
 - **Shortened file.** For each stage, record the exact delivery path and current SHA-256, source job, source path and SHA-256, and the path to `.trim.json` in `corrections.md` or the handover report. Match its `film_sha` to the source. Verify the shortened file against `output` in `shorter.mp4.provenance/receipt.json`. The runner's `delivered.sha` still identifies the accepted runner output. If a further edit changes the file, check and record the actual final version.
 
+An autonomous film also gets a second file with [music written in code](MUSIC.md), unless the user doesn't want music. Make it from the exact delivered file with its credit, and leave that file unchanged.
+
 Give the user the verified delivery paths, elapsed time and any remaining issues or checks you could not perform.
 
 ## Finishing options
@@ -250,7 +252,7 @@ Add `finish` at the top level of `production.json`:
 
 | Field | Meaning |
 |---|---|
-| `score` | Music file you may use. Off by default; only if the user wants music. |
+| `score` | Mixes a prepared music file into the master itself. Usually leave it empty and make [a second file with music](MUSIC.md). |
 | `gain_db` | Fixed loudness change |
 | `bridges` | `false` turns off the smoothing of background sound between clips |
 | `repaired_audio` | A replaced soundtrack: stereo WAV, 48 kHz, exactly 2,000 samples per frame |

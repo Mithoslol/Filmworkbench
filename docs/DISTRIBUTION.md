@@ -4,6 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
+- [Version 0.4.7 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.7.zip). Places and changes that add up, and film music written in code. [Release notes](RELEASE_NOTES_v0.4.7.md).
+
 - [Version 0.4.6 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.6.zip). Plan cuts and match positions in reverse views. [Release notes](RELEASE_NOTES_v0.4.6.md).
 
 - [Version 0.4.5 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.5.zip). Optional WAS 1.0 for a full Quality scene. [Release notes](RELEASE_NOTES_v0.4.5.md).

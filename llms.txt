@@ -25,6 +25,7 @@ Not for: a hosted service, or one quick clip. A website or a ComfyUI template is
 
 - [Film rules](docs/FILM_RULES.md): dialogue timing, acting, scene forms, tested camera moves, five checks
 - [Why these checks](docs/WHY_THESE_CHECKS.md): 67 faults in AI films, where each is caught, and what is unsolved
+- [Music in code](docs/MUSIC.md): a quiet score timed to the finished cut, calculated on the CPU, as a second file
 - [Directing](docs/DIRECTION.md): prompts and scenes
 - [Pictures](docs/IMAGES.md): start pictures, also without an image tool
 - [Recipes](recipes/README.md): example prompts and pictures

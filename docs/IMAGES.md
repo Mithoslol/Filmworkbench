@@ -16,7 +16,7 @@ For Fast, use character identity references here, not an empty-room or prop shee
 
 ## Keep a room the same
 
-In the v0.3.0 test film most faults came from the start pictures. Three rules prevent them ([examples](STAGES.md#three-rules-for-pictures)):
+In the v0.3.0 test film most faults came from the start pictures. The first three rules prevent them ([examples](STAGES.md#three-rules-for-pictures)):
 
 1. **Room anchor.** Always start from the empty room picture of the same viewing direction plus the characters' portrait and full-body pictures, and from the floor map in `plan.md`. Never use one start picture to make another. H3 gets the empty views too: [two views per room](FILM_RULES.md#two-views-per-room-must-stages-1-to-3).
 2. **One comparison per room** before its first clip: all its start pictures side by side. Same walls, doors and furniture, same heights, matching eyelines.
@@ -25,6 +25,8 @@ In the v0.3.0 test film most faults came from the start pictures. Three rules pr
 In quality mode add each reference as its own picture. Don't combine several views in one image there.
 
 For a critical return the director may use [four common corners](GROUND.md) to estimate where feet or a prop should land in a new still. The initial comparison still applies. Before using a dependent opening, check against the accepted action. Keep it if it works. Otherwise correct only that pending picture from the empty view and review it again.
+
+4. **Things that change.** When a clip has put out the fire or tipped over the crates, later start pictures show the result as the accepted clip shows it, seen from their own side. [How, and when it matters](FILM_RULES.md#places-and-changes-that-must-add-up-must-stages-1-to-3).
 
 ## No image tool?
 

@@ -34,7 +34,7 @@ ffmpeg -encoders
 ffmpeg -filters
 ```
 
-Use Python 3.11 or newer for Filmworkbench. The Python bundled with portable ComfyUI cannot find Filmworkbench's own files. If needed, install `numpy` and `psutil` with `python -m pip install numpy psutil` after approval.
+Use Python 3.11 or newer for Filmworkbench. The Python bundled with portable ComfyUI cannot find Filmworkbench's own files. [Music in code](MUSIC.md) needs NumPy, `scipy` and `imageio-ffmpeg`. If needed, install `numpy` and `psutil` with `python -m pip install numpy psutil` after approval.
 
 **Fast mode (pi-H3)** also needs OpenCV and PyAV. Run `python -c "import cv2, av"` in the same Filmworkbench environment. If either import fails, check which package is missing and install it after approval. The package names are `opencv-python` for `cv2` and `av` for PyAV.
 

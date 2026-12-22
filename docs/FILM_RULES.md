@@ -4,7 +4,7 @@ These rules cover every film, all three stages (fast film, 1080p, 4K) and the ol
 
 | Level | What it means | Applies to |
 |---|---|---|
-| **Must** | Do it, or note in the plan why this film can't | Dialogue rhythm and pauses, emotional moments (section 3), two views per room (section 4), the five checks |
+| **Must** | Do it, or note in the plan why this film can't | Dialogue rhythm and pauses, emotional moments (section 3), two views per room and what must add up between shots (section 4), the five checks |
 | **Choose** | Pick a form, and give the reason in one sentence in the plan | Scene forms, camera |
 
 No rule stops an autonomous film. After three tries on a clip, simplify it, go on, and report what stayed open.
@@ -108,7 +108,7 @@ Design the room once, then add only people and props. H3 invents unseen sides, s
 
 1. **Two empty pictures per room**, before any start picture. **A** is the main view: eye level, from the middle or wherever most of the room is visible. **B** is the reverse, from A plus the room map. Compare them side by side: what is on the right in A is on the left in B, the furniture has the same height, doors and lights are in the same state. If the film never looks back, A is enough. If B still doesn't match after two tries, tell the scene without the reverse. In a room, nothing hangs in the middle: put lamps on walls or tables. H3 placed a hanging lamp wrongly in close-ups, sometimes right behind a head.
 2. **Every start picture** is the empty view of its own direction plus people and props. On a return, first bring that view up to date with changes to the room. Preserve the rest with `Insert the people. Nothing in the room moves, grows or disappears.` Say where each person sits or stands, how tall they are against the furniture, and whether doors are open or shut. Posture and mood show what is already true before the first line; whatever is new happens in the clip.
-3. **Give H3 both empty views** in every clip of that room: list them in the scene's `refs`, after the people. Define the room with them:
+3. **Give H3 both empty views** in every clip of that room, in the state the room is in when the chain starts: list them in the scene's `refs`, after the people. Define the room with them:
    `<Subject 3> is the workshop, one room with two sides. Clock side, behind <Subject 2>: ... Shop front side, behind <Subject 1>: a tall window on the left, a closed door on the right. It is shown in <Picture 5> (clock side) and <Picture 6> (shop front side); both pictures are empty and only the room is taken from them.`
 4. **In each shot, describe only the side that is visible:** `seen from behind the counter toward the shop front side as in <Picture 6>: the window on the left behind her, the closed door on the right behind her.` Text alone isn't enough.
 5. **Start each chain on its widest shot.** Close-ups come inside the clip.
@@ -117,9 +117,42 @@ Design the room once, then add only people and props. H3 invents unseen sides, s
    A chain holds about a minute, or the 1080p decode runs out of memory. So plan the change of place or time before that. If the action has to go on in a new chain, put the last frame of the clip before beside the new start picture and check where each person stands first, then posture, hands and props. If something doesn't match, make the picture again.
    For a critical distance on a return, the director may use [four matching corners](GROUND.md) to place feet or a prop in the new still. Check the actual result in context. A plausible small difference is fine.
 
-Add a third view only if a side wall matters, the room changes for good, or the place is an irregular one outdoors. The pictures hold the room, not the people's places: those still belong in the prompt. H3 takes at most nine reference pictures.
+Add a third view only if a side wall matters, the room changes for good, or the place is an irregular one outdoors ([area plan](#places-and-changes-that-must-add-up-must-stages-1-to-3)). The pictures hold the room, not the people's places: those still belong in the prompt. H3 takes at most nine reference pictures.
 
 Evidence: one room, one spot in the film, stage 1. With both empty views the reverse showed the right room with two seeds out of two, without them with none. With only better text, door and window were on the right sides but looked different. The director chose the version with the pictures in a blind pair and called the room in four start pictures made this way `super constant`; one man came out a little slighter. In this test B came from an earlier picture of the room with the people removed. Since then one whole film was made with these rules (three places); its director gave it 8.8 out of 10.
+
+### Places and changes that must add up (must, stages 1 to 3)
+
+Some films depend on where things are. Others only need beautiful places. While planning, look for shots that **depend on another shot**:
+
+- **Place.** Separate shots must agree on a place, a route, a distance or who stands where. Two riders approach the same bridge from different sides.
+- **Change.** A later shot shows, or only makes sense with, something that changed earlier. The fire is out, the door stays open, he lies by the wall.
+
+Write each dependency in one line in the room map or prop table: the two shots, and what must agree. If there is none, write "none". Then choose the simplest means that keeps it. **No dependency, nothing extra to do;** the room and reference rules above still apply to what is filmed. Pictures of a montage need no shared geography, and nobody asks how far apart two houses in Kyoto are, unless the story is about the way between them. A hard cut to another place is enough. When a long shot has to restart for technical reasons, that restart is a dependency too. If the same montage returns to its lighthouse to show that the lamp has gone out, that one thing counts.
+
+The planner decides how much is needed. One film can have a free montage, one area and one changed prop. Don't map a place because it is outdoors, and don't skip it because it is a room.
+
+| Dependency | Usual means |
+|---|---|
+| Action goes on in the same place and moment | Keep the chain running and check the state in every clip. The context helps, but guarantees nothing. If the chain has to break, use the state from the clip. |
+| A room seen from both sides | [Two views per room](#two-views-per-room-must-stages-1-to-3) |
+| Open ground or a route through several places, seen from several directions | An area plan |
+| A change seen again from a new start picture, also one that grows from scene to scene | The state from the accepted clip |
+| One critical distance | [Matching corners](GROUND.md) |
+
+**Area plan.** Settle the landmarks, paths and camera directions the dependent shots need, and nothing else. A few words can be enough; draw a sketch from above when words leave the layout unclear. Then write down for each view what stands left, middle and right, near and far: seen from the other side, left and right swap. That sentence does most of the work. When it helps the views agree, first make one empty overview at an angle from above and derive them from it. Then add people. In check 2 the reviewer compares every view with the plan: what is left, middle and right, how many, how large? In a moving vehicle keep the seats inside apart from the world passing outside, and plan the outside only if the story needs it.
+
+**State from the accepted clip.**
+
+1. Prepare and compare the planned openings as usual.
+2. Before a dependent scene starts, compare its opening with the last clear frame of the change in the accepted clip, and with what has happened since. **The clip decides what the thing looks like now.** If the planned opening fits, keep it.
+3. If not, make that picture again: from the empty view of its own direction for the place, the character pictures, and the frame as evidence for what has changed. Above all write where it is **from the new side**: oranges spilled in front of the fountain now lie behind it. Say what the frame is for, and that its camera doesn't count.
+4. Give H3 references in the state of that scene. A room shown from both sides still needs both empty views, so bring them up to date before the new chain starts. Leave out any other picture that shows the old state. Inside a running chain the references stay as they are; the context and the prompt carry the change.
+5. Note the actual state in the correction log. The approved plan stays as it is, and the prompts to come follow the clip. A fault a viewer would notice is retried within the usual limits.
+
+**Changed off screen,** such as a garden years later: no clip shows the change. Take the last accepted look of the thing and change only what the story changed.
+
+If the viewer should see the change happen, plan one clear view of the result. It needn't be the last frame. Use the state of the story's time: a flashback gets the old one back. Light, weather and crowds count when viewers would notice a jump.
 
 ## 5. Camera (choose)
 
@@ -144,8 +177,8 @@ Correction limits keep reviews brief.
 
 | When | What is checked |
 |---|---|
-| **1. Plan** | Compare the [scene openings](#scene-openings-in-check-1). Where does the staging repeat as the story advances? Is there still enough route for the action before the earliest arrival? Check dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? |
-| **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? Can we reach the next exit from here? |
+| **1. Plan** | Compare the [scene openings](#scene-openings-in-check-1). Where does the staging repeat as the story advances? Is there still enough route for the action before the earliest arrival? Check dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? Which shots [depend on each other](#places-and-changes-that-must-add-up-must-stages-1-to-3), and is the means for each one simple enough? |
+| **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? Does every view of a planned area match its description, left, middle and right? Can we reach the next exit from here? |
 | **3. Every clip** | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does movement across cuts fit the time and landmarks, including time in close-up? Do faces, hands and objects stay right? Are all words there, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
 | **4. Every finished scene**, as a whole | Check joins and the transition out for unintended repetitions or jumps in position, light or speed. An independent next scene may render during review. Check dependent openings before rendering and verify the cut when the first take is ready. |
 | **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what they understood, felt and stumbled over. Then they judge the pauses (below). Only then do they read the plan and compare their first impressions with the intended effect of each scene. Check returns, changes of goal and the consequences of events across the whole film. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. |
