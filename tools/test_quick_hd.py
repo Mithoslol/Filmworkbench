@@ -12,6 +12,7 @@ import wave
 import wb_quick_hd as hd
 import wb_receipt as receipt
 import workbench as wb
+from test_wb_review import latents_only
 
 
 class QuickHD(unittest.TestCase):
@@ -31,6 +32,8 @@ class QuickHD(unittest.TestCase):
     def render(p, plan, records, job, root, out):
         film = out / 'film.mp4'
         film.write_bytes(wb.key(job).encode())
+        if wb.deferred(plan, job):
+            return latents_only(records, job, out, film)
         return film, film if job[0] in ('s1', 's2') else None
 
     @staticmethod
@@ -170,7 +173,7 @@ class QuickHD(unittest.TestCase):
         self.cli('accept', '--job', 'preview', *self.review)
         self.cli('run', '--comfy-root', str(self.p))
         state = self.state()
-        state['records']['s2-0-1']['file'] = str(self.p / 'missing.mp4')
+        state['records']['s2-0-1']['latent'] = str(self.p / 'missing.mp4')
         wb.save(self.p / 'progress.json', state)
         self.job.reset_mock()
         self.assertIn('quick-hd.mp4', self.cli('quick-hd'))

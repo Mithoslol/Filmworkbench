@@ -10,6 +10,19 @@ from unittest.mock import patch
 import workbench as wb
 
 
+def latents_only(records, job, out, f):
+    """New films save only latents in S2. The video first exists after the joint decode."""
+    for name in ('graph.json', 'submission.json', 'history.json', f.name + '.provenance/receipt.json'):
+        (out / name).parent.mkdir(exist_ok=True)
+        if not (out / name).exists():       # a resumed job keeps its ticket
+            (out / name).write_text('{}')
+    if job[0] == 'decode':
+        return f, None
+    roles = ('lat_ein', 'graph', 'ticket', 'history', 'lat_ein_receipt', 'lat_r2_receipt')
+    records[wb.key(job)]['artifacts'] = [dict(role=k, file=str(f), sha=wb.sha(f)) for k in roles]
+    return None, f
+
+
 class ReviewFlow(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -24,6 +37,8 @@ class ReviewFlow(unittest.TestCase):
             self.rendered.append(wb.key(job))
             f = out / 'clip'
             f.write_bytes(wb.key(job).encode())
+            if wb.deferred(plan, job):
+                return latents_only(records, job, out, f)
             return f, f if job[0] in ('s1', 's2') else None
 
         for stub in (patch('wb_setup.apply', return_value=None),

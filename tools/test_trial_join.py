@@ -10,6 +10,7 @@ import numpy as np
 import wb_jobs as jobs
 import wb_latent as latent
 import workbench as wb
+from test_wb_review import latents_only
 
 
 def trial(fmt='960x544'):
@@ -115,6 +116,7 @@ class TrialJoin(unittest.TestCase):
         def fake(project,plan,records,job,root,out):
             f=out/'stub'
             f.write_bytes(jobs.key(job).encode())
+            if jobs.deferred(plan,job):return latents_only(records,job,out,f)
             return f,f if job[0] in ('s1','s2') else None
         with patch('wb_setup.apply'),patch('wb_setup.selected',return_value={}),patch.object(wb,'run_job',fake):
             cli('init','--brief','trial')

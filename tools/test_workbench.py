@@ -149,6 +149,7 @@ class FilmTests(unittest.TestCase):
             plan=wb.load(p/'production.json')
             plan['scenes'][0]['shots'][0]['prompt']='Example'
             plan['scenes'][0]['shots']*=2
+            plan['defer_s2_decode']=False     # a film that keeps its single S2 videos; test_wb_defer covers the default
             wb.save(p/'production.json',plan)
             (p/'opening.png').write_bytes(b'test')
             (p/'plan.md').write_text('Story')
@@ -703,6 +704,7 @@ class FilmTests(unittest.TestCase):
             """free: GB of RAM at each look, the last value stays. Returns the requests to ComfyUI and the renders."""
             p=wb.preset('','quality',False,'codex',False,stage=2)
             p['scenes'][0]['shots']=[dict(prompt='x',frames=158,seed=1) for _ in range(clips)]
+            p['defer_s2_decode']=False
             records={f's2-0-{i}':dict(latent=str(out/f'{i}.safetensors')) for i in range(clips)}
             looks=iter(free)
             clock=iter(range(0,10**6,10))

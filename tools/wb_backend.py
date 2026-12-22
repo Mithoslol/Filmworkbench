@@ -67,6 +67,28 @@ def stage(root,path):
     if sha(target)!=sha(path):raise ValueError('Staged file mismatch')
     return name
 
+def _render_copy(path,local):
+    """Publish a complete copy. Retain interrupted copies for inspection."""
+    import tempfile
+    expected=sha(path)
+    if local.is_symlink():raise ValueError('Refusing linked render destination')
+    if local.exists():
+        if sha(local)==expected:return
+        # Older backends wrote directly to render.mp4. Only recover a proven prefix,
+        # never replace a different film or a file with a receipt.
+        if Path(str(local)+'.provenance').exists() or local.stat().st_size>=path.stat().st_size:
+            raise ValueError('Render copy mismatch')
+        with path.open('rb') as src,local.open('rb') as part:
+            while block:=part.read(1024*1024):
+                if src.read(len(block))!=block:raise ValueError('Render copy mismatch')
+        import uuid
+        local.rename(local.with_name('partial-'+uuid.uuid4().hex))
+    with tempfile.NamedTemporaryFile(dir=local.parent,suffix='.part',delete=False) as tmp:
+        staged=Path(tmp.name)
+    shutil.copyfile(path,staged)
+    if sha(staged)!=expected:raise ValueError('Render copy mismatch')
+    staged.rename(local)
+
 def render(g,node,root,out,mapping,latent=False):
     if not (root/'input').is_dir() or not (root/'output').is_dir():
         raise ValueError('Use the ComfyUI base directory containing input and output')
@@ -173,8 +195,7 @@ def render(g,node,root,out,mapping,latent=False):
     path,=set(candidates)
     path.resolve().relative_to((root/'output').resolve())
     local=out/'render.mp4'
-    if not local.exists():shutil.copyfile(path,local)
-    if sha(local)!=sha(path):raise ValueError('Render copy mismatch')
+    _render_copy(path,local)
     post(local,[request,ticket],{'job':job})
     return local
 

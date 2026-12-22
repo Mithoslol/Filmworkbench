@@ -53,7 +53,9 @@ class SceneRetry(unittest.TestCase):
         for job in jobs:
             self.take()
             self.accept(job)
-        self.cli('run', *self.backend)
+        for _ in range(2):      # the fresh film, and the same film still waiting for its review
+            self.assertIn('fresh reviewer', self.cli('run', *self.backend))
+        self.assertIn('fresh reviewer', self.cli('status'))
         self.assertNotIn('delivered', wb.load(self.progress))
         self.accept('preview')
         state = wb.load(self.progress)

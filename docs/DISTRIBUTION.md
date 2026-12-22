@@ -4,6 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
+- [Version 0.4.9 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.9.zip). Faster stage 2 in new Quality films, and a fresh look after corrections. [Release notes](RELEASE_NOTES_v0.4.9.md)
+
 - [Version 0.4.8 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.8.zip). Long films and recurring characters, assembly in batches and music checks. [Release notes](RELEASE_NOTES_v0.4.8.md)
 
 - [Version 0.4.7 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.7.zip). Places and changes that add up, and film music written in code. [Release notes](RELEASE_NOTES_v0.4.7.md).

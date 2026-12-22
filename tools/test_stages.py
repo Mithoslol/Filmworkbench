@@ -14,6 +14,7 @@ import wb_jobs as jobs
 import wb_latent as L
 import wb_uhd as uhd
 import workbench as wb
+from test_wb_review import latents_only
 
 SHOT=dict(prompt='x',frames=243,seed=7)
 GRID=range(124,346,17)
@@ -78,7 +79,7 @@ class Schedule(unittest.TestCase):
         self.assertEqual(kinds,sorted(kinds,key=['uhd','uhddec','final4k'].index))
 
     def test_old_plans(self):
-        old=self.plan();old.pop('stage');old.pop('s1_format');old['uhd']=False
+        old=self.plan();old.pop('stage');old.pop('s1_format');old.pop('defer_s2_decode');old['uhd']=False
         self.assertEqual(jobs.schedule(old)[-1],('master',))
         old['uhd']=True
         self.assertEqual(jobs.schedule(old)[-1],('final4k',))
@@ -100,6 +101,7 @@ class Film(unittest.TestCase):
         def fake(p,plan,records,job,root,out):
             if jobs.key(job)==self.fail:raise RuntimeError('mock memory limit')
             f=out/'file';f.write_bytes(jobs.key(job).encode())
+            if jobs.deferred(plan,job):return latents_only(records,job,out,f)
             return f,f if job[0] in ('s1','s2') else None
         for x in (patch('wb_setup.PREFERENCES',folder/'setup.json'),patch.object(wb,'run_job',fake)):
             x.start();self.addCleanup(x.stop)
@@ -346,7 +348,7 @@ class Film(unittest.TestCase):
         self.accept('preview')
         st=self.state()
         for x in (plan,st['plan']['initial']):
-            x.pop('stage');x.pop('s1_format');x['uhd']=False
+            x.pop('stage');x.pop('s1_format');x.pop('defer_s2_decode');x['uhd']=False
         st.pop('stage')
         wb.save(self.p/'production.json',plan)
         for k,r in st['records'].items():r['binding'].pop('s1_format')

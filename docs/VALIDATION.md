@@ -1,3 +1,21 @@
+# v0.4.9 · One decode per scene in stage 2
+
+**Time.** We ran seven stage 2 jobs from two scenes both ways, once with the extra video of each clip and once saving latents only. Both runs of a pair started from the same saved stage 2 input, and the sampler ran each time. This was on one RTX 5090 with ComfyUI 0.45.2, measured from the first to the last event of each job in ComfyUI's history.
+
+| Clips | With single videos | Latents only | Saved |
+|---|---:|---:|---:|
+| Three clips on a roof | 293.97 s | 227.59 s | 22.6% |
+| Four continuations in a gallery | 856.35 s | 656.60 s | 23.3% |
+| Together | 1,150.32 s | 884.20 s | 23.1% |
+
+This covers refining only. Stage 1, reviews, the joint decode and the master were outside this measurement. Run order and loaded models can affect these times.
+
+**Picture.** Refining the same clip twice didn't give exactly the same picture in our repeats. For two of the clips the mean brightness difference from the original was 1.06 and 1.02 of 255 for a normal repeat, and 1.06 and 1.01 with latents only. That doesn't rule out a small change in a face or a detail, so the master is still checked by eye.
+
+**In use.** A three-clip scene went through the development version of the runner from preview to master with real renders. We decoded its three saved latents separately as well, which gave the expected 413 frames. The joint decode never failed for real. Its failures, the resumed fallback and the way back to single videos are covered by simulated tests.
+
+**Limits.** The public version passed 273 CPU tests on Windows. We rendered nothing new for this release and haven't yet finished a whole film with the new default. The reminder to use a fresh reviewer is a note from the runner. It can't tell whether the agent follows it.
+
 # v0.4.8 · Long films and recurring characters
 
 **Planning and resuming.** We scheduled Quality projects of about 15, 30 and 90 minutes with 110, 220 and 660 clips. In a separate 660-clip simulation, a fresh CLI process resumed after 20 accepted test records. Changing a future prompt and dropping a later clip preserved those 20 records and the next job. In a second project, the stage 1 and 2 graphs both used the copied picture and voice references. These checks used placeholders. They cannot tell us whether the same face and voice will hold up on screen.

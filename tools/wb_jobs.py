@@ -13,6 +13,12 @@ def dims(plan):
     """Frame sizes of stages 1 and 2. A plan without s1_format keeps the size used before v0.3.0."""
     return S1_FORMATS[plan.get('s1_format','864x480')]
 
+def deferred(plan,job):
+    """Only chains have a joint decoder. A standalone S2 is the master's actual input."""
+    return (job[0] in ('s2','decode') and plan.get('defer_s2_decode') is True
+            and plan['mode']=='quality' and plan.get('s1_format')=='960x544'
+            and len(plan['scenes'][job[1]]['shots'])>1)
+
 def target(plan):
     """Last stage this film should reach: 1 fast film, 2 1080p master, 3 4K."""
     n=plan.get('stage',3 if plan.get('uhd') else 2)
@@ -35,6 +41,9 @@ def schedule(plan):
     if mode=='fast' and 'stage' in plan:raise ValueError('Stages 1 to 3 belong to quality mode. Fast mode has no stages.')
     if mode=='fast' and 's1_format' in plan:raise ValueError('s1_format belongs to quality mode')
     if plan.get('s1_format','864x480') not in S1_FORMATS:raise ValueError('s1_format must be 960x544 or 864x480')
+    defer=plan.get('defer_s2_decode',False)
+    if type(defer) is not bool or (defer and (mode!='quality' or plan.get('s1_format')!='960x544')):
+        raise ValueError('defer_s2_decode must be boolean and requires 960x544 quality when enabled')
     if plan.get('uhd_window',158) not in uhd.WINDOWS:raise ValueError('uhd_window must be 158 or 90')
     stop=target(plan) if mode=='quality' else 2
     s2w,s2h=dims(plan)[1]
@@ -150,6 +159,7 @@ def binding(p,plan,job):
     base=dict(mode=plan['mode'],review=plan['review'],family=plan['family'],brief=plan['brief'],
               model_map=plan.get('models',{}))
     if 's1_format' in plan:base['s1_format']=plan['s1_format']
+    if deferred(plan,job):base['defer_s2_decode']=True
     if stage=='s1' and plan['scenes'][job[1]].get('s1_adapter')==wb_was.CHOICE:
         base['s1_adapter']=wb_was.binding()
     if plan.get('trial_join') and stage in ('s1decode','preview'):base['trial_join']=True
@@ -169,6 +179,94 @@ def binding(p,plan,job):
         for role in ('score','repaired_audio'):
             if base['finish'].get(role):base[role]=sha(asset(p,base['finish'][role]))
     return base
+
+def latent_graph(g):
+    """Keep both S2 saves and their complete dependencies, dropping both video branches."""
+    keep=set()
+    def visit(k):
+        if k in keep:return
+        keep.add(k)
+        for value in g[k]['inputs'].values():
+            if isinstance(value,list):visit(value[0])
+    visit('lat_r2')
+    visit('lat_ein')
+    return {k:g[k] for k in g if k in keep}
+
+def check_s2_grid(path,frames):
+    import numpy as np
+    import wb_latent as lat
+    try:data,_=lat.st_lesen(path)
+    except SystemExit as exc:raise ValueError(str(exc)) from None
+    shapes={'video':(1,24,lat.tokens_fuer_bilder(frames),68,120),'audio':(1,32,2,lat.ton_token(frames))}
+    for k,shape in shapes.items():
+        if k not in data or data[k].shape!=shape or not np.isfinite(data[k]).all():
+            raise ValueError(f'Invalid deferred S2 {k} in {path}, expected finite {shape}')
+
+def checked_ticket(out,g):
+    """A resumed ticket must belong to this exact graph, including its output namespace."""
+    files={'graph':out/'graph.json','ticket':out/'submission.json','history':out/'history.json'}
+    job=load(files['ticket'])['prompt_id']
+    history=load(files['history'])
+    if history['status']['status_str']!='success' or history['prompt'][1:3]!=[job,g] or load(files['graph'])!=g:
+        raise ValueError('Render ticket or graph does not match server history')
+    return job,files
+
+class InputChanged(ValueError):
+    """The file ComfyUI was told to read is no longer the one that was sent. Nobody can tell which one it read."""
+
+def exact_slot(root,path,index):
+    """A directory lookup can pick a newer backup sharing this clip's numeric suffix."""
+    path=Path(path).resolve()
+    name=path.relative_to((root/'output').resolve()).as_posix()
+    if path.name!=f'clip_{index:05}.safetensors' or not path.is_file():
+        raise ValueError(f'Expected an existing clip in latent slot {index}: {path}')
+    return name,index
+
+def save_s2_latents(g,root,out,mapping,record,parents,frames):
+    g=latent_graph(g)
+    def output(k):
+        v=g[k]['inputs']
+        return root/'output'/f"{v['filename_prefix']}_{v['clip_index']:05}.safetensors"
+    result,source=output('lat_r2'),output('lat_ein')
+    if not (out/'submission.json').exists() and (result.exists() or source.exists()):
+        raise ValueError('S2 latent already exists without a matching ticket. Inspect and retry.')
+    if render(g,'lat_r2',root,out,mapping,latent=True)!=result:
+        raise ValueError('Unexpected S2 output path')
+    job,files=checked_ticket(out,g)
+    inputs=[*files.values(),*parents]
+    for node in g.values():
+        field={'LoadImage':'image','LoadAudio':'audio'}.get(node['class_type'])
+        if field:inputs.append(root/'input'/node['inputs'][field])
+    outputs=load(files['history']).get('outputs',{})
+    for key,path in [('lat_ein',source),('lat_r2',result)]:
+        path.resolve().relative_to((root/'output').resolve())
+        items=outputs.get(key,{}).get('latents',[])
+        if (len(items)!=1 or items[0].get('type')!='output'
+                or path!=root/'output'/items[0].get('subfolder','')/items[0].get('filename','')):
+            raise ValueError(f'Unexpected server output for {key}')
+        check_s2_grid(path,frames)
+    for path in (source,result):
+        post(path,inputs,dict(job=job,defer_s2_decode=True))
+    files['lat_ein']=source
+    for name,path in [('lat_ein',source),('lat_r2',result)]:
+        files[name+'_receipt']=Path(str(path)+'.provenance/receipt.json')
+    record['artifacts']=[dict(role=k,file=str(path),sha=sha(path)) for k,path in files.items()]
+    return None,result
+
+def decode_s2_part(plan,root,out,record,i,frames):
+    """Recreate one normal S2 video from the saved sampler output. Trim after AV decode."""
+    import wb_latent as lat
+    source=Path(record['latent'])
+    slot=exact_slot(root,source,i+1)
+    if sha(source)!=record['latent_sha']:
+        raise ValueError('Wrong S2 latent for fallback')
+    g=compiled('decode',1,{},'fwb/'+out.name,slots={'ld':slot})
+    g['tr']['inputs']['trim_frames']=lat.KONTEXT_BILDER if i else 0
+    path=render(g,'sv',root,out,plan.get('models',{}))
+    job,files=checked_ticket(out,g)
+    probe(path,frames,*dims(plan)[1])
+    post(path,[*files.values(),source],dict(job=job,fallback=True,index=i,parent_sha=record['latent_sha']))
+    return path
 
 def run_job(p,plan,records,job,root,out):
     stage=job[0]
@@ -248,14 +346,17 @@ def run_job(p,plan,records,job,root,out):
     mapping=plan.get('models',{})
     def slot(stage,i):
         lat=Path(rec(stage,c,i)['latent'])
+        if deferred(plan,job):return exact_slot(root,lat,i+1)
         return lat.parent.relative_to(root/'output').as_posix(),i+1
     staged=root/'output'/ns/'clip_00001.safetensors'
     if stage in ('s1decode','decode'):
         import wb_latent as L
         trial=stage=='s1decode'
         source='s1' if trial else 's2'
+        defer=deferred(plan,job)
         n=sum(sizes[c])
         wh=dims(plan)[0 if trial else 1]
+        parents=[rec(source,c,i)['latent'] for i in range(len(sizes[c]))]
         if not (out/'submission.json').exists():     # else ComfyUI has the job already, and it is only fetched
             if trial and shutil.disk_usage(root).free<2_000_000_000:
                 raise ValueError('The trial needs 2 GB free on the ComfyUI drive.')
@@ -265,7 +366,6 @@ def run_job(p,plan,records,job,root,out):
             if gb>40 or not fits():
                 raise ValueError(f'Joint decode needs about {gb+6:.1f} GB free RAM. Close other programs and restart ComfyUI, then use next. '
                                  'If that is not enough, shorten the scene.')
-            parents=[rec(source,c,i)['latent'] for i in range(len(sizes[c]))]
             combined=L.gesamt_latent([dict(nr=i+1,bilder=k,s2_latent=parents[i]) for i,k in enumerate(sizes[c])])
             if trial:
                 import numpy as np
@@ -274,9 +374,17 @@ def run_job(p,plan,records,job,root,out):
                     if combined[role].shape!=shape or not np.isfinite(combined[role]).all():
                         raise ValueError(f'Invalid trial {role} for joint decode, expected finite {shape}')
             L.st_schreiben(str(staged),{k:combined[k] for k in ('video','audio')},combined['meta'])
-            if trial:post(staged,parents,dict(stage=stage,frames=n))
-        g=compiled('decode',1,{},ns,slots={'ld':(ns,1)})
+            if trial or defer:post(staged,parents,dict(stage=stage,frames=n))
+        g=compiled('decode',1,{},ns,slots={'ld':exact_slot(root,staged,1) if defer else (ns,1)})
         path=render(g,'sv',root,out,mapping)
+        if defer:
+            # Written before the job was sent. A resumed job must not vouch for a latent that changed since.
+            proof=Path(str(staged)+'.provenance/receipt.json')
+            proof=load(proof) if proof.is_file() else {}
+            if proof.get('output')!=sha(staged) or proof.get('inputs')!={str(x):sha(x) for x in parents}:
+                raise InputChanged('Changed joint decode input. Retry '+key(job))
+            ticket,files=checked_ticket(out,g)
+            post(path,[*files.values(),staged,*parents],dict(job=ticket,defer_s2_decode=True))
         probe(path,n,*wh)
         return path,None
     i=job[2]
@@ -312,6 +420,10 @@ def run_job(p,plan,records,job,root,out):
     if stage=='s1' and scene.get('s1_adapter')==wb_was.CHOICE:
         wb_was.inject(g,i+1)
     if stage=='uhd':return render(g,'save',root,out,mapping,True),None
+    if stage=='s2' and deferred(plan,job):
+        parents=[rec('s1',c,i)['latent']]
+        if i:parents.append(rec('s2',c,i-1)['latent'])
+        return save_s2_latents(g,root,out,mapping,rec(*job),parents,s['frames'])
     path=render(g,{'s1':'s1_save','s2':'31','fast':'41'}[stage],root,out,mapping)
     if stage=='fast':
         probe(path,s['frames'],1344,768)

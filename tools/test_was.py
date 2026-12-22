@@ -94,6 +94,7 @@ class SceneAdapterTests(unittest.TestCase):
 
     def test_real_job_builder_both_stages_and_mixed_scenes(self):
         records = {}
+        self.plan['defer_s2_decode'] = False    # test_wb_defer covers the latent-only S2 of new films
         def render(g, node, root, out, mapping):
             return out / 'render.mp4'
         with patch.object(jobs, 'render', side_effect=render) as sink, patch.object(jobs, 'probe'):

@@ -69,7 +69,7 @@ One agent, the *worker*, plans and makes the film. Each check goes to a *fresh r
 3. **Pictures.** Empty rooms from both sides, characters, props, then one start picture per scene.
 4. **Picture check.** All start pictures of a room are compared side by side before the first clip of that room: people, room, furniture height, eyelines, props.
 5. **Clips (stage 1).** Render one clip, let a fresh reviewer look at it, then `accept` or `retry`. After three failed tries, simplify the action. After the first talking clip, the worker cuts a voice sample per speaker for all later clips. When a scene is finished, a fresh reviewer looks at it as a whole. Only an independent next scene may render during this review.
-6. **Film check.** One fresh reviewer goes through the whole stage 1 film, first without knowing the plan, then with it. Repairs happen now, because later stages keep the picture content.
+6. **Film check.** One fresh reviewer goes through the whole stage 1 film, first without knowing the plan, then with it. Repairs happen now, because later stages keep the picture content. After a repair, a new fresh reviewer watches the new film.
 7. **Stage 2**, then a technical look: does it play, is the picture clean, is the sound in place? The story is not reviewed again.
 8. **Stage 3**, if wanted, with the same technical look.
 
@@ -145,8 +145,9 @@ Free RAM the 1080p decode of one scene needs at the default size, for clips of 2
 | A clip shows a fault | `retry projects/watch --job s1-0-2 --note "what was wrong and what changes"`, then edit the prompt or seed. For a complete Quality preview, [check the retry scope and both cuts](NEW_FILM.md#retake-part-of-a-scene). |
 | ComfyUI reported a failed render | Read `status` and the job's `history.json`. Resolve the cause first. Then use `retry PROJECT --job JOB --note "what you checked and fixed"` with the actual job and findings. Review stage 1 inputs again before `next`. For a technical job, resume with `run`. |
 | CUDA or memory error (also HIP, XPU, MPS), or a clip suddenly takes many times longer | Stop. Inspect the error, restart ComfyUI and [go through this list](HARDWARE.md#4-if-memory-runs-out) before considering a retry. Accepted clips stay valid. |
+| The decode of a scene failed twice | Join the single clips with [`decode-fallback`](NEW_FILM.md#one-decode-per-scene). |
 | A local check or CPU step failed | Read `status`, fix the problem, then use `next` for that step. |
-| The controller timed out while ComfyUI still has the submission | Use `next` to wait for the same job. A new submission is unnecessary. |
+| The controller timed out while ComfyUI still has the submission | Use `next` to wait for the same job. A new submission is unnecessary. During a [`decode-fallback`](NEW_FILM.md#one-decode-per-scene) repeat that command instead. |
 | A 4K clip shows coloured pixel balls or smears, but its 1080p version is clean | Seen once in 70 clips: the 2D latent upscaler broke a few frames. Swapping in the 3D latent upscaler repaired that clip (experimental, not built in). Until then, keep the 1080p version of that clip. |
 | Not enough RAM in stage 3 | A normal 4K piece needs about 60 GB of free RAM. Set `"uhd_window": 90` in `production.json` for shorter pieces (about 40 GB, untested). If pieces already exist, `retry` the first `uhddec` job. |
 | An unfinished 4K film from v0.2.0 | Retry from its first `uhd` job. The new method can't use the old pieces. |

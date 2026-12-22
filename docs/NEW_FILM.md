@@ -232,9 +232,21 @@ python tools/workbench.py accept projects/watch --job master --by claude/worker 
 
 `run` refines all clips, decodes each scene in one go and builds `master`. With target stage 3 it continues to `final4k` after the master is accepted. Look at a few frames and all joins.
 
+### One decode per scene
+
+In new Quality films at 960×544, `init` writes `"defer_s2_decode": true` into `production.json`. In a scene with several clips, each `s2` job then saves and checks latents only, and `status` shows no video for it. The picture first exists after the scene's `decode` job. A scene with one clip still gets its video directly. A project without the field keeps the earlier behaviour.
+
+If you need a separate 1080p video of every clip, set the field to `false` before the first `s2` job. Once stage 2 has started, wait until no job is running. Then `retry` the earliest `s2` job of a multi-clip scene that has been started anywhere in the film, finished or not, and set the field to `false`. All `s2` jobs from there on run again. Also set it to `false` if you change a new project to `864x480` by hand.
+
 During the technical check, include the first 15 frames of each scene and the moments of contact. If a coloured pattern appears, compare that spot with stage 1. Keep a clean stage 1 take, its latents and its sound while investigating refinement. See the [Whiteout repair](ACTION.md#whiteout).
 
-If decoding a scene fails, find the cause and `retry` once. If it fails again, `decode-fallback PROJECT --by ... --note "cause"` joins the single clips instead. Look at each join before you accept that.
+If decoding a scene fails, find the cause, fix it and `retry` that `decode` job, then use `run`. Repeating `next` doesn't count as the second try. If it fails again, join the single clips instead:
+
+```sh
+python tools/workbench.py decode-fallback projects/watch --comfy-root "COMFY" --by claude/worker --note "cause"
+```
+
+With `"defer_s2_decode": true` this decodes each clip from its saved latents without refining again, so ComfyUI must be running. After a timeout or a closed terminal, give the same command again and it continues. If a clip failed, or ComfyUI lost it, the runner stops and says so. Resolve the cause, then add `--retry-clip` and say in `--note` what you checked. In a project without the field the command joins the videos that already exist. Watch and listen to each join before you accept the `decode` job.
 
 ## 6. Deliver
 
@@ -301,4 +313,4 @@ Stage 2 uses public add-ons only: LBH's latent upscaler and ComfyUI's own `LTXVC
 
 ## Files and recovery
 
-Each job folder under `runs/` holds the graph, submission and file hashes. `progress.json` records all decisions. If the runner detects changed inputs to a finished job, use `retry`. After a timeout, check ComfyUI's queue and use `next` on the same job. After a crash, move `controller.lock` aside only once its process has ended.
+Each job folder under `runs/` holds the graph, submission and file hashes. `progress.json` records all decisions. If the runner detects changed inputs to a finished job, use `retry`. After a timeout, check ComfyUI's queue and use `next` on the same job, or repeat `decode-fallback` if that was running. After a crash, move `controller.lock` aside only once its process has ended.

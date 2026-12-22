@@ -19,7 +19,8 @@ import wb_continuity as continuity
 import wb_quick_hd
 from wb_receipt import load, save, sha
 from wb_backend import RenderFailed
-from wb_jobs import binding, schedule, key, run_job, visible, dims, target, voice_gate, refs_gate, trial_voice_gate, memory, S1_FORMATS
+from wb_jobs import (binding, schedule, key, run_job, visible, dims, target, voice_gate, refs_gate, trial_voice_gate, memory, S1_FORMATS,
+                     deferred, decode_s2_part, InputChanged)
 
 STAGES={1:('preview','stage 1, fast film'),2:('master','stage 2, 1080p master'),3:('final4k','stage 3, 4K')}
 TECHNICAL=('s1decode','s2','decode','uhd','uhddec','preview','master','final4k')
@@ -31,6 +32,8 @@ def preset(brief,mode,uhd,family,guided,s1_format=None,stage=None):
     plan=dict(brief=brief,mode=mode,family=family,review='guided' if guided else 'autonomous',
               scenes=[dict(image='opening.png',refs=[],shots=[dict(prompt='',frames=243,seed=1234)])])
     if mode=='quality':plan.update(stage=stage or (3 if uhd else 2),s1_format=s1_format or '960x544',voice_samples=True)
+    # Written into new projects only. An existing project without the field keeps its recorded bindings.
+    if plan.get('s1_format')=='960x544':plan['defer_s2_decode']=True
     return plan
 
 def warn(notes):
@@ -128,6 +131,45 @@ def check_assembly_inputs(records,jobs):
                              f'For appended takes use retry PROJECT --job {film} --note "added takes". '
                              f'This sets aside the {film} and any later stages. For edited takes retry the first change.')
 
+def decode_parents(plan,records,c,source='s2'):
+    return [records[key((source,c,i))]['latent_sha'] for i in range(len(plan['scenes'][c]['shots']))]
+
+def decode_artifacts(out,path):
+    """Keep the same ticket, server graph and input bindings through review and resume."""
+    files=[out/'graph.json',out/'submission.json',out/'history.json',Path(str(path)+'.provenance/receipt.json')]
+    return [dict(file=str(f),sha=sha(f)) for f in files]
+
+def check_deferred(plan,records,job,r):
+    if job[0]=='s2':
+        roles={item.get('role') for item in r.get('artifacts',[])}
+        if r.get('accepted') and ('file' in r or not r.get('latent') or not r.get('latent_sha')
+                or not {'lat_ein','graph','ticket','history','lat_ein_receipt','lat_r2_receipt'}<=roles):
+            raise ValueError('Incomplete deferred S2 record. Retry '+key(job))
+        return
+    ready='file' in r or r.get('accepted')
+    if ready and (not r.get('file') or not r.get('file_sha')):
+        raise ValueError('Incomplete deferred decode. Retry '+key(job))
+    parents=decode_parents(plan,records,job[1])
+    if (ready or 'parents' in r or 'fallback_parts' in r) and r.get('parents')!=parents:
+        raise ValueError('Changed deferred decode inputs. Retry '+key(job))
+    if 'fallback_parts' not in r and 'exception' not in r:return
+    parts=r.get('fallback_parts',[])
+    if len(parts)!=len(parents):raise ValueError('Wrong number of fallback parts. Retry '+key(job))
+    for i,part in enumerate(parts):
+        if part.get('index')!=i or part.get('parent_sha')!=parents[i]:
+            raise ValueError('Changed fallback order or parent. Retry '+key(job))
+        if 'file' not in part and not ready:continue
+        if not part.get('file') or not unchanged(part['file'],part.get('sha')):
+            raise ValueError('Changed fallback part. Retry '+key(job))
+        receipt=part['file']+'.provenance/receipt.json'
+        if not unchanged(receipt,part.get('receipt_sha')):
+            raise ValueError('Changed fallback receipt. Retry '+key(job))
+        proof=load(receipt)
+        source=records[key(('s2',job[1],i))]['latent']
+        if (proof['output']!=part['sha'] or proof['inputs'].get(source)!=parents[i]
+                or proof['settings'].get('index')!=i or proof['settings'].get('parent_sha')!=parents[i]):
+            raise ValueError('Fallback receipt does not match parent. Retry '+key(job))
+
 def checked(p,plan,st,jobs,through_preview=False):
     records=st['records']
     unknown=set(records)-{key(j) for j in jobs}
@@ -138,6 +180,7 @@ def checked(p,plan,st,jobs,through_preview=False):
         r=records.get(key(j))
         if r is None:return j
         if r['binding']!=binding(p,plan,j):raise ValueError('Changed inputs. Retry '+key(j))
+        if deferred(plan,j):check_deferred(plan,records,j,r)
         if plan.get('trial_join') and r.get('accepted') and j[0] in ('s1','s1decode'):
             if not r.get('file') or j[0]=='s1' and not r.get('latent'):
                 raise ValueError('Missing trial output. Retry '+key(j))
@@ -173,14 +216,19 @@ def set_stage(p,plan,st,to,note):
     if last.get('accepted'):st['delivered']=dict(sha=last['file_sha'],elapsed_since_init_s=time.time()-st['started'])
     print(f'Target is now {STAGES[to][1]}.')
 
+def remind_preview(st,name):
+    """A corrected film is a new film to its viewer. This stops nothing."""
+    if name=='preview' and any(name in r['records'] for r in st.get('retries',[])):
+        print('Changed since the last preview: have a fresh reviewer watch it without the plan before you accept it (check 5).')
+
 def report(records):
     for job,name in STAGES.values():
         if records.get(job,{}).get('accepted'):print(f'Finished {name}:',records[job]['file'])
 
 def needs_retry(record):
-    """ComfyUI confirmed failure, or an older record names a CUDA fault directly."""
+    """ComfyUI confirmed failure, lost the job, its input changed, or an older record names a CUDA fault directly."""
     fault=str(record.get('failure','')).lower()
-    return bool(record.get('render_failed')) or fault.strip()=='cuda' or any(
+    return bool(record.get('render_failed') or record.get('input_changed') or record.get('lost')) or fault.strip()=='cuda' or any(
         phrase in fault for phrase in ('cuda error','cuda out of memory','cuda failure','torch.outofmemoryerror'))
 
 def unconfirmed_submission(p,name,record):
@@ -197,7 +245,7 @@ def failure_message(name,record):
     reason=record.get('failure') or 'ComfyUI reported a failed render.'
     if needs_retry(record):
         restart='After a CUDA or memory error restart ComfyUI.'
-        if restart not in reason:reason+=f' {restart}'
+        if restart not in reason and not record.get('input_changed'):reason+=f' {restart}'
         return (f'{name} failed before: {reason} Stop and inspect the failed job. Only after resolving the cause, '
                 f'use retry PROJECT --job {name} --note "what you checked and fixed".')
     return f'{name} failed before: {reason} Check the cause before using next to resume.'
@@ -217,7 +265,9 @@ def run(a):
             if r and 'file' in r:
                 review.report(st)
                 print(key(job),'review '+r['file'],'- then accept or retry')
+                remind_preview(st,key(job))
                 return
+            if r and 'fallback_parts' in r:raise ValueError(clip_fault(p,key(job),r) or 'Resume with decode-fallback or retry '+key(job))
             pending=unconfirmed_submission(p,key(job),r)
             if pending:raise ValueError(pending)
             if r and (r.get('failure') or r.get('render_failed')):raise ValueError(failure_message(key(job),r))
@@ -227,6 +277,69 @@ def run(a):
         a.cmd='next'
         project(a)
         if job is None:return
+
+def open_ticket(out):
+    """Does ComfyUI still have this job? After a timeout it can be running. After a restart it is gone."""
+    if not (out/'submission.json').exists() or (out/'history.json').exists():return False
+    job=load(out/'submission.json')['prompt_id']
+    try:
+        queue=api('/queue')     # before the history, so a job that ends right now isn't missed
+        return any(item[1]==job for k in ('queue_running','queue_pending') for item in queue[k]) or job in api('/history/'+job)
+    except (OSError,ValueError) as exc:
+        raise ValueError(f'ComfyUI must be running to look up the submitted job ({exc}). Start it and repeat.') from None
+
+def clip_fault(p,name,r):
+    """Why the fallback may not send its unfinished clip again without a deliberate retry, or None."""
+    for part in r['fallback_parts']:
+        if 'file' in part:continue
+        out=p/'runs'/r['id']/part.get('id','new')
+        if needs_retry(part):reason=part['failure']
+        elif (out/'graph.json').is_file() and not (out/'submission.json').exists():
+            reason='There is no submission.json, so ComfyUI may already have the job. Check its queue and history first.'
+        else:return None
+        return (f'{name}, fallback clip {part["index"]+1}: {reason} Resolve the cause, then repeat decode-fallback with '
+                '--retry-clip --note "what you checked and fixed".')
+
+def fallback_videos(a,plan,records,c,r,counts,persist):
+    """Keep parts below the failed decoder, never reuse its graph or ticket."""
+    root=a.comfy_root
+    if not root:
+        saved=wb_setup.selected().get('comfy_root')
+        if saved:root=Path(saved)
+    if not root or not (root/'input').is_dir() or not (root/'output').is_dir():
+        raise ValueError('Deferred fallback requires --comfy-root with input and output subdirectories')
+    parts=r.setdefault('fallback_parts',[dict(index=i,parent_sha=h) for i,h in enumerate(r['parents'])])
+    for i,part in enumerate(parts):
+        if 'file' in part:continue
+        home=a.project.resolve()/'runs'/r['id']
+        if 'id' in part:
+            waiting=open_ticket(home/part['id'])
+            if a.retry_clip and not waiting:
+                part.setdefault('failed',[]).append({k:part.pop(k) for k in ('id','failure','render_failed','lost') if k in part}|dict(by=a.by,note=a.note))
+                a.retry_clip=False      # for this clip only
+            else:
+                if not waiting and (home/part['id']/'submission.json').exists() and not (home/part['id']/'history.json').exists():
+                    part.update(failure='ComfyUI no longer has the submitted job.',lost=True)
+                    persist()
+                fault=clip_fault(a.project.resolve(),key(('decode',c)),r)
+                if fault:raise ValueError(fault)
+        if 'id' not in part:
+            part['id']=uuid.uuid4().hex
+            persist()
+        out=home/part['id']
+        out.mkdir(parents=True,exist_ok=True)
+        try:
+            path=decode_s2_part(plan,root,out,records[key(('s2',c,i))],i,counts[i])
+        except Exception as exc:
+            part['failure']=str(exc)
+            if isinstance(exc,RenderFailed):part['render_failed']=True
+            persist()
+            raise
+        part.pop('failure',None)
+        r.setdefault('artifacts',[]).extend(decode_artifacts(out,path))
+        part.update(file=str(path),sha=sha(path),receipt_sha=sha(str(path)+'.provenance/receipt.json'))
+        persist()
+    return [Path(part['file']) for part in parts]
 
 def validate(p,plan,st,jobs,cmd):
     if not st.get('plan'):return
@@ -341,7 +454,10 @@ def project(a):
     pending=unconfirmed_submission(p,name,r)
     if a.cmd=='status':
         continuity.remind(jobs,records,job)
-        if r and 'file' in r:print(name,'review',r['file'])
+        if r and 'file' in r:
+            print(name,'review',r['file'])
+            remind_preview(st,name)
+        elif r and 'fallback_parts' in r:print(clip_fault(p,name,r) or name+' decode-fallback')
         elif pending:print(pending)
         elif r and (r.get('failure') or r.get('render_failed')):print(failure_message(name,r))
         else:print(name,'next')
@@ -371,20 +487,31 @@ def project(a):
     if a.cmd=='decode-fallback':
         if job[0]!='decode' or not r or not r.get('failure'):
             raise ValueError('Requires a failed joint decode')
+        if r.get('input_changed'):raise ValueError(failure_message(name,r))
+        if 'fallback_parts' not in r and open_ticket(p/'runs'/r['id']):
+            raise ValueError('ComfyUI still has the joint decode. Use next to wait for it or fetch its result.')
         prior=[retry['records'].get(name,{}) for retry in st.get('retries',[])]
-        if not any(x.get('failure') and x.get('parents')==r.get('parents') for x in prior):
+        c=job[1]
+        parents=decode_parents(plan,records,c)
+        if r.get('parents')!=parents or not any(x.get('failure') and x.get('parents')==parents and not x.get('input_changed')
+                and x.get('id') and x['id']!=r['id'] and not open_ticket(p/'runs'/x['id']) for x in prior):
             raise ValueError('Investigate and retry joint decode once first')
         from wb_backend import concat,probe
         r['exception']=attestation(a,plan)
-        c=job[1]
         counts=[visible('quality',i,s) for i,s in enumerate(plan['scenes'][c]['shots'])]
-        parts=[Path(records[key(('s2',c,i))]['file']) for i in range(len(counts))]
-        result=concat(parts,counts,p/'runs'/r['id']/'seams.mp4')
+        dest=p/'runs'/r['id']/'seams.mp4'
+        if deferred(plan,job):
+            parts=fallback_videos(a,plan,records,c,r,counts,persist)
+            if dest.exists():dest=dest.with_name('seams-'+uuid.uuid4().hex+'.mp4')
+        else:
+            parts=[Path(records[key(('s2',c,i))]['file']) for i in range(len(counts))]
+        result=concat(parts,counts,dest)
         probe(result,sum(counts),*dims(plan)[1])
         r.update(file=str(result),file_sha=sha(result))
         persist()
         print(name, result, 'review every seam before acceptance')
         return
+    if r and 'fallback_parts' in r:raise ValueError(clip_fault(p,name,r) or 'Resume with decode-fallback or retry '+name)
     if not a.comfy_root and wb_setup.selected().get('comfy_root'):a.comfy_root=Path(wb_setup.selected()['comfy_root'])
     scene_retry.prerequisites(p,plan,st,job)
     cpu=job[0] in ('preview','master','final4k')
@@ -413,24 +540,35 @@ def project(a):
     out=p/'runs'/r['id']
     out.mkdir(parents=True,exist_ok=True)
     if job[0]=='decode':
-        r['parents']=[v.get('latent_sha') for k,v in records.items() if k.startswith(f's2-{job[1]}-')]
+        r['parents']=decode_parents(plan,records,job[1])
     try:
         path,latent=run_job(p,plan,records,job,a.comfy_root,out)
+        if job[0]=='decode' and deferred(plan,job):r['artifacts']=decode_artifacts(out,path)
     except Exception as exc:
         r['failure']=str(exc)
         if isinstance(exc,RenderFailed):r['render_failed']=True
+        if isinstance(exc,InputChanged):r['input_changed']=True     # putting the old file back proves nothing
         persist()
         pending=unconfirmed_submission(p,name,r)
         if pending:raise ValueError(pending) from exc
         raise
-    r.update(file=str(path),file_sha=sha(path),elapsed_s=time.time()-r['started'])
+    r['elapsed_s']=time.time()-r['started']
     r.pop('failure',None)
     if latent:r.update(latent=str(latent),latent_sha=sha(latent))
+    if job[0]=='s2' and deferred(plan,job):
+        if path is not None:raise ValueError('Unexpected video in a deferred S2 job')
+        r['accepted']=dict(by='technical',note='Verified S2 input and result AV grids. Video check deferred to chain decode.')
+        check_deferred(plan,records,job,r)
+        persist()
+        print(name,latent,'S2 latents checked, video deferred')
+        return
+    r.update(file=str(path),file_sha=sha(path))
     if job[0] in ('s1decode','s2','decode','uhd','uhddec'):
         r['accepted']=dict(by='technical',note='Decoded media and checked format, frame count and expected streams')
     persist()
     if 'accepted' not in r:review.report(st)
     print(name,path, 'technical check passed' if 'accepted' in r else 'review required')
+    remind_preview(st,name)
 
 def main(argv=None):
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(line_buffering=True)   # show progress in logs
@@ -465,13 +603,15 @@ def main(argv=None):
         if cmd=='init':
             p.add_argument('--brief',required=True)
             p.add_argument('--s1-format',choices=list(S1_FORMATS),help='stage 1 frame size, default 960x544')
+        if cmd=='decode-fallback':
+            p.add_argument('--retry-clip',action='store_true',help='after you resolved the cause: render the failed or lost clip of the fallback again')
         if cmd=='stage':
             p.add_argument('--to',type=int,choices=[1,2,3],required=True)
             p.add_argument('--note')
         if cmd=='doctor':
             p.add_argument('--stock4',action='store_true')
             p.add_argument('--fast-route',choices=wb_fast.ROUTES)
-        if cmd in ('setup','check','doctor','next','run'):p.add_argument('--comfy-root',type=lambda s:Path(s).resolve())
+        if cmd in ('setup','check','doctor','next','run','decode-fallback'):p.add_argument('--comfy-root',type=lambda s:Path(s).resolve())
         if cmd in ('setup','check','doctor'):
             p.add_argument('--online',action='store_true')
             p.add_argument('--verify',action='store_true')
