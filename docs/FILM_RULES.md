@@ -36,9 +36,9 @@ Rules 2 and 3 together beat the old form in a blind test of one scene's first cl
 
 Without a sample H3 invents the voice again in later clips, often deeper, like an audiobook reader. So give it one:
 
-1. Render the first talking clip as usual. Once accepted, extract one clean line per speaker (2 to 5 seconds, normal mood, no other voices).
+1. For a returning character with an established voice, use that sample from their first line in this episode and keep it throughout. For a new speaker, extract one clean line from their first accepted talking clip (2 to 5 seconds, normal mood, no other voices).
 2. From then on, every clip in which that person speaks gets the sample in `voices`, and the prompt binds it. Keep the voice description in the same words. Silent clips get no sample.
-3. Whoever speaks for the first time later gets a sample from that clip.
+3. When a new speaker joins later, follow the same procedure for that person. Keep the existing samples for everyone else.
 
 | Section of the prompt | Add |
 |---|---|

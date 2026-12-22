@@ -39,6 +39,8 @@ Add `--stage 1`, `--stage 3` or `--guided` as needed. Stage 1 renders at 960×54
 
 ## 2. Plan
 
+For longer films and series, use the [handover and episode guide](LONG_FORM.md) alongside the usual checks. A short episode can still have recurring characters.
+
 Before choosing shots, consider [what the characters can do only in this place](DIRECTION.md#let-the-setting-shape-the-scene). Use the ideas that serve the story.
 
 Write the story, style, room maps, characters, prop table and each clip's intended end state and dialogue in `plan.md`. Note which shots [depend on each other](FILM_RULES.md#places-and-changes-that-must-add-up-must-stages-1-to-3) because of a place or a change, or write "none". Can the action fit the clip? How soon could each person arrive, counting movement during close-ups? Leave room and time for obstacles. Treat an approximate runtime as a guide. Keep the story clear even if the film ends up shorter.
@@ -167,7 +169,7 @@ Use `--scene-only` to require the complete preview and original layout as precon
 
 ### Voice samples and clip review
 
-After the first accepted talking clip, cut one sample per speaker using times from the transcript below. Keep earlier samples and use a new filename for any replacement.
+Use the established sample for a returning character from their first line. Cut a sample only for a new speaker, from their first accepted talking clip using times from the transcript below. Keep earlier samples and use a new filename for any replacement.
 
 ```sh
 ffmpeg -n -ss 2.5 -t 3.2 -i CLIP.mp4 -vn -ac 1 -ar 44100 projects/watch/anna.wav
@@ -203,6 +205,8 @@ Inspect [pauses that run empty](FILM_RULES.md#pauses-in-check-5) with the review
 ```sh
 python tools/wb_pauses.py list FILM.mp4 --report projects/watch/review/preview-try1/film-transcript.json --out projects/watch/review/preview-try1/pauses
 ```
+
+For a long pause, review every image in its `pages` list in `pauses.json`. The `sheet` field points to the first image.
 
 Trim only an approved pause at an existing hard cut. Replace the example interval with the agreed times in seconds. Skip trimming with `finish.score` to avoid a music jump.
 

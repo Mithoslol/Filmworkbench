@@ -192,7 +192,45 @@ def guide(movie,dest,stock):
     post(dest,[movie],dict(stock4=stock,method='C53'))
     return dest
 
+def _batches(files):
+    """Bound open decoders and leave room for filters below the Windows command line limit."""
+    first=size=0
+    for i,path in enumerate(files):
+        cost=len(str(path).encode('utf-16-le'))//2+256  # input options, labels and trim filters
+        if i>first and (i-first>=64 or size+cost>28000):
+            yield slice(first,i)
+            first,size=i,0
+        size+=cost
+    yield slice(first,len(files))
+
 def concat(files,counts,dest,audio=True,scale=None,credit=False):
+    if not files or len(files)!=len(counts):raise ValueError('Supply one frame count per input')
+    batches=list(_batches(files))
+    start=max(0,sum(counts)-48) if credit else None
+    if len(batches)==1:
+        return _join(files,counts,dest,audio,scale,start,False)
+
+    # Encode each frame once. Keep PCM until the final AAC pass so there is no
+    # encoder delay at a join. Only the last 48 frames of the film get the credit.
+    folder=Path(dest).with_suffix('.parts')
+    folder.mkdir()
+    parts=[]
+    manifest=folder/'list.ffconcat'
+    with manifest.open('x',encoding='ascii') as f:
+        f.write('ffconcat version 1.0\n')
+        for i,b in enumerate(batches):
+            n=sum(counts[b])
+            at=start if start is not None and start<n else None
+            part=folder/f'part{i:04}.mov'
+            parts.append(_join(files[b],counts[b],part,audio,scale,at,True))
+            f.write(f'file {part.name}\nduration {n/24:.6f}\n')
+            if start is not None:start=max(0,start-n)
+    post(manifest,parts,dict(frames=counts,fps=24))
+    opts=['-map','0:a:0','-af','asetpts=N/SR/TB','-c:a','aac','-b:a','256k'] if audio else ['-an']
+    ff('-f','concat','-safe','1','-i',manifest,'-map','0:v:0','-c:v','copy',*opts,dest)
+    return dest
+
+def _join(files,counts,dest,audio,scale,credit_start,part):
     inputs=[]
     filters=[]
     labels=''
@@ -206,10 +244,13 @@ def concat(files,counts,dest,audio=True,scale=None,credit=False):
     filters.append(labels+f'concat=n={len(files)}:v=1:a={int(audio)}[v]'+('[a]' if audio else ''))
     edits=['setpts=N/(24*TB)']
     if scale:edits.append(scale)
-    if credit:
-        edits.append(credit_filter()+":fontsize=h/35:fontcolor=white:box=1:boxcolor=black@0.55:x=(w-tw)/2:y=h-th-h/18:enable='gte(n,"+str(max(0,sum(counts)-48))+")'")
+    if credit_start is not None:
+        edits.append(credit_filter()+":fontsize=h/35:fontcolor=white:box=1:boxcolor=black@0.55:x=(w-tw)/2:y=h-th-h/18:enable='gte(n,"+str(credit_start)+")'")
     filters.append('[v]'+','.join(edits)+'[final]')
     opts=['-map','[a]','-c:a','aac','-b:a','256k'] if audio else ['-an']
+    if part:
+        if audio:opts=['-map','[a]','-ac','2','-c:a','pcm_f32le']
+        opts+=['-movie_timescale','24000','-video_track_timescale','24000']
     ff(*inputs,'-filter_complex_threads','2','-filter_complex',';'.join(filters),'-map','[final]',*opts,
        '-r','24','-c:v','libx264','-threads','6','-preset','fast','-crf','16','-pix_fmt','yuv420p',dest)
     return dest

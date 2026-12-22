@@ -34,6 +34,23 @@ class Strokes(unittest.TestCase):
         t = np.arange(S.SR * 21) / S.SR; x = np.sin(2 * np.pi * 997 * t)[:, None].repeat(2, 1)
         self.assertAlmostEqual(S.true_peak(x), 0, delta=.05)
 
+    def test_quiet_score_at_loud_peak_and_very_short_clip(self):
+        x = np.zeros((S.SR // 5, 2), np.float32); y = np.zeros_like(x)
+        i = len(x) // 2
+        x[i], y[i] = S.lin(-1.25), S.lin(-65)
+        self.assertEqual(S.make_room(x, y, S.true_peak(x))[1], 0)
+        x[i], y[i] = S.lin(-2), S.lin(-24)
+        z, cut = S.make_room(x, y, -1.5)
+        self.assertGreater(cut, 0)
+        self.assertLessEqual(S.true_peak(x + z), -1.45)
+
+    def test_offset_detects_missing_or_shifted_sound_in_opposite_phase(self):
+        x = np.zeros((S.SR, 2), np.float32); silence = np.zeros_like(x)
+        x[1000] = [.2, -.2]
+        self.assertAlmostEqual(S.offset(x, np.roll(x, S.SR // 10, axis=0)), .1)
+        for a, b in ((x, silence), (silence, x), (x, x * [1, 0])):
+            with self.assertRaisesRegex(ValueError, 'silence'): S.offset(a, b)
+
 
 class Mix(unittest.TestCase):
     def setUp(self):
@@ -41,12 +58,24 @@ class Mix(unittest.TestCase):
         S.run('-f', 'lavfi', '-i', 'testsrc=s=160x90:r=24:d=6', '-f', 'lavfi', '-i', 'anoisesrc=d=6:a=0.05:r=48000', '-shortest', '-c:v', 'libx264', '-c:a', 'aac', self.film)
 
     def score(self, db=-30):
-        s = S.Score(6, [(0, -50)]); s.chord(0, 6, ['A2', 'E3']); s.bell(3, 'A4', db=db); s.save(self.d / 'score.wav'); return self.d / 'score.wav'
+        path = self.d / f'score{db}.wav'
+        s = S.Score(6, [(0, -50)]); s.chord(0, 6, ['A2', 'E3']); s.bell(3, 'A4', db=db); s.save(path); return path
 
     def test_mix_keeps_picture_score_and_names(self):
         w = self.score(); old = w.read_bytes(); out = self.d / 'score.mp4'; r = S.mix(self.film, w, out)
         self.assertEqual((r['problems'], r['seconds']), ([], 6.0)); self.assertEqual(json.loads((self.d / 'score.mp4.provenance/receipt.json').read_text('utf8'))['output'], S.sha(out)); self.assertEqual(w.read_bytes(), old)
         with self.assertRaisesRegex(ValueError, 'exists'): S.mix(self.film, w, out)
+        with self.assertRaisesRegex(ValueError, 'exists'): S.Score(6, [(0, -50)]).save(w)
+        self.assertEqual(w.read_bytes(), old)
+
+    def test_score_length_is_checked_to_one_sample(self):
+        for delta in (-2, -1, 1, 2):
+            w, out = self.d / f'{delta}.wav', self.d / f'{delta}.mp4'
+            S.wavfile.write(w, S.SR, np.zeros((6 * S.SR + delta, 2), np.float32))
+            if abs(delta) == 1:
+                self.assertEqual(S.mix(self.film, w, out)['problems'], [])
+            else:
+                with self.assertRaisesRegex(ValueError, 'samples'): S.mix(self.film, w, out)
 
     def test_loud_score_and_wrong_length_are_refused(self):
         with self.assertRaisesRegex(ValueError, 'True peak'): S.mix(self.film, self.score(16), self.d / 'a.mp4')
@@ -61,8 +90,12 @@ class Mix(unittest.TestCase):
 
     def test_short_or_loud_film_and_wrong_file_name(self):
         short = self.d / 'short.mp4'; S.run('-i', self.film, '-af', 'atrim=0:4', '-c:v', 'copy', short); loud = self.d / 'loud.mp4'; S.run('-i', self.film, '-af', 'volume=40dB', '-c:v', 'copy', loud)
-        with self.assertRaisesRegex(ValueError, 'film sound 4'): S.mix(short, self.score(), self.d / 's.mp4')
-        with self.assertRaisesRegex(ValueError, 'no room'): S.mix(loud, self.score(), self.d / 'l.mp4')
+        w = self.score()
+        with self.assertRaisesRegex(ValueError, 'film sound 4'): S.mix(short, w, self.d / 's.mp4')
+        clipped = self.d / 'clipped.mp4'
+        S.run('-i', self.film, '-af', 'atrim=0:5.92', '-c:v', 'copy', clipped)
+        with self.assertRaisesRegex(ValueError, 'film sound 5'): S.mix(clipped, w, self.d / 'short_mix.mp4')
+        with self.assertRaisesRegex(ValueError, 'no room'): S.mix(loud, w, self.d / 'l.mp4')
         old = S.sha(self.film)
         with self.assertRaisesRegex(ValueError, 'wav'): S.Score(6, [(0, -50)]).save(self.film)
         self.assertEqual(S.sha(self.film), old); self.assertEqual(S.offset(np.zeros((S.SR, 2)), np.zeros((S.SR, 2))), 0)
@@ -70,8 +103,11 @@ class Mix(unittest.TestCase):
     def test_short_words_count_and_odd_reports_do_not(self):
         j = self.d / 'w.json'; j.write_text(json.dumps(dict(segments=[dict(words=[dict(start=1.1, end=1.2), dict(start=3, end=3.04)])])), 'utf8')
         self.assertEqual(S.lines_of(j), [(1.1, 1.2), (3, 3.04)])
-        for bad in ('{"text": "hello"}', '[[3, 2]]'):
+        for bad in ('{"text": "hello"}', '[[3, 2]]', 'null', '[0]', '{"segments":{}}', '{"transcript":null}'):
             j.write_text(bad, 'utf8'); self.assertRaises(ValueError, S.lines_of, j)
+        for wrong in (dict(start=2.1, end=1.4), dict(start=.5, end=1.4), dict(start=2.1)):
+            j.write_text(json.dumps(dict(segments=[dict(words=[dict(start=1, end=2), wrong])])), 'utf8')
+            self.assertRaises(ValueError, S.lines_of, j)
 
     def test_foreign_transcript_and_silent_film(self):
         j = self.d / 't.json'; j.write_text(json.dumps(dict(file_sha='x', transcript=dict(segments=[]))), 'utf8')

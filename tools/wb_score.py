@@ -3,8 +3,8 @@
 Compose in a short script per film (docs/MUSIC.md):
 
     import sys; sys.path.insert(0, 'tools')
-    from wb_score import Score
-    s = Score(seconds=172.5, level=[(0, -60), (4, -38), (60, -34), (172, -60)])
+    from wb_score import Score, picture
+    s = Score(seconds=picture('FILM.mp4')[1], level=[(0, -60), (4, -38), (60, -34), (172, -60)])
     s.chord(0.5, 9, ['G2', 'D3', 'G3'], attack=3)
     s.pluck(12.2, 'D4', db=-26)
     s.save('projects/watch/music/score.wav')
@@ -22,6 +22,8 @@ from scipy.io import wavfile
 import wb_receipt
 
 SR = 48000
+# Filmworkbench writes AAC. Allow one decoded AAC block and MP4 millisecond rounding.
+AUDIO_TOLERANCE = 1024 + SR // 1000
 STEP = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 
 
@@ -203,8 +205,9 @@ class Score:
         return y * np.clip((self.n / SR - t) / .8, 0, 1)[:, None]
 
     def save(self, path, film=None, report=None, distance=20):
-        """Write a float WAV. With film and transcript, a passage that covers a voice is lowered slowly (ramps of about 2 s)."""
+        """Write a new float WAV. With film and transcript, a passage that covers a voice is lowered slowly (ramps of about 2 s)."""
         if Path(path).suffix.lower() != '.wav': raise ValueError('Save the score as a .wav file')
+        if Path(path).exists(): raise ValueError(f'{path} exists, choose a new name')
         y = self.render(); lines = lines_of(report, film) if film and report else []
         if lines:
             x = audio(film)[:self.n]; cut = np.zeros(self.n // 480 + 1)
@@ -215,7 +218,9 @@ class Score:
             w = signal.windows.hann(201); cut = np.convolve(np.pad(cut, 100, 'edge'), w / w.sum(), 'valid')
             y *= lin(-np.interp(np.arange(self.n), np.arange(len(cut)) * 480, cut))[:, None]
             print(f'Lowered under speech: up to {cut.max():.1f} dB')
-        Path(path).parent.mkdir(parents=True, exist_ok=True); wavfile.write(str(path), SR, y.astype(np.float32))
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with Path(path).open('xb') as f:
+            wavfile.write(f, SR, y.astype(np.float32))
         print(f'{path}: {self.n / SR:.2f} s, peak {20 * np.log10(np.abs(y).max() + 1e-9):.1f} dBFS'); return y
 
 
@@ -251,20 +256,31 @@ def lines_of(report, film=None):
     """Spoken stretches from a wb_speech.py transcript, split at pauses of half a second. A plain list of [start, end] works too."""
     d = json.loads(Path(report).read_text(encoding='utf-8'))
     if isinstance(d, list): return _checked(d)
+    if not isinstance(d, dict): raise ValueError('Unknown transcript format')
     known = d.get('file_sha') or d.get('sha')
     if film and known and known != sha(film): raise ValueError('The transcript belongs to another file. Transcribe the final cut')
-    segments = d.get('transcript', d).get('segments'); out = []
-    if segments is None: raise ValueError('Unknown transcript format. Use the report from wb_speech.py or a list of [start, end]')
-    if any(not s.get('words') for s in segments): raise ValueError('The transcript has no word times')
-    for w in (w for s in segments for w in s['words']):
-        if out and w['start'] - out[-1][1] < .5: out[-1][1] = w['end']
-        else: out.append([w['start'], w['end']])
-    return _checked(out)
+    transcript = d.get('transcript', d)
+    segments = transcript.get('segments') if isinstance(transcript, dict) else None
+    if not isinstance(segments, list): raise ValueError('Unknown transcript format. Use the report from wb_speech.py or a list of [start, end]')
+    for s in segments:
+        if not isinstance(s, dict) or not isinstance(s.get('words'), list) or not s['words']:
+            raise ValueError('The transcript has no word times')
+        if any(not isinstance(w, dict) for w in s['words']): raise ValueError('Invalid word in transcript')
+    words = _checked([(w.get('start'), w.get('end')) for s in segments for w in s['words']])
+    out = []
+    for i, (a, b) in enumerate(words):
+        if i and a < words[i - 1][0]: raise ValueError('Word times in the transcript are out of order')
+        if out and a - out[-1][1] < .5: out[-1] = (out[-1][0], max(out[-1][1], b))
+        else: out.append((a, b))
+    return out
 
 
 def _checked(lines):
+    if any(not isinstance(line, (list, tuple)) or len(line) != 2 for line in lines):
+        raise ValueError('Expected pairs of start and end times')
     for a, b in lines:
-        if not (np.isfinite([a, b]).all() and 0 <= a <= b): raise ValueError(f'Invalid time in the transcript: {a} to {b}')
+        if not (all(type(v) in (int, float) and np.isfinite(v) for v in (a, b)) and 0 <= a <= b):
+            raise ValueError(f'Invalid time in the transcript: {a} to {b}')
     return [(a, b) for a, b in lines if b > a]
 
 
@@ -298,12 +314,13 @@ def true_peak(x): return float(20 * np.log10(max(peaks(x).max(), 1e-9)))
 
 
 def make_room(x, y, top):
-    """Lower the score, never the film, for the moments in which both together would exceed `top` dB. Returns the score and the largest cut in dB."""
+    """Lower the score at peaks, allowing 0.05 dB above the target up to the -1 dB ceiling."""
     cut = np.zeros(-(-len(x) // 480)); w = signal.windows.hann(61); z = y
+    limit = lin(min(-1., top + .05))
     for _ in range(12):
-        over = peaks(x + z) > lin(top)
+        over = peaks(x + z) > limit
         if not over.any(): break
-        step = np.convolve(over, np.ones(31), 'same') > 0; step = np.convolve(np.pad(step * 2.5, 30, 'edge'), w / w.sum(), 'valid')
+        step = np.convolve(np.pad(over, 15), np.ones(31), 'valid') > 0; step = np.convolve(np.pad(step * 2.5, 30, 'edge'), w / w.sum(), 'valid')
         cut += np.maximum(step, 2.5 * over); z = y * lin(-np.interp(np.arange(len(y)), np.arange(len(cut)) * 480 + 240, cut))[:, None]
     return z, float(cut.max())
 
@@ -321,8 +338,9 @@ def mix(film, score, out, report=None, script=None):
     for p in (out, log):
         if p.exists(): raise ValueError(f'{p} exists, choose a new name')
     before, length = picture(film); x, y = audio(film), wav(score); n = round(length * SR); lines = lines_of(report, film) if report else []
-    if abs(len(x) - n) > .16 * SR: raise ValueError(f'The picture lasts {length:.2f} s, the film sound {len(x) / SR:.2f} s. Repair the film first')
-    if abs(len(y) - n) > .025 * SR: raise ValueError(f'The picture lasts {length:.2f} s, the score {len(y) / SR:.2f} s. Compose for the final cut')
+    if abs(len(x) - n) > AUDIO_TOLERANCE: raise ValueError(f'The picture lasts {length:.2f} s, the film sound {len(x) / SR:.2f} s. Repair the film first')
+    # The uncompressed score has no codec padding. Allow only rounding to a sample.
+    if abs(len(y) - n) > 1: raise ValueError(f'The picture needs {n} samples at {SR} Hz, the score has {len(y)}. Compose for the final cut')
     x, y = (np.pad(z[:n], ((0, max(0, n - len(z))), (0, 0))) for z in (x, y)); own = true_peak(x)      # film sound may end a few samples off
     if own > -1: raise ValueError(f'The film alone peaks at {own:.1f} dB, so there is no room for music. Mix with a copy of the film whose sound is {own + 1.5:.1f} dB lower')
     y, cut = make_room(x, y, max(-1.5, own)); both = (x + y).astype(np.float32); peak = true_peak(both)
@@ -333,7 +351,7 @@ def mix(film, score, out, report=None, script=None):
     after = audio(out); peak = true_peak(after); shift = offset(both, after); problems = []
     if picture(out)[0] != before: problems.append('picture or its timing changed')
     if abs(shift) > .002: problems.append(f'sound moved by {shift * 1000:.0f} ms')
-    if abs(len(after) - n) > .1 * SR: problems.append(f'sound lasts {len(after) / SR:.2f} s, picture {length:.2f} s')
+    if abs(len(after) - n) > AUDIO_TOLERANCE: problems.append(f'sound lasts {len(after) / SR:.2f} s, picture {length:.2f} s')
     if peak > -1: problems.append(f'true peak {peak:.1f} dB after encoding')
     close = [dict(start=round(a, 2), end=round(b, 2), distance_db=round(float(g), 1)) for a, b in lines for g in [gap(x, y, a, b)] if g < 18]
     result = dict(film=str(film), film_sha=sha(film), score=str(score), out=str(out), seconds=round(length, 2), problems=problems, true_peak_db=round(peak, 1), film_true_peak_db=round(own, 1), score_lowered_at_peaks_db=round(cut, 1),
@@ -346,9 +364,15 @@ def mix(film, score, out, report=None, script=None):
 
 
 def offset(a, b):
-    """Time shift of b against a in seconds, from the loudest 20 seconds."""
-    k = min(len(a), len(b)); a, b = a[:k].mean(1), b[:k].mean(1)
-    if min(np.abs(a).max(), np.abs(b).max()) < 1e-5: return 0.
+    """Measure shift in seconds on the strongest channel. Opposite stereo phases can cancel in mono."""
+    def levels(x):
+        return np.array([max(abs(c.min()), abs(c.max())) for c in x.T])
+    before, after = levels(a), levels(b)
+    if max(before.max(), after.max()) < 1e-5: return 0.
+    if before.max() < 1e-5 or np.any((before >= 1e-5) & (after < 1e-5)):
+        raise ValueError('Unexpected silence before or after encoding. Do not deliver this file')
+    channel = before.argmax()
+    k = min(len(a), len(b)); a, b = a[:k, channel], b[:k, channel]
     w = min(k, 20 * SR); e = np.add.reduceat(a ** 2, np.arange(0, k, SR))
     i = min(max(0, int(np.argmax(e)) * SR - w // 2), k - w); c = signal.correlate(b[i:i + w], a[i:i + w], method='fft')
     m = len(c) // 2; r = min(m, SR // 4); return (int(np.argmax(c[m - r:m + r + 1])) - r) / SR

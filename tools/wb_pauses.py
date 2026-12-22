@@ -101,9 +101,20 @@ def listing(film,report,out):
     for p in found:
         start=max(0,p['start']-1.5)
         length=min(len(gray)/FPS,p['end']+1.5)-start
-        rows=-(-(int(length*2)+1)//4)
         p.update(sheet=f"pause_{p['number']:02}.jpg",first_picture=round(start,1),seconds_per_picture=.5)
-        ff('-ss',f'{start:.3f}','-t',f'{length:.3f}','-i',film,'-vf',f'fps=2,scale=480:-2,tile=4x{rows}','-frames:v','1','-q:v','3',out/p['sheet'])
+        # A long stretch without dialogue can exceed the JPEG dimension limit.
+        # Page the pictures, keeping the pause and its cut times together.
+        pages=[]
+        offset=0
+        while offset<length:
+            # Keep a short remainder on the last page.
+            duration=length-offset if length-offset<=33 else 32
+            name=p['sheet'] if not offset else f"pause_{p['number']:02}_{len(pages)+1:03}.jpg"
+            rows=-(-(int(duration*2)+1)//4)
+            pages.append(dict(sheet=name,first_picture=round(start+offset,1)))
+            ff('-ss',f'{start+offset:.3f}','-t',f'{duration:.3f}','-i',film,'-vf',f'fps=2,scale=480:-2,tile=4x{rows}','-frames:v','1','-q:v','3',out/name)
+            offset+=duration
+        if len(pages)>1:p['pages']=pages
     save(out/'pauses.json',dict(film_sha=sha(film),pauses=found))
     for p in found:print(f"{p['number']:2} {p['start']}-{p['end']} ({p['seconds']} s) {p['before']!r} -> {p['after']!r} cuts {p['cuts']}")
 

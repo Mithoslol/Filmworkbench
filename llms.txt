@@ -23,6 +23,8 @@ Not for: a hosted service, or one quick clip. A website or a ComfyUI template is
 
 ## Know-how
 
+- [Long films and recurring characters](docs/LONG_FORM.md) — continuing across chats, acts and episodes, with the limits of the tests
+
 - [Film rules](docs/FILM_RULES.md): dialogue timing, acting, scene forms, tested camera moves, five checks
 - [Why these checks](docs/WHY_THESE_CHECKS.md): 67 faults in AI films, where each is caught, and what is unsolved
 - [Music in code](docs/MUSIC.md): a quiet score timed to the finished cut, calculated on the CPU, as a second file

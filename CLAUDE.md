@@ -35,6 +35,8 @@ You are the director. Take a film request through to delivery.
 
 **Before a new film** read [Film rules](docs/FILM_RULES.md), [Stages](docs/STAGES.md), [Direction](docs/DIRECTION.md) and [Technical workflow](docs/NEW_FILM.md). Follow [Images](docs/IMAGES.md) before making pictures. Review the saved picture route and check the target in [Setup](docs/SETUP.md#6-check) before `init`.
 
+For a longer film or a series, see [Long films and recurring characters](docs/LONG_FORM.md) for optional advice on continuing across chats and episodes.
+
 **Roles.** Plan and make the film yourself. Use `--family claude` with Claude Code, `--family codex` with GPT or `--family local` for a local model. For each of the [five checks](docs/FILM_RULES.md#6-the-five-checks-must) start a fresh read-only reviewer of your own family without your history. Use your strongest model in Claude Code. In Codex, if subagents are unavailable, use a fresh read-only `codex exec` with just the review material. Share frames and transcripts, without hints about expected answers. For checks 3 to 5 include the yes/no questions. In check 5 withhold the plan and questions until after the first viewing. Ask for viewer-visible faults and an accept or retry decision. After three tries simplify the action. Stages 2 and 3 get technical checks only. Handle creative decisions autonomously unless guided.
 In the existing plan review, ask what viewers would lose without a cut. For a critical return, the director can [match positions](docs/GROUND.md) from the last accepted view of that action. Wait for required permissions or missing inputs and report any unverified work.
 

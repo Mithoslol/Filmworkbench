@@ -1,3 +1,13 @@
+# v0.4.8 · Long films and recurring characters
+
+**Planning and resuming.** We scheduled Quality projects of about 15, 30 and 90 minutes with 110, 220 and 660 clips. In a separate 660-clip simulation, a fresh CLI process resumed after 20 accepted test records. Changing a future prompt and dropping a later clip preserved those 20 records and the next job. In a second project, the stage 1 and 2 graphs both used the copied picture and voice references. These checks used placeholders. They cannot tell us whether the same face and voice will hold up on screen.
+
+**Assembly.** On Windows, the old preview command exceeded the process launch limit for the 220- and 660-clip plans on both example paths. The batched commands fit. We then assembled 110, 220 and 660 short test pieces at 160 × 96 pixels. Colours, tone changes and frame timestamps matched the input order. The longest test file had 4,180 frames, about 174 seconds. We also checked a picture-only crop and a pause spanning six review sheets.
+
+**Music.** Tests cover existing WAV protection, score length within one sample, separate AAC padding, malformed word times, quiet music at a loud peak and a lost audio channel. Six existing scores matched their picture lengths exactly.
+
+**Limits.** No new AI footage was generated. The [eight-minute preview](#v041--scene-retries) predates the new guide. A feature-length production, continuity across complete episodes and the narrative handover remain untested.
+
 # v0.4.7 · Changes across a cut, and music in code
 
 **Changes across a cut.** Six small scenes, each in its own place and style: a smithy, a market square, a hangar, a jetty, an anime courtyard and a mountain road. In the first clip something changes, for example the fire goes out or crates tip over. The second clip starts from a new picture seen from the other side. In all six first clips the change happened, but in most of them not quite as planned: the boat drifted less far, the car hit the sign and not the fence.
