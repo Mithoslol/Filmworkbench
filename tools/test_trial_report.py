@@ -368,6 +368,12 @@ class TrialTests(unittest.TestCase):
         self.assertFalse(self.pref.parent.exists())
         self.call('--remember', 'quick-hd')
         self.assertIn('Quick HD', self.call())
+        saved = report.PREFERENCE
+        report.save(saved, {'preference': 'fast'})      # written by v0.4.9, when it meant pi-H3
+        self.assertIn('pi-H3', self.call())
+        self.assertIn('for new films: Fast', self.call('--remember', 'fast'))
+        self.assertIn('for new films: Fast', self.call())
+        self.assertIn('pi-H3', self.call('--remember', 'pi-h3'))
         self.call('--remember', 'default')
         self.assertIn('No personal default', self.call())
 

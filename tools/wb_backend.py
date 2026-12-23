@@ -1,4 +1,5 @@
 """Submit one render at a time, preserving the request and the server job ID."""
+import re
 import shutil
 import sys
 import time
@@ -6,7 +7,7 @@ import urllib.error
 from pathlib import Path,PureWindowsPath
 from wb_credit import credit_filter
 from types import SimpleNamespace
-from wb_graph import api,other_card,requirements
+from wb_graph import api,node_info,other_card,requirements
 from wb_receipt import save,load,sha,post,ff,probe
 from wb_setup import selected
 
@@ -95,7 +96,7 @@ def render(g,node,root,out,mapping,latent=False):
     guard='Check the loopback backend and GPU processes before rendering: '
     absent=guard+('no ComfyUI listens on 127.0.0.1:8188. Start it with --listen 127.0.0.1 --port 8188. '
                   'A server on another address or port does not count.')
-    try:info=api('/object_info')
+    try:info=node_info([g],api)
     except urllib.error.URLError as exc:
         if not isinstance(exc.reason,ConnectionError):raise
         raise RuntimeError(absent) from None   # nothing answers: ComfyUI isn't running
@@ -166,14 +167,21 @@ def render(g,node,root,out,mapping,latent=False):
         save(ticket,response)
     job=load(ticket)['prompt_id']
     deadline=time.monotonic()+3600
-    while time.monotonic()<deadline:
-        history=api('/history/'+job)
-        if job in history:break
-        time.sleep(2)
-    else:raise TimeoutError('Job may still be running. Recheck queue and resume with next.')
-    record=history[job]
-    save(out/'history.json',record)
-    if sleeps:release_models(half_free,20)   # give the card back, so that the LLM can return
+    if (out/'history.json').exists():      # finished before an interruption
+        try:
+            record=load(out/'history.json')
+            own=record['prompt'][1:3]==[job,g] and bool(record['status']['status_str'])
+        except (ValueError,TypeError,KeyError):own=False
+        if not own:raise RenderFailed(f'{out/"history.json"} is damaged or belongs to another job, so its result is not used. ')
+    else:
+        while time.monotonic()<deadline:
+            history=api('/history/'+job)
+            if job in history:break
+            time.sleep(2)
+        else:raise TimeoutError('Job may still be running. Recheck queue and resume with next.')
+        record=history[job]
+        save(out/'history.json',record)
+        if sleeps:release_models(half_free,20)   # give the card back, so that the LLM can return
     if record['status']['status_str']!='success':
         raise RenderFailed('Render failed. '+out_of_memory(record)
                            +f'Inspect {out/"history.json"} first. After a CUDA or memory error restart ComfyUI.'
@@ -181,18 +189,25 @@ def render(g,node,root,out,mapping,latent=False):
     if latent:
         v=g[node]['inputs']
         path=root/'output'/f"{v['filename_prefix']}_{v['clip_index']:05}.safetensors"
-        if not path.is_file():raise ValueError(f'Render finished without its latent {path}')
+        if not path.is_file():raise RenderFailed(f'Render finished without its latent {path}')
         return path
-    candidates=[]
-    for items in record.get('outputs',{}).get(node,{}).values():
-        if not isinstance(items,list):continue
-        for item in items:
-            if isinstance(item,dict) and str(item.get('filename','')).endswith('.mp4'):
-                candidates.append(root/'output'/item.get('subfolder','')/item['filename'])
-    if not candidates:
-        prefix=root/'output'/g[node]['inputs']['filename_prefix']
-        candidates=list(prefix.parent.glob(prefix.name+'_[0-9]*.mp4'))
-    path,=set(candidates)
+    prefix=root/'output'/g[node]['inputs']['filename_prefix']
+    found=[]
+    try:
+        for items in record.get('outputs',{}).get(node,{}).values():
+            if not isinstance(items,list):continue
+            for item in items:
+                if isinstance(item,dict) and str(item.get('filename','')).endswith('.mp4'):
+                    found.append(root/'output'/item.get('subfolder','')/item['filename'])
+    except (AttributeError,TypeError):
+        raise RenderFailed(f'{out/"history.json"} is damaged, so its result is not used. ') from None
+    # Only a file this node was told to write: SaveVideo adds _00001_, VideoHelperSuite _00001 or _00001-audio.
+    # Compare the name from the graph. Windows may resolve it to a folder in another case.
+    own=re.compile(re.escape(prefix.name)+r'_\d{5,}(_|-audio)?\.mp4')
+    candidates={c for c in found or prefix.parent.glob('*.mp4')
+                if own.fullmatch(c.name) and c.parent.resolve()==prefix.parent.resolve() and c.is_file()}
+    if len(candidates)!=1:raise RenderFailed('Render finished, but its video is missing. ')
+    path,=candidates
     path.resolve().relative_to((root/'output').resolve())
     local=out/'render.mp4'
     _render_copy(path,local)
@@ -287,7 +302,3 @@ def mux(video,audio,dest,gain=None,score=None):
     else:args+=['-map','1:a:0','-c:a','copy']
     ff(*args,'-map','0:v:0','-c:v','copy','-movflags','+faststart',dest)
     return dest
-
-def visible(mode,i,shot):
-    n=shot['frames']
-    return shot.get('use',n-3) if mode=='fast' else n-(56 if i else 0)

@@ -215,6 +215,20 @@ class DeferredTests(unittest.TestCase):
             self.assertEqual(default,jobs.binding(self.p,dict(old,defer_s2_decode=False),j))
             self.assertEqual(default!=jobs.binding(self.p,p,j),j in (('s2',0,0),('s2',0,1),('decode',0)))
 
+    def test_damaged_latent_history(self):
+        for damage in (None,dict(lat_ein=[]),dict(lat_ein=dict(latents=[None])),dict(lat_ein=dict(latents={'0':1})),{}):
+            def broken(g,node,root,out,mapping,latent=False):
+                path=self.fake_render(g,node,root,out,mapping,latent)
+                history=wb.load(out/'history.json')
+                history['outputs']=damage
+                wb.save(out/'history.json',history)
+                return path
+            self.render.side_effect=broken
+            with self.subTest(damage),self.assertRaisesRegex(jobs.RenderFailed,'is damaged|Unexpected server output'):
+                self.cli('next',*self.cli_root)
+            self.assertTrue(self.state()['records']['s2-0-0']['render_failed'])
+            self.cli('retry','--job','s2-0-0','--note','Damaged history')
+
     def test_wrong_latent_destination(self):
         def redirected(g,node,root,out,mapping,latent=False):
             path=self.fake_render(g,node,root,out,mapping,latent)
@@ -223,7 +237,7 @@ class DeferredTests(unittest.TestCase):
             wb.save(out/'history.json',history)
             return path
         self.render.side_effect=redirected
-        with self.assertRaisesRegex(ValueError,'Unexpected server output for lat_ein'):
+        with self.assertRaisesRegex(jobs.RenderFailed,'Unexpected server output for lat_ein'):
             self.cli('next',*self.cli_root)
         self.assertNotIn('accepted',self.state()['records']['s2-0-0'])
 
@@ -278,7 +292,7 @@ class DeferredTests(unittest.TestCase):
         data,_=self.data(path)
         for field in ('audio','video'):
             with patch('wb_latent.st_lesen',return_value=(dict(data,**{field:np.zeros(1)}),{})):
-                with self.assertRaisesRegex(ValueError,field):jobs.check_s2_grid('bad',124)
+                with self.assertRaisesRegex(ValueError,field):jobs.check_grid('bad',124)
         data['audio']=np.full_like(data['audio'],np.nan)
         with patch('wb_latent.st_lesen',return_value=(data,{})):
             with self.assertRaisesRegex(ValueError,'audio'):self.cli('next',*self.cli_root)
@@ -416,7 +430,7 @@ class DeferredTests(unittest.TestCase):
         first=self.last
         self.render.side_effect=self.fake_render
         staged.write_bytes(b'swapped')
-        with self.assertRaisesRegex(ValueError,'Changed joint decode input'):self.cli('next',*self.cli_root)
+        with self.server(done=[first.name]),self.assertRaisesRegex(ValueError,'Changed joint decode input'):self.cli('next',*self.cli_root)
         self.assertNotIn('file',self.state()['records']['decode-0'])
         staged.write_bytes(content)     # nobody knows which of the two was decoded
         for command in ('next','run','decode-fallback'):

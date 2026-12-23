@@ -1,4 +1,6 @@
-"""Our Fast graph wiring. Optional provider software and settings stay local."""
+"""The older pi-H3 mode (plan mode "fast", command line --mode pi-h3). The Fast mode of today is in wb_recipe.py.
+
+Our graph wiring. Optional provider software and settings stay local."""
 import copy
 import json
 import sys
@@ -10,6 +12,7 @@ ROUTES=('standard','obvpm',*INT8_ROUTES)
 PMD_NODES=('H3LoadMCtx (obvpm)','H3MCtxApplyPins (obvpm)',
            'H3DegradationPrevention (obvpm)','H3TrimAndSaveVideoWithMCtx (obvpm)',
            'ValuePresets (obvpm)')
+CHECKED_NODES=(*PMD_NODES,'MiniMaxH3MotionContext')
 
 def route(plan):
     value=plan.get('fast_route','standard')
@@ -73,10 +76,12 @@ def chain_warning(plan):
                               'This is advice, not a render limit.',file=sys.stderr)
 
 def visible(plan,i,shot):
-    from wb_backend import visible as original
-    if plan['mode']=='fast' and route(plan)=='obvpm':
-        return shot.get('use',shot['frames']-(39 if i else 0))
-    return original(plan['mode'],i,shot)
+    """Frames of this clip that reach the film. The one place that knows how much each mode repeats."""
+    n=shot['frames']
+    if plan['mode']!='fast':
+        import wb_recipe
+        return n-(wb_recipe.context(plan) if i else 0)
+    return shot.get('use',n-(39 if i else 0) if route(plan)=='obvpm' else n-3)
 
 def provider_settings(path):
     """Read a user's own API workflow/configuration; never ship its payload."""
@@ -216,8 +221,8 @@ def pmd_branch(project,root,folder,previous,number,fresh):
 def run_pmd(p,plan,records,job,root,out):
     import shutil
     import wb_backend as B
-    from wb_graph import api
-    issues=capabilities(api('/object_info'),root)
+    from wb_graph import api,info_for
+    issues=capabilities(info_for(CHECKED_NODES,api),root)
     if issues:raise ValueError(issues)
     provider_settings(plan['obvpm_settings'])
     _,c,i=job

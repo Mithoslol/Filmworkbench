@@ -16,7 +16,7 @@ Thank you. Our films were made on one computer only, so every report helps the n
 **What you tried**
 
 - Filmworkbench version:
-- What you made (short trial, one clip, stage 1, stage 2, 4K, fast mode):
+- What you made (short trial, one clip, stage 1, stage 2, 4K, Fast, pi-H3):
 - Text encoder (standard INT8 or small NVFP4):
 - Number of clips and frames per clip:
 

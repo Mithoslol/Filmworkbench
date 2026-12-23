@@ -60,7 +60,7 @@ class FastInt8Tests(unittest.TestCase):
 
     def test_setup_doctor_and_saved_project_agree(self):
         with contextlib.redirect_stdout(io.StringIO()):
-            result = W.main(['setup', '--mode', 'fast', '--fast-route', 'int8-sm86', '--image-route', 'provided'])
+            result = W.main(['setup', '--mode', 'pi-h3', '--fast-route', 'int8-sm86', '--image-route', 'provided'])
             inventory = result['last_inventory']
             self.assertFalse(inventory['ready'])
             self.assertEqual(inventory['chosen_fast'], 'int8-sm86')
@@ -69,17 +69,17 @@ class FastInt8Tests(unittest.TestCase):
             self.assertNotIn('HyperFlowLoader', inventory['nodes'])
             self.assertNotIn('VHS_VideoCombine', inventory['nodes'])
             project = self.root / 'film'
-            W.main(['init', str(project), '--mode', 'fast', '--brief', 'A pause'])
+            W.main(['init', str(project), '--mode', 'pi-h3', '--brief', 'A pause'])
             plan = W.load(project / 'production.json')
             self.assertEqual(plan['fast_route'], 'int8-sm86')
             with patch.object(S, 'inventory', return_value={'issues': []}) as inventory_call:
-                W.main(['doctor', '--mode', 'fast'])
+                W.main(['doctor', '--mode', 'pi-h3'])
                 self.assertEqual(inventory_call.call_args.args[0]['fast_route'], 'int8-sm86')
-                W.main(['doctor', '--mode', 'fast', '--fast-route', 'int8-sm89', '--stock4'])
+                W.main(['doctor', '--mode', 'pi-h3', '--fast-route', 'int8-sm89', '--stock4'])
                 args = inventory_call.call_args.args[0]
                 self.assertEqual(args['fast_route'], 'int8-sm89')
                 self.assertTrue(args['scenes'][0]['stock4'])
-            W.main(['setup', '--mode', 'fast', '--fast-route', 'standard'])
+            W.main(['setup', '--mode', 'pi-h3', '--fast-route', 'standard'])
             self.assertEqual(S.inventory(plan, S.selected())['chosen_fast'], 'int8-sm86')
             del plan['fast_route']
             self.assertEqual(S.inventory(plan, {'fast_route': 'int8-sm86'})['chosen_fast'], 'standard')
@@ -108,7 +108,7 @@ class FastInt8Tests(unittest.TestCase):
         self.assertTrue(any('adapter_name unavailable' in issue for issue in issues('8.9', schema=wrong)))
 
     def test_live_job_recipe_matches_check_and_binds_route(self):
-        plan = W.preset('Test', 'fast', False, 'codex', False)
+        plan = W.preset('Test', 'pi-h3', False, 'codex', False)
         plan['scenes'][0]['shots'] = [self.shot]
         (self.root / 'opening.png').write_bytes(b'test image')
         job = J.schedule(plan)[0]

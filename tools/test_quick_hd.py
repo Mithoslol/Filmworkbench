@@ -182,8 +182,8 @@ class QuickHD(unittest.TestCase):
         self.job.assert_not_called()
         self.assertEqual(state['records'], self.state()['records'])
 
-    def test_no_fast_upgrade(self):
-        self.start('--mode', 'fast')
+    def test_no_pi_h3_upgrade(self):
+        self.start('--mode', 'pi-h3')
         with self.assertRaisesRegex(ValueError, 'quality project'):
             self.cli('quick-hd')
 

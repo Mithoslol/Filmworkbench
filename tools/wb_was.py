@@ -1,6 +1,7 @@
-"""One optional, pinned stage-1 adapter. The director chooses per Quality scene."""
+"""One optional, pinned stage-1 adapter. The director chooses per scene, in Quality and Fast."""
 from pathlib import Path
 
+import wb_recipe
 from wb_receipt import sha
 
 CHOICE = 'was-1.0'
@@ -20,8 +21,9 @@ def validate(plan):
             continue
         if scene['s1_adapter'] != CHOICE:
             raise ValueError('Use s1_adapter="was-1.0" or omit the field for Hybrid.')
-        if plan['mode'] != 'quality' or plan.get('s1_format') != '960x544' or plan.get('trial_join'):
-            raise ValueError('WAS requires 960x544 Quality outside the short trial.')
+        if plan['mode'] != 'quality' or plan.get('trial_join') or not (
+                plan.get('s1_format') == '960x544' or wb_recipe.active(plan)):
+            raise ValueError('WAS needs Fast or 960x544 Quality, outside the short trial.')
         mapping = plan.get('models', {})
         if str(mapping.get(HYBRID, HYBRID)).replace('\\', '/').split('/')[-1] != HYBRID:
             raise ValueError('WAS requires the b25-49 Hybrid base.')
@@ -34,7 +36,7 @@ def binding():
 
 
 def inject(graph, number):
-    """Apply exactly once, between Hybrid and DMAD (first) or Turbo-8 (continuation)."""
+    """Apply exactly once, between Hybrid and the speed LoRA (DMAD, or Turbo-8 in a Quality continuation)."""
     target = '5' if number == 1 else '5t'
     node = graph.get(target, {})
     if ('testlora' in graph or '40' not in graph or number < 1

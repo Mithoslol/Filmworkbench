@@ -27,7 +27,7 @@ Before each render the runner asks `nvidia-smi` whether another program computes
 - **You watch the card yourself.** The runner can't see other programs there. Close games, a local LLM and other AI programs before a render.
 - **Missing kernels don't stop it.** Our recipe uses two fast kinds of attention, "comfy kitchen attention" and Block Sparse Attention. Where the kernels for them don't exist, ComfyUI itself uses the ordinary attention of PyTorch. That is slower.
 - **One render may take an hour.** Then the command stops waiting, but ComfyUI goes on. Use `next` again: it waits for the same clip.
-- **Only for NVIDIA:** the [fast mode](FAST.md) (RTX 50 series by default, RTX 30 and 40 experimentally) and keeping a [local LLM](LOCAL_LLM.md#one-graphics-card-for-both) loaded during a render. Stage 3 wasn't looked at.
+- **Only for NVIDIA:** the older [pi-H3 mode](PI_H3.md) (RTX 50 series by default, RTX 30 and 40 experimentally) and keeping a [local LLM](LOCAL_LLM.md#one-graphics-card-for-both) loaded during a render. Stage 3 wasn't looked at.
 
 ## AMD
 

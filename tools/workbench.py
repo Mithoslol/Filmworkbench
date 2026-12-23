@@ -1,36 +1,43 @@
 """Agent-driven film production. Run doctor before planning a new film."""
 import argparse
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import time
 import uuid
+import wave
 try:import numpy   # the job modules need it at import: say so before a traceback does
 except ModuleNotFoundError:sys.exit('Filmworkbench: Python module numpy is missing. Install it with: python -m pip install numpy psutil')
 from wb_graph import GRAPHS, requirements, api
 import wb_setup
 import wb_was
 import wb_fast
+import wb_recipe
 import wb_review as review
 import wb_scene_retry as scene_retry
 import wb_continuity as continuity
 import wb_quick_hd
-from wb_receipt import load, save, sha
+from wb_receipt import ff, load, save, sha
 from wb_backend import RenderFailed
 from wb_jobs import (binding, schedule, key, run_job, visible, dims, target, voice_gate, refs_gate, trial_voice_gate, memory, S1_FORMATS,
-                     deferred, decode_s2_part, InputChanged)
+                     deferred, latents_only, decode_s2_part, InputChanged)
 
-STAGES={1:('preview','stage 1, fast film'),2:('master','stage 2, 1080p master'),3:('final4k','stage 3, 4K')}
+MODES=('quality','fast','pi-h3')     # pi-h3 is the older fast mode, saved as "mode": "fast" in its projects
+STAGES={1:('preview','stage 1, first film'),2:('master','stage 2, 1080p master'),3:('final4k','stage 3, 4K')}
 TECHNICAL=('s1decode','s2','decode','uhd','uhddec','preview','master','final4k')
 
 def preset(brief,mode,uhd,family,guided,s1_format=None,stage=None):
-    if mode=='fast' and (uhd or stage):raise ValueError('Stages 1 to 3 (and 4K) belong to quality mode')
-    if mode=='fast' and s1_format:raise ValueError('--s1-format belongs to quality mode')
+    if mode!='quality' and (uhd or stage):raise ValueError('Stages 1 to 3 (and 4K) belong to quality mode')
+    if mode!='quality' and s1_format:raise ValueError('--s1-format belongs to quality mode')
     if uhd and stage not in (None,3):raise ValueError('--uhd means --stage 3')
-    plan=dict(brief=brief,mode=mode,family=family,review='guided' if guided else 'autonomous',
+    plan=dict(brief=brief,mode='fast' if mode=='pi-h3' else 'quality',family=family,review='guided' if guided else 'autonomous',
               scenes=[dict(image='opening.png',refs=[],shots=[dict(prompt='',frames=243,seed=1234)])])
+    if mode=='fast':plan.update(wb_recipe.plan_fields())
     if mode=='quality':plan.update(stage=stage or (3 if uhd else 2),s1_format=s1_format or '960x544',voice_samples=True)
     # Written into new projects only. An existing project without the field keeps its recorded bindings.
     if plan.get('s1_format')=='960x544':plan['defer_s2_decode']=True
@@ -43,12 +50,13 @@ def warn(notes):
 def doctor(a,plan=None):
     if plan is None:
         plan=preset('',a.mode,a.uhd,a.family,a.guided,stage=a.stage)
-        if a.mode=='fast':
+        if a.mode=='pi-h3':
             choice=wb_setup.selected()
             chosen=getattr(a,'fast_route',None) or choice.get('fast_route','standard')
             if chosen=='obvpm':plan.update(fast_route=chosen,obvpm_settings=choice.get('obvpm_settings'))
             if chosen in wb_fast.INT8_ROUTES:plan['fast_route']=chosen
-        if a.stock4 and a.mode!='fast':raise ValueError('Use --mode fast --stock4')
+        if a.stock4 and a.mode!='pi-h3':raise ValueError('Use --mode pi-h3 --stock4')
+        if getattr(a,'fast_route',None) and a.mode!='pi-h3':raise ValueError('--fast-route belongs to --mode pi-h3')
         plan['scenes'][0]['stock4']=a.stock4
         plan['scenes'][0]['shots']*=2
     if plan['mode']=='fast':
@@ -68,6 +76,7 @@ def doctor(a,plan=None):
         if k=='fast':names.add('stock4' if plan['scenes'][job[1]].get('stock4') else 'fast')
         if k in ('decode','uhd','uhddec'):names.add(k)
     graphs=[copy.deepcopy(GRAPHS[k]) for k in sorted(names)]
+    if wb_recipe.active(plan):wb_recipe.convert(graphs)
     wb_was.preflight(plan,graphs)
     if plan['mode']=='quality':
         graphs.append({'ref':dict(class_type='ImageScaleToTotalPixels',inputs=dict(image=['ref',0],
@@ -111,6 +120,7 @@ def affected(job,records,plan,jobs):
     keys=list(records)
     if j[0]=='uhd':hit=lambda k:k==job or k=='final4k' or names.get(k,('',))[0]=='uhddec' and names[k][1:3]==j[1:]
     elif j[0]=='uhddec':hit=lambda k:k in (job,'final4k') or records[k]['binding'].get('uhd_window',plan.get('uhd_window',158))!=plan.get('uhd_window',158)
+    elif j[0]=='s1decode' and wb_recipe.active(plan):hit=lambda k:k in (job,'preview')
     elif j[0] in ('master','final4k'):hit=lambda k:k in (job,'final4k')
     elif j[0]=='old':return keys[keys.index(job):]
     else:
@@ -181,11 +191,15 @@ def checked(p,plan,st,jobs,through_preview=False):
         if r is None:return j
         if r['binding']!=binding(p,plan,j):raise ValueError('Changed inputs. Retry '+key(j))
         if deferred(plan,j):check_deferred(plan,records,j,r)
+        if wb_recipe.joint(plan,j) and r.get('accepted') and ('file' in r or not r.get('latent') or not r.get('latent_sha') or not r.get('artifacts')):
+            raise ValueError('Incomplete clip record. Retry '+key(j))
         if plan.get('trial_join') and r.get('accepted') and j[0] in ('s1','s1decode'):
             if not r.get('file') or j[0]=='s1' and not r.get('latent'):
                 raise ValueError('Missing trial output. Retry '+key(j))
-        if j[0]=='s1decode' and r.get('parents')!=[records[f's1-0-{i}']['latent_sha'] for i in range(2)]:
-            raise ValueError('Changed trial latents. Retry '+key(j))
+        if j[0]=='s1decode' and wb_recipe.active(plan) and r.get('accepted') and not all(r.get(k) for k in ('file','file_sha','artifacts')):
+            raise ValueError('Incomplete scene record. Retry '+key(j))
+        if j[0]=='s1decode' and r.get('parents')!=decode_parents(plan,records,j[1],'s1'):
+            raise ValueError('Changed latents of the clips. Retry '+key(j))
         for field in ('file','latent'):
             if field in r and not unchanged(r[field],r[field+'_sha']):raise ValueError('Changed output. Retry '+key(j))
         for item in r.get('artifacts',[]):
@@ -197,6 +211,7 @@ def checked(p,plan,st,jobs,through_preview=False):
 def set_stage(p,plan,st,to,note):
     """Change how far this film goes. Raising it keeps every accepted take; lowering it needs a reason."""
     if plan['mode']!='quality':raise ValueError('Only quality films have stages')
+    if wb_recipe.active(plan):raise ValueError('A Fast film ends with its own 1080p file. For stage 2 or 3 start the film again in Quality.')
     before=target(plan)
     if to<before and not note:raise ValueError('Give the reason for the lower stage with --note')
     new=copy.deepcopy(plan)
@@ -250,6 +265,21 @@ def failure_message(name,record):
                 f'use retry PROJECT --job {name} --note "what you checked and fixed".')
     return f'{name} failed before: {reason} Check the cause before using next to resume.'
 
+def scene_inputs(p,plan,job):
+    """What a reviewer has seen of a Fast scene when its first clip starts: every clip that is ready."""
+    seen={}
+    for i in range(len(plan['scenes'][job[1]]['shots'])):
+        try:info=binding(p,plan,('s1',job[1],i))
+        except (OSError,ValueError):continue
+        seen[f's1-{job[1]}-{i}']=hashlib.sha256(json.dumps(info,sort_keys=True).encode()).hexdigest()
+    return seen
+
+def reviewed_inputs(p,plan,records,job):
+    """The review of an earlier clip in this Fast scene, if it covered exactly these inputs."""
+    if not wb_recipe.joint(plan,job) or not job[2]:return None
+    review=records.get(key((*job[:2],job[2]-1)),{}).get('input_review') or {}
+    return review if key(job) in review.get('scene',{}) and review['scene'][key(job)]==scene_inputs(p,plan,job).get(key(job)) else None
+
 def run(a):
     """Do all technical jobs in a row. Stop at the target, at the next review, at the next take, or at any error."""
     while True:
@@ -260,7 +290,7 @@ def run(a):
         validate(p,plan,st,jobs,'run')
         job=checked(p,plan,st,jobs) if st.get('plan') else None
         if job:
-            continuity.remind(jobs,st['records'],job)
+            continuity.remind(plan,jobs,st['records'],job)
             r=st['records'].get(key(job))
             if r and 'file' in r:
                 review.report(st)
@@ -272,8 +302,11 @@ def run(a):
             if pending:raise ValueError(pending)
             if r and (r.get('failure') or r.get('render_failed')):raise ValueError(failure_message(key(job),r))
             if job[0] not in TECHNICAL:
-                print(key(job),'is a new take. Check its image and prompt, then use next.')
-                return
+                before=reviewed_inputs(p,plan,st['records'],job)
+                if not before:
+                    print(key(job),'is a new take. Check its image and prompt, then use next.')
+                    return
+                a.reviewed=before
         a.cmd='next'
         project(a)
         if job is None:return
@@ -404,10 +437,15 @@ def project(a):
         old=affected(a.job,records,plan,jobs) if a.job in keys else []
         old,audit=scene_retry.route(p,plan,st,jobs,a.job,old,unchanged,
                                     strict=a.scene_only,full=a.full_retry)
+        reopened=scene_retry.reopen(st,old)     # needs the records that go
         st.setdefault('retries',[]).append(dict(note=a.note,records={k:records.pop(k) for k in old}))
         if audit:
             st['retries'][-1]['scene_retry']=audit
             print('Review both cuts and the rebuilt preview. Redo any separate sound edit before mastering.')
+        if reopened:st['retries'][-1]['reopen']=reopened
+        gone=st['retries'][-1]['records'].get(a.job)
+        takes=scene_retry.archived(st)[scene_retry.clip(a.job,gone)] if gone else 0
+        if takes>2:print(f'{a.job} has had {takes} takes. Simplify the action before the next one.')
         if 'preview' in old and 'quick_hd' in st:st['retries'][-1]['quick_hd']=st.pop('quick_hd')
         st.pop('delivered',None)
         persist()
@@ -435,17 +473,27 @@ def project(a):
     if a.cmd=='quick-hd' or (a.cmd=='next' and job is None):review.report(st)
     def export_hd():
         if plan['mode']!='quality':raise ValueError('Quick HD requires a quality project with stage 1.')
-        frames=sum(visible('quality',i,s) for scene in plan['scenes'] for i,s in enumerate(scene['shots']))
+        frames=sum(visible(plan,i,s) for scene in plan['scenes'] for i,s in enumerate(scene['shots']))
         hd=wb_quick_hd.export(p,st,frames)
-        if hd is not st.get('quick_hd'):
-            st['quick_hd']=hd
-            persist()
-        print('Quick HD (stage 1 enlarged to 1080p):',hd['file'])
+        before=json.dumps([st.get('quick_hd'),st.get('delivered')])
+        st['quick_hd']=hd
+        if wb_recipe.active(plan) and st.get('delivered',{}).get('sha')!=hd['file_sha']:
+            st['delivered']=dict(sha=hd['file_sha'],elapsed_since_init_s=time.time()-st['started'])
+        if json.dumps([hd,st.get('delivered')])!=before:persist()
+        if wb_recipe.active(plan):
+            print('Delivered:',hd['file'])
+        else:print('Quick HD (stage 1 enlarged to 1080p):',hd['file'])
     if a.cmd=='quick-hd':return export_hd()
     if a.cmd=='status':
         report(records)
         hd=wb_quick_hd.current(st)
         if hd:print('Quick HD (stage 1 enlarged to 1080p):',hd['file'])
+    if job is None and wb_recipe.active(plan):
+        # The film of a Fast project is the 1080p file. It can still be missing after a full disk or an interruption.
+        if a.cmd=='next':return export_hd()
+        hd=wb_quick_hd.current(st)
+        print(f"Delivered: {hd['file']}" if hd else 'Film accepted, but its 1080p file is missing or damaged. Use run to make it again.')
+        return
     if job is None:
         print('Delivered:',records[key(jobs[-1])]['file'])
         return
@@ -453,7 +501,7 @@ def project(a):
     r=records.get(name)
     pending=unconfirmed_submission(p,name,r)
     if a.cmd=='status':
-        continuity.remind(jobs,records,job)
+        continuity.remind(plan,jobs,records,job)
         if r and 'file' in r:
             print(name,'review',r['file'])
             remind_preview(st,name)
@@ -471,16 +519,17 @@ def project(a):
         if name=='preview' and st.pop('scene_retry',None):
             st['records']={key(j):records[key(j)] for j in jobs if key(j) in records}
         review.record(st,name,r['accepted'],a.issue,a.resolve)
-        if job==jobs[-1]:
+        scene_retry.protect(st,name)
+        if job==jobs[-1] and not wb_recipe.active(plan):
             st['delivered']=dict(sha=r['file_sha'],elapsed_since_init_s=time.time()-st['started'])
         persist()
         review.report(st)
         print(name,r['file'])
-        if name=='preview' and plan.get('trial_join') and target(plan)==1:
-            # Keep the reviewed scene and recover the optional CPU export independently.
+        if name=='preview' and (plan.get('trial_join') or wb_recipe.active(plan)) and target(plan)==1:
+            # The review stands, whatever happens to the CPU export.
             try:export_hd()
             except Exception as exc:
-                raise ValueError(f'Trial scene accepted. Quick HD failed ({exc}). '
+                raise ValueError(f'Film accepted. Quick HD failed ({exc}). '
                                  'After fixing the export, run quick-hd PROJECT. No new render is needed.') from exc
         return
     if r and 'file' in r:raise ValueError('Review and accept or retry '+name)
@@ -498,7 +547,7 @@ def project(a):
             raise ValueError('Investigate and retry joint decode once first')
         from wb_backend import concat,probe
         r['exception']=attestation(a,plan)
-        counts=[visible('quality',i,s) for i,s in enumerate(plan['scenes'][c]['shots'])]
+        counts=[visible(plan,i,s) for i,s in enumerate(plan['scenes'][c]['shots'])]
         dest=p/'runs'/r['id']/'seams.mp4'
         if deferred(plan,job):
             parts=fallback_videos(a,plan,records,c,r,counts,persist)
@@ -522,6 +571,10 @@ def project(a):
         if plan.get('trial_join') and job==('s1',0,1):trial_voice_gate(p,plan,records)
     # A terminal backend failure needs a deliberate retry. A timeout with a live
     # submission instead reuses its ticket and fetches the same job.
+    if r and not cpu and not needs_retry(r) and (p/'runs'/r['id']/'submission.json').exists() \
+            and not (p/'runs'/r['id']/'history.json').exists() and not open_ticket(p/'runs'/r['id']):
+        r.update(failure='ComfyUI no longer has the submitted job.',lost=True)
+        persist()
     if r and needs_retry(r):raise ValueError(failure_message(name,r))
     if not r:
         if job[0]=='s1' and plan['scenes'][job[1]].get('s1_adapter')==wb_was.CHOICE:
@@ -529,8 +582,10 @@ def project(a):
         review.voice_exception(plan,st,job)
         voice_gate(plan,job)
         r=dict(binding=binding(p,plan,job),id=uuid.uuid4().hex,started=time.time())
-        if job[0]=='s1decode':r['parents']=[records[f's1-0-{i}']['latent_sha'] for i in range(2)]
-        if job[0] in ('fast','s1'):r['input_review']=attestation(a,plan)
+        if job[0]=='s1decode':r['parents']=decode_parents(plan,records,job[1],'s1')
+        if name=='preview' and wb_recipe.active(plan):r['parents']=scene_retry.scene_videos(records)
+        if job[0] in ('fast','s1'):r['input_review']=getattr(a,'reviewed',None) or attestation(a,plan)
+        if wb_recipe.joint(plan,job) and 'scene' not in r['input_review']:r['input_review']['scene']=scene_inputs(p,plan,job)
         records[name]=r
         persist()
     elif cpu:
@@ -543,7 +598,8 @@ def project(a):
         r['parents']=decode_parents(plan,records,job[1])
     try:
         path,latent=run_job(p,plan,records,job,a.comfy_root,out)
-        if job[0]=='decode' and deferred(plan,job):r['artifacts']=decode_artifacts(out,path)
+        if latent and not Path(latent).is_file():raise RenderFailed(f'Render finished without its latent {latent}')
+        if job[0]=='decode' and deferred(plan,job) or job[0]=='s1decode' and wb_recipe.active(plan):r['artifacts']=decode_artifacts(out,path)
     except Exception as exc:
         r['failure']=str(exc)
         if isinstance(exc,RenderFailed):r['render_failed']=True
@@ -555,20 +611,36 @@ def project(a):
     r['elapsed_s']=time.time()-r['started']
     r.pop('failure',None)
     if latent:r.update(latent=str(latent),latent_sha=sha(latent))
-    if job[0]=='s2' and deferred(plan,job):
-        if path is not None:raise ValueError('Unexpected video in a deferred S2 job')
-        r['accepted']=dict(by='technical',note='Verified S2 input and result AV grids. Video check deferred to chain decode.')
-        check_deferred(plan,records,job,r)
+    if latents_only(plan,job):
+        if path is not None:raise ValueError('Unexpected video in a job that saves latents only')
+        r['accepted']=dict(by='technical',note='Verified the AV grids of the saved latents. Video check follows after the joint decode.')
+        if job[0]=='s2':check_deferred(plan,records,job,r)
         persist()
-        print(name,latent,'S2 latents checked, video deferred')
+        print(name,latent,'latents checked, video follows with the joint decode')
         return
     r.update(file=str(path),file_sha=sha(path))
-    if job[0] in ('s1decode','s2','decode','uhd','uhddec'):
+    if job[0] in ('s1decode','s2','decode','uhd','uhddec') and not wb_recipe.reviewed(plan,job):
         r['accepted']=dict(by='technical',note='Decoded media and checked format, frame count and expected streams')
     persist()
     if 'accepted' not in r:review.report(st)
     print(name,path, 'technical check passed' if 'accepted' in r else 'review required')
     remind_preview(st,name)
+
+def cut_voice(a):
+    """The receipt tells a later retake whether the sample came from a clip that has been set aside."""
+    clip,result=a.clip.resolve(),(a.project/a.name).resolve()
+    result.relative_to(a.project.resolve())
+    if result.suffix.lower()!='.wav' or result.exists() or Path(str(result)+'.provenance').exists():raise ValueError('Give a new .wav name inside the project with --name')
+    if a.at<0 or not 2<=a.seconds<=5:raise ValueError('Cut 2 to 5 seconds')
+    with tempfile.TemporaryDirectory(dir=a.project) as folder:
+        cut=Path(folder)/result.name
+        options=('-ss',a.at,'-t',a.seconds,'-i',clip,'-vn','-ac','1','-ar','44100')
+        subprocess.run(['ffmpeg','-nostdin','-v','error',*map(str,options),str(cut)],check=True)
+        with wave.open(str(cut),'rb') as audio:
+            if abs(audio.getnframes()/44100-a.seconds)>.1:raise ValueError('The clip ends too early. Choose another place.')
+        result.parent.mkdir(parents=True,exist_ok=True)
+        ff(*options,result)     # again under its final name, so that the receipt and every index point there
+    print(result,'Listen to it: one person, a complete phrase, no other sound.')
 
 def main(argv=None):
     if hasattr(sys.stdout,'reconfigure'):sys.stdout.reconfigure(line_buffering=True)   # show progress in logs
@@ -584,12 +656,18 @@ def main(argv=None):
     change=sub.add_parser('replan',help='record a change to the remaining clip sequence and continue')
     change.add_argument('project',type=Path)
     change.add_argument('--note',required=True,help='reason and where each affected action went')
+    voice=sub.add_parser('voice',help='cut a voice sample and record which clip it comes from')
+    voice.add_argument('project',type=Path)
+    voice.add_argument('--clip',type=Path,required=True,help='finished clip in which this person speaks alone')
+    voice.add_argument('--at',type=float,required=True,help='start in seconds')
+    voice.add_argument('--seconds',type=float,required=True,help='length, 2 to 5')
+    voice.add_argument('--name',required=True,help='new file in the project, for example anna.wav')
     for cmd in ('setup','init','doctor','approve','status','check','next','run','accept','retry','issue','stage','decode-fallback'):
         p=sub.add_parser(cmd)
         if cmd not in ('setup','doctor'):p.add_argument('project',type=Path)
         if cmd in ('setup','init','doctor'):
-            p.add_argument('--mode',choices=['quality','fast'],default='quality')
-            p.add_argument('--stage',type=int,choices=[1,2,3],help='how far quality goes: 1 fast film, 2 1080p master (default), 3 4K')
+            p.add_argument('--mode',choices=MODES,default='quality',help='quality (default), fast (one pass at 1344x768, no stage 2 or 3), or the older pi-h3')
+            p.add_argument('--stage',type=int,choices=[1,2,3],help='how far quality goes: 1 first film, 2 1080p master (default), 3 4K')
             p.add_argument('--uhd',action='store_true',help='same as --stage 3')
             p.add_argument('--family',choices=['codex','claude','local'],default='codex')
             p.add_argument('--guided',action='store_true')
@@ -649,6 +727,7 @@ def main(argv=None):
     if not (a.project/'production.json').is_file():raise ValueError(f'No film project at {a.project}')
     lock=a.project/'controller.lock'
     if a.cmd=='status':return project(a)
+    if a.cmd=='voice':return cut_voice(a)
     try:
         with lock.open('x') as f:f.write(str(os.getpid()))
     except FileExistsError:

@@ -4,7 +4,7 @@ English · [简体中文](README.zh-CN.md)
 
 **Describe your idea in chat.** Your agent plans the shots and checks the clips. MiniMax H3 renders the film with dialogue and sound on your GPU.
 
-[Download v0.4.9](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.9.zip) · [Watch the trial](#try-the-scene) · [Make your own film](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v049) · [Five action videos](#five-action-videos-from-v044)
+[Download v0.5.0](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.5.0.zip) · [Watch the trial](#try-the-scene) · [Make your own film](#try-it-in-chat) · [Tutorial](#tutorial--eight-scene-recipes) · [Graufels](#example--graufels) · [What's new](#whats-new-in-v050) · [Five action videos](#five-action-videos-from-v044)
 
 **Teaser · Cinema Is Alive** · 1:56 · [Watch in 4K on YouTube](https://www.youtube.com/watch?v=lMsUwEkaOZ0)
 
@@ -24,7 +24,7 @@ On our RTX 5090 the first clip took **51 seconds**. Both clips and assembly took
 
 A fresh setup needs ComfyUI, a [model licence](docs/HARDWARE.md#6-licences) and about 55 GB of models. Allow [110 GB during download](docs/SETUP.md#4-models) plus space for outputs.
 
-[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.9.zip), unpack it and open the folder in your agent. Paste this request.
+[Download the ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.5.0.zip), unpack it and open the folder in your agent. Paste this request.
 
 > Read AGENTS.md. Check my computer and ask before installing or downloading anything. Run the short trial with Quick HD. Show me the first clip as soon as it's ready and estimate how long three minutes of stage 1 rendering would take here.
 
@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/e5c930b3-472b-465f-84a0-5fb38ce5c3b1
 |---|---|---|
 | **Quality** (default) | Your stage 1 film and a refined 1080p master | Yes, up to 4K |
 | **Quick HD** | Your stage 1 film and a 1080p copy enlarged on the CPU | Yes, if the scenes fit stage 2 and you keep the project and intermediate files |
-| **[Fast · pi-H3](docs/FAST.md)** | A separate 768p workflow for short scenes, with its own model files and GPU requirements | No |
+| **[Fast](docs/FAST.md)** | A whole film rendered once at 768p and enlarged to 1080p, about twice as fast as Quality in our lab. Same models, with a voice sample for every character. | No |
 
 Start with a short scene in your own language. For example:
 
@@ -119,15 +119,21 @@ None of this is perfect. Acting has become much better, but a line or a face sti
 
 ## Start
 
-1. [Download the v0.4.9 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.9.zip) and unpack it.
+1. [Download the v0.5.0 release](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.5.0.zip) and unpack it.
 2. Open the folder in your agent and describe the film. See [starter prompts](docs/STARTER_PROMPTS.md) for your client. Add "work with me step by step" to approve each clip.
 3. Follow [Setup](docs/SETUP.md) with your agent for any missing parts. A first installation can take a while, mostly downloads.
 
-## What's new in v0.4.9
+## What's new in v0.5.0
 
-**Less waiting in stage 2.** New Quality films at the default size decode each multi-clip scene once, at the end. Until now every clip was also turned into a video that nobody needed. In seven paired runs on our RTX 5090, [refining took 23% less time](docs/VALIDATION.md). Films you have already started stay as they are.
+**[Fast](docs/FAST.md), for when Quality takes too long.** Say "make it in Fast". H3 renders the film once at 1344×768 with four steps, and the CPU enlarges it to 1080p. It needs no extra models, takes a voice sample for every character and can run a scene through several clips. We made a nine-minute film this way in our lab. The maintainer gave it 8 out of 10. Quality stays the default and is the only way to a refined 1080p or 4K version.
 
-**Fresh eyes after a correction.** When you correct a film in stage 1, the runner now reminds the agent to have a new reviewer watch the new version without the plan. [Release notes](docs/RELEASE_NOTES_v0.4.9.md)
+**Sharper film rules** from watching that film, for both ways: cut to the action when danger calls, show what a machine moves, show the whole jump, and choose voices that can't be confused.
+
+**Less waiting before each clip.** The runner now asks ComfyUI only about the nodes it uses. On our installation that saves about 15 seconds per job. [Release notes](docs/RELEASE_NOTES_v0.5.0.md)
+
+## From v0.4.9
+
+**Less waiting in stage 2.** New Quality films at the default size decode each multi-clip scene once, at the end. In seven paired runs on our RTX 5090, [refining took 23% less time](docs/RELEASE_NOTES_v0.4.9.md).
 
 ## From v0.4.8
 
@@ -143,7 +149,7 @@ Long edits now assemble in batches to fit Windows command lines. Long pauses get
 
 During planning the director asks [what each cut adds](docs/DIRECTION.md#give-each-cut-a-purpose). On a return, the director can use [four matching corners](docs/GROUND.md) to place a person or prop in a reverse view when distance matters. No extra installation. [Release notes](docs/RELEASE_NOTES_v0.4.6.md)
 
-[Optional WAS for action](docs/NEW_FILM.md#optional-was-for-a-quality-scene) remains available. Hybrid is the default.
+[Optional WAS for action](docs/NEW_FILM.md#optional-was-for-an-action-scene) remains available. Hybrid is the default.
 
 ## Five action videos from v0.4.4
 
@@ -190,9 +196,10 @@ Earlier versions: [0.3.5](docs/RELEASE_NOTES_v0.3.5.md) (smaller cards, local LL
 | "stop after stage 1" | First film only. To keep refinement open, [plan for stage 2](docs/STAGES.md#planning-numbers). |
 | "Quick HD" | Export an enlarged 1080p copy of stage 1. Keep the saved data for later refinement. |
 | "in 4K" | Straight through to stage 3. |
-| "fast mode" or "pi-H3" | [Fast mode](docs/FAST.md), 1344×768. The standard route needs an RTX 50-series card and its own models (53 GB, about 3 GB shared with Quality). [RTX 30 and 40](docs/FAST.md#experimental-rtx-30-and-40) are experimental. It can't be raised to stage 2 or 3. |
+| "Fast" | [Rendered once at 1344×768](docs/FAST.md) with the Quality models, then enlarged to 1080p. It can't be raised to stage 2 or 3. |
+| "pi-H3" | [The older fast mode](docs/PI_H3.md) with its own models (53 GB). RTX 50 series, [RTX 30 and 40](docs/PI_H3.md#experimental-rtx-30-and-40) experimental. |
 | "with full review" | The [v0.2.0 quality path](docs/NEW_FILM.md#full-review) with more review steps. Slower. |
-| "step by step" | You approve the plan and every clip. |
+| "step by step" | You approve the plan and every clip. In Fast you approve whole scenes. |
 | "one clip" | A single clip, shown directly. [How](docs/NEW_FILM.md#one-clip) |
 | "try my computer" | The [short trial](docs/HARDWARE.md#3-the-short-trial): two connected clips, pictures and prompts included. |
 

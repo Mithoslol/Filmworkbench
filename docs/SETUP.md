@@ -18,7 +18,7 @@ Try it. [Your computer](HARDWARE.md) says which files to take, has a [short tria
 - **AMD, Apple or Intel graphics** are experimental: [Other hardware](OTHER_HARDWARE.md).
 - **RAM counts too.** 1080p decodes a whole scene at once ([how much that needs](STAGES.md#will-this-scene-fit-1080p-or-4k)). `check` warns in advance. The runner never refuses a card because of its VRAM.
 - **Never silently substitute a different model or precision.** The runner accepts one smaller file, a [text encoder](HARDWARE.md#2-pick-the-files).
-- pi-H3 [Fast mode](FAST.md) uses RTX 50 by default. [RTX 30 and 40](FAST.md#experimental-rtx-30-and-40) are experimental.
+- [Fast](FAST.md) needs nothing beyond stage 1. The older [pi-H3 mode](PI_H3.md) uses RTX 50 by default. [RTX 30 and 40](PI_H3.md#experimental-rtx-30-and-40) are experimental.
 
 Our films were made on Windows with an RTX 5090 (32 GB) and 128 GB of RAM. A completely fresh installation hasn't been tested end to end.
 
@@ -36,7 +36,7 @@ ffmpeg -filters
 
 Use Python 3.11 or newer for Filmworkbench. The Python bundled with portable ComfyUI cannot find Filmworkbench's own files. [Music in code](MUSIC.md) needs NumPy, `scipy` and `imageio-ffmpeg`. If needed, install `numpy` and `psutil` with `python -m pip install numpy psutil` after approval.
 
-**Fast mode (pi-H3)** also needs OpenCV and PyAV. Run `python -c "import cv2, av"` in the same Filmworkbench environment. If either import fails, check which package is missing and install it after approval. The package names are `opencv-python` for `cv2` and `av` for PyAV.
+**The older pi-H3 mode** also needs OpenCV and PyAV. Run `python -c "import cv2, av"` in the same Filmworkbench environment. If either import fails, check which package is missing and install it after approval. The package names are `opencv-python` for `cv2` and `av` for PyAV.
 
 **Quality** uses OpenCV for the optional [continuity sheet](NEW_FILM.md#check-continuity). Check with `python -c "import cv2"`. If it is unavailable, compare the clips directly or use FFmpeg to extract frames on both sides of each cut. Quality rendering can proceed without OpenCV.
 
@@ -123,7 +123,7 @@ No image tool? There are [two ways](IMAGES.md#no-image-tool), and one of them ne
 
 `--image-ready` records your confirmation. The video runner supplies no image generator. Follow the [picture sequence](IMAGES.md) from empty rooms and character references to scene openings.
 
-**Check the same root and target throughout.** Quality defaults to stage 2. Add `--stage 1` or `--stage 3` to both commands and to `init` for a different target. For pi-H3 use [Fast setup](FAST.md#first-use-and-saved-choices) with `--mode fast` and its own models and add-ons.
+**Check the same root and target throughout.** Quality defaults to stage 2. Add `--stage 1` or `--stage 3` to both commands and to `init` for a different target. For [Fast](FAST.md) use `--mode fast`. For pi-H3 use `--mode pi-h3` with [its own models and add-ons](PI_H3.md#first-use-and-saved-choices).
 
 **For the trial**, add `--stage 1` to both commands below. Its pictures are included, so you can use `--image-route provided` if you have no saved route. Check for the `cas` filter for the included Quick HD copy. Once setup is ready, follow [the trial instructions](HARDWARE.md#3-the-short-trial) starting with `python tools/trial_report.py --init projects/trial --family codex`. Substitute `claude` or `local` as appropriate.
 

@@ -16,11 +16,12 @@ Run all commands from the repository folder. See [Stages](STAGES.md) for the pro
 | `status PROJECT` | Show finished files and the next job |
 | `next PROJECT` | Do the next job, e.g. render one clip |
 | `run PROJECT` | Do all technical jobs until somebody has to look |
-| `continuity PROJECT --job KEY --out FILE.jpg` | [Compare positions and actions across cuts](#check-continuity) in stage 1 or Fast |
+| `continuity PROJECT --job KEY --out FILE.jpg` | [Compare positions and actions across cuts](#check-continuity) in stage 1 |
 | `accept` / `retry PROJECT --job KEY` | Record the decision about a result |
 | `replan PROJECT --note "..."` | Explain an edit to the sequence of remaining clips |
 | `issue PROJECT --job KEY --by FAMILY/name --note "..."` | Add a finding about an accepted result, e.g. after watching a whole scene |
 | `stage PROJECT --to N` | Change how far the film goes |
+| `voice PROJECT --clip CLIP.mp4 --at S --seconds S --name anna.wav` | Cut a [voice sample](#voice-samples-and-clip-review) and note its source |
 | `quick-hd PROJECT` | Export a [1080p CPU copy](STAGES.md#quick-hd) of an accepted stage 1 preview |
 
 `next` and `run` need `--comfy-root` unless `setup` has saved it. Review decisions need `--by` and `--note`. `--by` is `FAMILY/name`, e.g. `claude/reviewer-3`, or `user` in a guided film. The director records a `retry` or `replan` with `--note`.
@@ -61,7 +62,7 @@ Then fill in `production.json`. A *scene* chains clips in one place. A *shot* is
 ```
 
 - `image` is the start picture. `refs` are single pictures: portrait and full body of each person, then the empty views of the room, then props in their current state. `<Picture 1>` in a prompt is the first entry of `refs`. Use paths inside the project folder, and no collages. H3 takes at most nine `refs` per scene, and the runner refuses more.
-- At 24 fps, set `frames` to 124, 141, 158 … 345 (steps of 17). Each continuation repeats 56 frames, leaving `frames` − 56 new frames.
+- At 24 fps, set `frames` to 124, 141, 158 … 345 (steps of 17). Each continuation repeats 56 frames, leaving `frames` − 56 new frames (22 in [Fast](FAST.md)).
 - `"voices": ["anna.wav"]` lists up to three voice samples per clip. The first is `<Audio 1>` in the prompt. Every talking clip after the first one needs them ([one voice per person](FILM_RULES.md#one-voice-per-person-must-stages-1-to-3)). If all speakers in a later clip are new, set `"voices": []` and name them in the same shot, e.g. `"voice_debut": "station guard"`. Add a sample path only after the file exists ([step 4](#4-clips-stage-1)). Keep the Quality default `"voice_samples": true`. Any exception must be agreed in the plan before approval.
 - Before approval, check [visible frames per scene](STAGES.md#planning-numbers) for 1080p or 4K, even if you start with stage 1 and plan to upgrade later. Six clips of 243 frames are a tested guide. Six of 345 exceed the stage 2 limit.
 
@@ -73,16 +74,16 @@ python tools/workbench.py approve projects/watch --by claude/plan-reviewer --not
 
 Approval fixes `plan.md`, the brief, review mode, family, production and image routes, stage 1 format and voice policy. Read `production.json` again after approval. Keep the assigned `clip_id` on each shot. Adjust pending prompts, seeds and pictures freely. Record corrections in `corrections.md`.
 
-### Optional WAS for a Quality scene
+### Optional WAS for an action scene
 
 The director may use an installed [WAS Singularity V3 adapter](https://huggingface.co/WAS/Minimax-h3_Singularity_v3_lora). Respect user preferences. In autonomous mode decide per scene without asking. When in doubt, use Hybrid alone. Never download weights for this decision.
 
-1. Run `python tools/workbench.py doctor --mode quality --comfy-root "COMFY" --online` before planning. Only use WAS when `optional_was.ready` is true. The optional file must be present in `models/loras` and visible to ComfyUI. An offline check can verify the bytes but cannot confirm the loader.
-2. Choose for the whole scene. A rapid free combination or stylised burst can benefit. Prefer plain Hybrid for dialogue, close likeness, precise contact or a fixed number of strikes. Record the reason in the plan or corrections. In `production.json`, add `"s1_adapter": "was-1.0"` beside `image` and `shots` in just the chosen scene. Omit the field for Hybrid. Only 960×544 Quality supports it. The short trial and Fast keep their existing recipes.
+1. Run `python tools/workbench.py doctor --mode quality --comfy-root "COMFY" --online` before planning (`--mode fast` for Fast). Only use WAS when `optional_was.ready` is true. The optional file must be present in `models/loras` and visible to ComfyUI. An offline check can verify the bytes but cannot confirm the loader.
+2. Choose for the whole scene. A rapid free combination or stylised burst can benefit. Prefer plain Hybrid for dialogue, close likeness, precise contact or a fixed number of strikes. Record the reason in the plan or corrections. In `production.json`, add `"s1_adapter": "was-1.0"` beside `image` and `shots` in just the chosen scene. Omit the field for Hybrid. It works in [Fast](FAST.md) and in 960×544 Quality, not in the short trial or pi-H3.
 3. Run the usual `check --online` with the project and ComfyUI root. `was_scenes` lists zero-based scene numbers. After approval, `status` shows the choice. Review the first take before continuing. Watch for extra hits, changed faces, missing weapons and repeated movement. Count a comparison towards the existing three-take budget.
 4. Never switch mid-chain. To change the adapter after approval, check for existing takes. If any exist, run `retry PROJECT --job s1-C-0 --full-retry --note "reason"` before building on them (replace C with the scene index). This sets aside the scene and dependent work, including later scenes. Then edit the scene and record a [replan](#change-the-remaining-action). If WAS becomes unavailable, restore the verified file for an existing chain or restart that scene on Hybrid. Leave it off for an unstarted scene and record the change if needed.
 
-The supported file is `minimax_h3_singularity_v3_lora_r16_bf16.safetensors` (155,133,616 bytes, SHA-256 `cfbf31d37ae93398388054679e5412fb12c55c2192e6bc5e603c6489849d86f8`). The graph applies it to the b25–49 INT8 Hybrid at strength 1.0 before DMAD on the first clip and before Turbo-8 on each continuation. Stage 2, the joint decode and any 4K finish keep the standard recipes. The adapter is separate from the full Singularity V3 checkpoint. [Examples and limitations](ACTION.md).
+The supported file is `minimax_h3_singularity_v3_lora_r16_bf16.safetensors` (155,133,616 bytes, SHA-256 `cfbf31d37ae93398388054679e5412fb12c55c2192e6bc5e603c6489849d86f8`). The graph applies it to the b25–49 INT8 Hybrid at strength 1.0 before the speed LoRA: DMAD on the first clip, and on a continuation Turbo-8 in Quality or DMAD in Fast. Stage 2, the joint decode and any 4K finish keep the standard recipes. The adapter is separate from the full Singularity V3 checkpoint. [Examples and limitations](ACTION.md).
 
 ### Change the remaining action
 
@@ -111,9 +112,11 @@ python tools/workbench.py check projects/watch --comfy-root "COMFY" --online
 
 ## 4. Clips, stage 1
 
+In [Fast](FAST.md) you check all prompts of a scene before its first clip, review the scene in one piece and have the voice samples ready beforehand. Its clips have no video of their own. So wherever this page reviews, accepts, marks a frame or compares takes with `s1-0-0`, use `s1decode-0` in Fast and count the frames of the whole scene. Use `s1-0-0` there only for its inputs and for `retry`.
+
 Before starting a separate scene that depends on a previous shot, compare the planned opening with the accepted view of that storyline. If distance matters, consider [the optional placement hint](GROUND.md) before `next`. After a correction, repeat the picture and project checks for the updated input and note the source and frame in `corrections.md`. Recheck if the source take changes.
 
-Before each continuation, read `status PROJECT`. Compare the previous review note and any marked view with the actual ending. Start from the state reached and prompt only what continues or happens next. Allow for elapsed time when returning to parallel action. If a new start picture shows something an accepted clip has changed, [the clip decides how it looks](FILM_RULES.md#places-and-changes-that-must-add-up-must-stages-1-to-3).
+In Quality, read `status PROJECT` before each continuation. Compare the previous review note and any marked view with the actual ending. Start from the state reached and prompt only what continues or happens next. Allow for elapsed time when returning to parallel action. If a new start picture shows something an accepted clip has changed, [the clip decides how it looks](FILM_RULES.md#places-and-changes-that-must-add-up-must-stages-1-to-3).
 
 ```sh
 python tools/workbench.py next projects/watch --comfy-root "COMFY" --by claude/worker --note "start picture, prompt and end of the last clip checked"
@@ -138,7 +141,7 @@ Use the actual job key and a fresh output name each time. Share the JPG with the
 
 In check 3, have a fresh reviewer watch the stage 1 take at normal speed with the preceding action. First describe what happened. Then compare it with the intended effect. For fast action, follow the approach, the response and the result across each cut. Recheck a doubtful moment with the lead-in and original sound when available. Sound alone cannot confirm a hit. For dialogue, check who speaks, when their mouth moves and how the listener reacts. Record what you could not verify. A text-only agent needs a reviewer who can see the clip. Keep a plausible variation if the action is readable, the next clip can use it and the film rules hold. If a viewer would lose the action or a room or prop changes unexpectedly, identify the first wrong moment and the correction before retrying.
 
-Build on the accepted take. Allow up to three takes per clip, including the first. Then simplify, continue from the last usable state and report any remaining issue.
+Build on the accepted take. Allow up to three takes per clip, including the first (advice until the first complete preview; after that `retry` enforces it). Then simplify, continue from the last usable state and report any remaining issue.
 
 After review, [retry a faulty take](#retake-part-of-a-scene) or accept with the actual reviewer's findings. Record who reached what and what remains in `--note`. Optionally mark this take’s last clear view with `--wide` for later comparisons. Omit it if none exists.
 
@@ -158,7 +161,7 @@ Start at the first affected clip. Give the reason and the intended change.
 python tools/workbench.py retry projects/watch --job s1-0-0 --note "Anna reaches the counter twice. Start the close-up with her already there."
 ```
 
-`s1-0-0` means stage 1, first scene, first clip. Retry before editing. Files stay in `runs/`. For a **complete Quality preview before refinement**, `retry` normally sets aside this clip, all later clips in the same scene and the preview. It keeps approved clips in independent scenes. The trial, unfinished first pass, Fast and later stages keep their usual scheduling.
+`s1-0-0` means stage 1, first scene, first clip. Retry before editing. Files stay in `runs/`. For a **complete preview before refinement**, in Quality and Fast, `retry` normally sets aside this clip, all later clips in the same scene and the preview. It keeps approved clips in independent scenes. The trial, unfinished first pass, pi-H3 and later stages keep their usual scheduling.
 
 1. Check what later scenes rely on. A planned hard cut can still depend on the position of a prop, a spoken promise or a matching exit. If that changes, use `--full-retry` at the first affected take. Also use it for new pictures, a new speaker, different timing or a planned [change of order](#change-the-remaining-action).
 2. Read the result. For **Scene retry**, edit only the replacement prompts or seeds. Continue from the actual end of the last accepted clip. Keep the same duration, speaker roles, references and scene layout. For **Normal retry**, the runner has set aside later work as well. A changed input can move the start earlier. A voice whose donor is unknown or replaced, or an image with its own source chain, can trigger this wider retry. Refresh affected samples, pictures and their source records first.
@@ -172,8 +175,10 @@ Use `--scene-only` to require the complete preview and original layout as precon
 Use the established sample for a returning character from their first line. Cut a sample only for a new speaker, from their first accepted talking clip using times from the transcript below. Keep earlier samples and use a new filename for any replacement.
 
 ```sh
-ffmpeg -n -ss 2.5 -t 3.2 -i CLIP.mp4 -vn -ac 1 -ar 44100 projects/watch/anna.wav
+python tools/workbench.py voice projects/watch --clip CLIP.mp4 --at 2.5 --seconds 3.2 --name anna.wav
 ```
+
+The command records which clip the sample comes from. With that note, correcting another scene doesn't have to widen into a full retry.
 
 Replace `DIALOGUE_CODE` in clip and film commands with the spoken language code. For example, a German request defaults to German replies and `de` for speech. If that request specifies French dialogue, still reply in German but tag each spoken line `<d>[French] …</d>` and use `fr`. Keep visual directions in English. Never invent lines for a silent film. For mixed dialogue preserve each speaker's language and flag the limits of a single code for the whole film. Without [Whisper](SETUP.md#6-check), disclose missing transcript checks and arrange a listening review.
 
@@ -270,8 +275,10 @@ Add `finish` at the top level of `production.json`:
 |---|---|
 | `score` | Mixes a prepared music file into the master itself. Usually leave it empty and make [a second file with music](MUSIC.md). |
 | `gain_db` | Fixed loudness change |
-| `bridges` | `false` turns off the smoothing of background sound between clips |
+| `bridges` | `false` turns off the smoothing of background sound between clips (not in Fast) |
 | `repaired_audio` | A replaced soundtrack: stereo WAV, 48 kHz, exactly 2,000 samples per frame |
+
+In Fast these belong to `preview`. After setting them, use `retry PROJECT --job preview --note "new sound"`. With `repaired_audio`, first set `repaired_audio_preview_sha` to the `file_sha` of the preview you made the mix from.
 
 `models` maps standard model file names to your own file names. `uhd_window` sets the length of the 4K pieces: 158 (pieces up to 209 frames, about 60 GB of free RAM) or 90 (up to 141 frames, about 40 GB, untested).
 
@@ -303,13 +310,15 @@ The quality path of v0.2.0, slower: say "with full review". The commands are the
 - The finished 1080p film is reviewed again as a whole.
 - At most two new plans per clip and four per film.
 
-## Fast mode (pi-H3)
+## Fast and pi-H3
 
-`init --mode fast`. One pass at 1344×768 with sound, no stages, no voice samples. Read [Fast](FAST.md): it needs other models and add-ons, and at most three clips per scene are recommended. `"use"` sets the visible length of a clip. `"stock4": true` retakes a scene with the four-step model, `"match_light": false` keeps an intended light change, and `"flicker": [0]` filters confirmed shimmer.
+[Fast](FAST.md), `init --mode fast`, is stage 1 with four steps at 1344×768. Everything on this page applies, except that a scene is reviewed in one piece and there is no stage 2 or 3.
+
+The older [pi-H3 mode](PI_H3.md), `init --mode pi-h3`, needs other models and add-ons and takes no voice samples. At most three clips per scene are recommended. `"use"` sets the visible length of a clip. `"stock4": true` retakes a scene with the four-step model, `"match_light": false` keeps an intended light change, and `"flicker": [0]` filters confirmed shimmer.
 
 ## Quality S2 without a paid extension
 
-Stage 2 uses public add-ons only: LBH's latent upscaler and ComfyUI's own `LTXVConcatAVLatent`. Older private workflows used OBVPM's licensed `H3StageLatent`; you don't need it. Licensed PMD is an option of fast mode only.
+Stage 2 uses public add-ons only: LBH's latent upscaler and ComfyUI's own `LTXVConcatAVLatent`. Older private workflows used OBVPM's licensed `H3StageLatent`; you don't need it. Licensed PMD is an option of the pi-H3 mode only.
 
 ## Files and recovery
 

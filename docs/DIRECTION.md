@@ -24,6 +24,8 @@ Dialogue cuts follow [Film rules](FILM_RULES.md#2-dialogue-rhythm-must), not thi
 - **Give someone a reason to move.** Even in three minutes, look for one journey worth showing. Why now? The last ferry sounds its horn. Two friends run for it, then one stops. That hesitation may tell us more than cutting straight to the dock.
 - **Let the surroundings affect the performance.** The longer the film, the less a change of backdrop does for two people talking. A bird answers a whistle. A jammed latch makes two rivals work together. When a prop returns, keep its appearance and pick up where the last shot left it, including who has it and what changed.
 
+- **Set the mood with one colour and one lamp.** Name the colour that fills the picture and the one light that breaks it: `The whole picture is cold deep blue and very dark. The only warm colour is one small amber lantern on the left post, and its glow lights the left side of his face.` In our test this turned a golden morning into night although the reference pictures showed daylight. Name only things that belong in the shot. We wrote `blue river`, and the river replaced the meadow behind him. For a whole scene in another light, make a place picture in that light.
+
 ## Give each cut a purpose
 
 Apply the [plan questions](FILM_RULES.md#scene-openings-in-check-1) as the director. Stay wide through a parry if we need to see who gives ground. Cut closer when a glance reveals a decision. A second close-up earns its place if that decision changes. In a quiet conversation, the hand that stops working at a familiar word can mark the whole turn.
@@ -48,11 +50,13 @@ An exterior can introduce a place. At the end, ask what the same view would mean
 
 ## Cutting for action
 
-For a fast, freely choreographed sequence, the director can choose [WAS at strength 1.0](NEW_FILM.md#optional-was-for-a-quality-scene) if already installed and verified. Keep Hybrid alone for precise beats and changes of expression. Make the decision before starting a chain.
+For a fast, freely choreographed sequence, the director can choose [WAS at strength 1.0](NEW_FILM.md#optional-was-for-an-action-scene) if already installed and verified. Keep Hybrid alone for precise beats and changes of expression. Make the decision before starting a chain.
 
 Decide what the audience must see. If the fighter needs to reach the exit, let the performer choose the combination. If the next scene depends on a stolen key, show the key changing hands. Keep the roles, direction of travel and result clear in both cases.
 
-For a short, self-contained action passage in Quality, you can use more shots than usual in a single clip or in a pair of connected clips. Each angle should reveal something new while a fixed landmark keeps the space readable. Keep the same action and timing limits. In a linked fight keep one contact per clip, away from the join. After an impact, cut to the consequence already in motion. Check the first clear view for an unintended replay.
+**A fight can stall because of its prompt.** We ran two fights in Fast, each with two seeds, once with every blow written out and once with only roles, direction and outcome fixed. The exact version stood still for 2.3 to 3.8 of its 18 seconds, the open one for half a second at most. It mostly stopped where the text asked for a stance or a wait: `one stride between them`, `she breathes out`, a next blow timed too late. The open helicopter prompt also ended on a stance that the next clip took up again, and there the fighters circled each other for three to four seconds, in Fast and in Quality. We have not separated these causes. So write out only the blows the story needs and let H3 fill the time between them. A breather is fine when something happens in it, such as a close-up of a decision.
+
+For a short, self-contained action passage you can use more shots than usual in a single clip or in a pair of connected clips. Each angle should reveal something new while a fixed landmark keeps the space readable. Keep the same action and timing limits. In a linked fight prescribe at most one contact the story needs per clip, away from the join. Let the performers improvise around it. After an impact, cut to the consequence already in motion. Check the first clear view for an unintended replay.
 
 [Breakwater](ACTION.md#breakwater) uses ten shots in 16.5 seconds across two clips. In the [short duel](FIGHT_EXAMPLE.md), three views were enough. To show how the distance changes, try one continuous [orbit](ORBIT.md) with an empty reverse view made by turning in place. Check the side change against the gate. Use a close-up instead if the audience needs to identify a grip.
 
@@ -90,7 +94,7 @@ subject_definitions:
 <Subject 2> is an old watchmaker with white hair, a short beard and thin gold glasses, wearing a leather apron, shown in <Picture 3> and <Picture 4>; only the person is taken from these pictures.
 <Subject 3> is the small workshop at dusk, one room with two sides. Clock side, behind <Subject 2>: a back wall of wooden clocks. Shop front side, behind <Subject 1>: a window on the left, a closed glazed shop door on the right. Between them stands a long dark oak counter with a green desk lamp. It is shown in <Picture 5> (clock side) and <Picture 6> (shop front side); both pictures are empty and only the room is taken from them.
 summary:
-[reference generation + temporal continuation] Continue the supplied AV motion context. Two shots inside <Subject 3>: <Subject 1> asks for a moment of time.
+[reference generation + temporal continuation] Continue the supplied AV motion context. Two shots inside <Subject 3>: <Subject 1> stands at the counter, <Subject 2> looks up from his work.
 retention_analysis:
 <Subject 1>, <Subject 2> and <Subject 3> stay the same throughout.
 detailed_description:
@@ -102,7 +106,7 @@ Steady ticking of many wall clocks in a small quiet room.
 non_diegetic_music: N/A
 ```
 
-For Fast, compose the cast and room together in the first image and describe them directly. No separate picture or voice bindings. Prefer a short continuous action. Inspect speech, softening faces, green stripes, texture shimmer and jumps in light. For an unintelligible line consider a fresh four-step chain. Only replace confirmed stray sounds with nearby room tone. A transcript can invent words in silence.
+[Fast](FAST.md) uses the same references, voices and rules as Quality. For the older pi-H3 mode, compose the cast and room together in the first image and describe them directly. No separate picture or voice bindings. Prefer a short continuous action. Inspect speech, softening faces, green stripes, texture shimmer and jumps in light. For an unintelligible line consider a fresh four-step chain. Only replace confirmed stray sounds with nearby room tone. A transcript can invent words in silence.
 
 The answer, as another shot (adjust the time to where the line should end, plus 0.3 s):
 

@@ -348,6 +348,29 @@ class SceneRetry(unittest.TestCase):
             self.retry('s1-1-2')
         self.assertEqual(wb.load(self.progress), third)
 
+    def test_old_mix_never_reaches_a_changed_master(self):
+        import wb_scene_retry as scene_retry
+        plan = dict(mode='quality', finish=dict(repaired_audio='old.wav'))
+        film, take = dict(file='a', file_sha='a'), dict(file_sha='t')
+        check = lambda: scene_retry.prerequisites(self.p, plan, st, ('master',))
+        st = dict(records=dict(preview=dict(film, file_sha='b')), retries=[])
+        check()                                                 # nothing was made again
+        st['retries'] = [dict(records={'s1-0-0': take})]        # before there was a film
+        check()
+        st['retries'] = [dict(records=dict(preview=film)), dict(records={'s1-3-0': dict(failure='x')})]     # no take
+        check()
+        st['retries'] = [dict(records=dict(preview=film)), dict(records={'s1-0-0': take})]
+        for retries in (st['retries'], [dict(records={'preview': film, 's1-0-0': take})]):
+            st['retries'] = retries
+            with self.assertRaisesRegex(ValueError, 'Renew the mix'):
+                check()
+        plan['finish']['repaired_audio_preview_sha'] = 'b'
+        check()
+        st['retries'] = []
+        plan['finish']['repaired_audio_preview_sha'] = 'a'      # bound to another film, whatever happened since
+        with self.assertRaisesRegex(ValueError, 'Renew the mix'):
+            check()
+
     def test_reinserted_mix_needs_new_preview_binding(self):
         self.film()
         self.retry()

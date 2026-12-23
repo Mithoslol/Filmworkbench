@@ -1,6 +1,6 @@
 # Film rules
 
-These rules cover every film, all three stages (fast film, 1080p, 4K) and the older fast mode. Decide and check content in stage 1. Stages 2 and 3 preserve it.
+These rules cover every film: all three stages of Quality (first film, 1080p, 4K) and [Fast](FAST.md). Where Fast differs, the rule says so. Decide and check content in stage 1. Stages 2 and 3 preserve it.
 
 | Level | What it means | Applies to |
 |---|---|---|
@@ -24,13 +24,15 @@ Where the guide and Filmworkbench's own instructions differ, follow Filmworkbenc
 H3 speaks at a fixed pace (about 0.28 seconds per German word). It leaves spare time silent, often with people standing unnaturally still. In one 181-second film, each talking clip had just one speech. Only about 39 seconds were spoken, with gaps around 5 seconds.
 
 1. **Write the exchange first**, then divide it into clips. Keep a question and its answer in the same clip.
-2. **Fit the clip to the talk.** Seconds needed = start + words × 0.28 + 1.2 per change of speaker + 1 at the end. Start is 0.5 in the first clip of a scene and 5 in a continuation. Multiply by 24 and round up to a valid length (124, 141, 158 … 345). So 243 frames hold about three short lines in a first clip, but only one or two (about 10 words) in a continuation. For more, use 260 to 345 frames. Prefer fewer, fuller clips: many short ones cost more renders and checks.
+2. **Fit the clip to the talk and the action.** Seconds needed = start + words × 0.28 + 1.2 per change of speaker + 1 at the end. Start is 0.5 in the first clip of a scene and 5 in a continuation (1.5 in Fast). Multiply by 24 and round up to a valid length (124, 141, 158 … 345). So 243 frames hold about three short lines in a first clip, but only one or two (about 10 words) in a continuation. For more, use 260 to 345 frames. Prefer fewer, fuller clips: many short ones cost more renders and checks. But never give every clip the same length out of habit. One shouted line in an 11-second clip leaves eight seconds of standing around.
 3. **Line, cut, answer.** Put the cut where the line should end, plus 0.3 s. Cut to a close-up of the person who answers, and write `Right after the cut, ... answers at once`. Aim for 1 to 1.5 seconds between speakers. Only in an emotional moment (section 3) leave out `answers at once`: the reaction comes first, so plan about 2 seconds more.
-4. **In a continuation clip** the first 56 frames (2.3 s) repeat the clip before. Start the first line at second 5; the lines after it follow closely. A join therefore costs about 4 seconds without speech. Put it where the scene can use a reaction or an action, never between a question and its answer. This silence alone is no reason to retry.
+4. **In a continuation clip** (Quality) the first 56 frames (2.3 s) repeat the clip before. Start the first line at second 5; the lines after it follow closely. A join therefore costs about 4 seconds without speech. Put it where the scene can use a reaction or an action, never between a question and its answer. This silence alone is no reason to retry.
 5. **A pause lasts as long as something new happens in it.** Someone does, sees, understands or decides something. Once that has arrived, go on. Every cause gets its effect: a question an answer, news a reaction that fits its weight. After a heavy line stay on the listener for two to three seconds, so that it lands. Don't aim for a fixed length, and don't cut every pause: talk without any air sounds chopped.
 6. **Shorten the clip when dropping a line** to avoid a silent stare in its place.
+7. **When danger needs an answer, cut to the first decisive movement** as soon as the warning lands. After “She's drifting!” we want to see someone run, not eight seconds of the face that said it. Say how urgent the movement is: `She spins round and sprints`.
+8. **Keep talk out of `summary`.** Describe what the scene is about, never that somebody speaks, calls or tells. H3 once read such a sentence aloud.
 
-Rules 2 and 3 together beat the old form in a blind test of one scene's first clip. They remain untested in continuations. Fast mode cuts differently, so rule 4 doesn't apply there.
+Rules 2 and 3 together beat the old form in a blind test of one scene's first clip. They remain untested in continuations. In Fast, a continuation repeats only 22 frames, and its first line usually came within a second of the join.
 
 ### One voice per person (must, stages 1 to 3)
 
@@ -39,6 +41,9 @@ Without a sample H3 invents the voice again in later clips, often deeper, like a
 1. For a returning character with an established voice, use that sample from their first line in this episode and keep it throughout. For a new speaker, extract one clean line from their first accepted talking clip (2 to 5 seconds, normal mood, no other voices).
 2. From then on, every clip in which that person speaks gets the sample in `voices`, and the prompt binds it. Keep the voice description in the same words. Silent clips get no sample.
 3. When a new speaker joins later, follow the same procedure for that person. Keep the existing samples for everyone else.
+4. Two people with similar voices need samples that differ clearly in pitch and pace. Compare them side by side in the first scene they share.
+
+In Fast, [cast all voices first](FAST.md#voices).
 
 | Section of the prompt | Add |
 |---|---|
@@ -73,7 +78,7 @@ Evidence: three blind pairs out of three, two films, stage 1. One take spoke an 
     - Evidence: three blind pairs, same seed, only this wording changed. Two clear wins and one near tie, in which the line kept exactly the same timing. One film, stage 1; the new version always played first.
 - **Cause, cut, reaction.** Show the cause, then cut to a close-up of the reaction. The person keeps the same place and looks in the same direction.
 - **Eyeline (advice, untested).** If one person sits and the other stands, say where the partner's eyes are: `<Subject 1> lowers her chin and looks down to the left into the eyes of <Subject 2>, who sits lower than she stands.` If the start picture shows the two talking, it already has this look.
-- **Give listeners something to do**, calmly: lips closed, breathing, eyes on the speaker. Give hands a task or a place.
+- **Leave listeners free.** Keep their lips closed while someone else speaks, without telling them to stand still. A quiet exchange needs no extra gesture. Even a strong reaction can wait for the next close-up. If the story calls for a visible response during the line, match its strength to the moment and carry the feeling into the next shot.
 - **Don't overdo it.** Lists of gestures, extra blinking and strong emotion words made people fidgety in the tests. The one short phrase above is enough.
 
 ## 4. Scene forms (choose)
@@ -111,10 +116,10 @@ Design the room once, then add only people and props. H3 invents unseen sides, s
 3. **Give H3 both empty views** in every clip of that room, in the state the room is in when the chain starts: list them in the scene's `refs`, after the people. Define the room with them:
    `<Subject 3> is the workshop, one room with two sides. Clock side, behind <Subject 2>: ... Shop front side, behind <Subject 1>: a tall window on the left, a closed door on the right. It is shown in <Picture 5> (clock side) and <Picture 6> (shop front side); both pictures are empty and only the room is taken from them.`
 4. **In each shot, describe only the side that is visible:** `seen from behind the counter toward the shop front side as in <Picture 6>: the window on the left behind her, the closed door on the right behind her.` Text alone isn't enough.
-5. **Start each chain on its widest shot.** Close-ups come inside the clip.
+5. **Start each chain on its widest shot.** Close-ups come inside the clip. Put one fixed thing of the room beside the person in each close-up, always the same one: `the iron wheel beside her`. Without it people can look pasted in front of a background.
 6. **In dialogue two people stand straight opposite each other, and each camera looks over a shoulder.** Both cameras stay on the same side of the line between them, so each person keeps the same side of the frame. Don't place them far apart to the left and right and then look from the front and from the back: they seem to swap places.
 7. **Same place, same moment: keep the chain running. New place or a clear jump in time: new start picture.** Where possible, end the last clip of a chain on a wide view that shows people and props. H3 makes the reverse shots inside the clip.
-   A chain holds about a minute, or the 1080p decode runs out of memory. So plan the change of place or time before that. If the action has to go on in a new chain, put the last frame of the clip before beside the new start picture and check where each person stands first, then posture, hands and props. If something doesn't match, make the picture again.
+   A chain holds about a minute, or the 1080p decode runs out of memory. ([Fast](FAST.md) decodes a smaller picture; `check` names the limit. The start picture is optional there.) So plan the change of place or time before that. If the action has to go on in a new chain, put the last frame of the clip before beside the new start picture and check where each person stands first, then posture, hands and props. If something doesn't match, make the picture again.
    For a critical distance on a return, the director may use [four matching corners](GROUND.md) to place feet or a prop in the new still. Check the actual result in context. A plausible small difference is fine.
 
 Add a third view only if a side wall matters, the room changes for good, or the place is an irregular one outdoors ([area plan](#places-and-changes-that-must-add-up-must-stages-1-to-3)). The pictures hold the room, not the people's places: those still belong in the prompt. H3 takes at most nine reference pictures.
@@ -126,6 +131,7 @@ Evidence: one room, one spot in the film, stage 1. With both empty views the rev
 Some films depend on where things are. Others only need beautiful places. While planning, look for shots that **depend on another shot**:
 
 - **Place.** Separate shots must agree on a place, a route, a distance or who stands where. Two riders approach the same bridge from different sides.
+- **Cause.** Somebody works a thing here and something happens over there: a winch pulls a ferry, a switch stops a train. Show both and what connects them in one picture before you rely on close-ups. Otherwise nobody knows what the turning is for.
 - **Change.** A later shot shows, or only makes sense with, something that changed earlier. The fire is out, the door stays open, he lies by the wall.
 
 Write each dependency in one line in the room map or prop table: the two shots, and what must agree. If there is none, write "none". Then choose the simplest means that keeps it. **No dependency, nothing extra to do;** the room and reference rules above still apply to what is filmed. Pictures of a montage need no shared geography, and nobody asks how far apart two houses in Kyoto are, unless the story is about the way between them. A hard cut to another place is enough. When a long shot has to restart for technical reasons, that restart is a dependency too. If the same montage returns to its lighthouse to show that the lamp has gone out, that one thing counts.
@@ -162,6 +168,8 @@ A camera that holds still is the safe default. Name the move, its size and speed
 |---|---|---|---|
 | Over the shoulder, low angle, high angle, insert of an object, wide shot, push in, pull out | Zoom in, arc shot, roll | Truck (sideways), pan, pedestal, tilt followed by a cut, shift of focus | Point of view through someone's eyes |
 
+**A jump that matters** must show the gap, the takeoff and the landing. A camera from the side does this best. Filmed from the front, the gap can disappear and the jump looks like a long step.
+
 A move into unseen space can make H3 invent the room. A pullback can reveal a route established in the scene. Check it against the earlier view. For a new angle in a known room, supply the matching reference view (section 4). Don't circle around a quiet person (advice, untested).
 
 ## 6. The five checks (must)
@@ -174,13 +182,14 @@ Correction limits keep reviews brief.
 - **Check 4:** at most one retry per scene, and only if a viewer would lose the story or the place. Otherwise note it for check 5.
 - **Check 5:** at most two rounds for the whole film.
 - **A retry renders all later clips of the scene again.** Weigh that.
+- **In [Fast](FAST.md) one review of the finished scene covers checks 3 and 4.** It has up to three takes, like check 3.
 
 | When | What is checked |
 |---|---|
 | **1. Plan** | Compare the [scene openings](#scene-openings-in-check-1). Where does the staging repeat as the story advances? Is there still enough route for the action before the earliest arrival? Check dialogue rhythm (section 2) for every talking clip. Are the emotional moments marked, and does each line spoken in one say what goes on inside the speaker (section 3)? Read all the mood words in order, line by line: does any mood jump, or change without a reason the viewer can see? Does every question and every piece of news get its answer or reaction? Can a viewer follow who wants what, and why things change? Which shots [depend on each other](#places-and-changes-that-must-add-up-must-stages-1-to-3), and is the means for each one simple enough? |
 | **2. Pictures**, before the first clip of a place | All start pictures of the place side by side, with both empty views, the room map and the reference pictures. Are both views in `refs`? Same people, age and clothes? Same room from each direction, with furniture at the same height? Do people look at each other? Is each prop in the right state? Does every view of a planned area match its description, left, middle and right? Can we reach the next exit from here? |
-| **3. Every clip**, by someone who didn't build it | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does movement across cuts fit the time and landmarks, including time in close-up? Do faces, hands and objects stay right? Are all words there, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
-| **4. Every finished scene**, as a whole | Check joins and the transition out for unintended repetitions or jumps in position, light or speed. An independent next scene may render during review. Check dependent openings before rendering and verify the cut when the first take is ready. |
+| **3. Every clip**, by someone who didn't build it | Does each person look at whoever they talk to? Furniture height and positions as in the map? Prop state? One of each person? Does movement across cuts fit the time and landmarks, including time in close-up? Do faces, hands and objects stay right? Are all words there, also the first ones after a join, and does no mouth move without speech? Does something new happen in a silence over 3 seconds? In a marked emotional moment: can you see the reaction? |
+| **4. Every finished scene**, as a whole | Check joins and the transition out for unintended repetitions or jumps in position, light or speed. Does the first wide shot show the place as in its picture? An independent next scene may render during review. Check dependent openings before rendering and verify the cut when the first take is ready. |
 | **5. Whole stage 1 film**, first without the plan | The reviewer gets only the pictures and the transcript, and writes down what they understood, felt and stumbled over. Then they judge the pauses (below). Only then do they read the plan and compare their first impressions with the intended effect of each scene. Check returns, changes of goal and the consequences of events across the whole film. Fix only the serious faults: the story is lost, or a fault in the room, eyeline, position or a prop is visible at normal speed. Last, name every unclear sound and any music nobody planned. If you can't listen, record "not heard" with the time. After corrections, a new fresh reviewer watches the new film the same way. |
 
 Check 5 works best that way round: in a test on six films, a reviewer who watched first, with a transcript, found 16 of 28 faults the director had named. An earlier check that started with the plan, without a transcript, found none fully and six in part. The first reviewer also named many faults that didn't matter.

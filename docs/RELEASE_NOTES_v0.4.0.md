@@ -16,7 +16,7 @@ For your own films, **Quality** starts with a complete stage 1 film and continue
 
 **Quick HD** comes with the trial and is available on request for your films. It enlarges and sharpens the accepted stage 1 film on the CPU and keeps the audio. You can still refine the original takes if you [plan for stage 2](STAGES.md#planning-numbers) and keep the project, inputs and latents. The agent can [remember your choice](HARDWARE.md#remember-a-choice) for future films if you ask.
 
-**Fast with pi-H3 1.5** is a separate choice for short scenes. RTX 50 keeps its existing default. RTX 30 and 40 users can explicitly try the [experimental INT8 routes](FAST.md#experimental-rtx-30-and-40). Each needs a matching Spark-H3 build and a separate model set. We have no render on a real RTX 30 or 40 card. Generating at 1344×768 can still be slow on small cards. Fast films cannot continue to Quality stages 2 or 3.
+**Fast with pi-H3 1.5** is a separate choice for short scenes. RTX 50 keeps its existing default. RTX 30 and 40 users can explicitly try the [experimental INT8 routes](PI_H3.md#experimental-rtx-30-and-40). Each needs a matching Spark-H3 build and a separate model set. We have no render on a real RTX 30 or 40 card. Generating at 1344×768 can still be slow on small cards. Fast films cannot continue to Quality stages 2 or 3.
 
 ## What stays the same
 

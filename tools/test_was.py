@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import wb_graph as graph
 import wb_jobs as jobs
+import wb_recipe
 import wb_review as review
 import wb_setup
 import wb_was as was
@@ -120,6 +121,35 @@ class SceneAdapterTests(unittest.TestCase):
                                 self.assertEqual(g['ld1']['inputs']['clip_index'], i)
                                 self.assertEqual(g['ks_g1']['inputs']['clip_index'], 1)
         self.assertNotIn('testlora', graph.GRAPHS['s11'])
+
+    def test_fast_uses_the_same_adapter_before_dmad(self):
+        plan = dict(copy.deepcopy(self.plan), **wb_recipe.plan_fields())
+        records = {}
+        def save(g, root, out, *rest):
+            path = root / 'output' / out.name[:-2] / f'clip_{int(out.name[-1]) + 1:05}.safetensors'
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(b'latent')
+            return path, path
+        with patch.object(jobs, 'save_latents', side_effect=save) as sink:
+            for c in range(2):
+                for i in range(3):
+                    job = ('s1', c, i)
+                    records[jobs.key(job)] = {}
+                    _, latent = jobs.run_job(self.project, plan, records, job, self.root, self.project / jobs.key(job))
+                    records[jobs.key(job)] = dict(latent=str(latent))
+                    g = sink.call_args[0][0]
+                    self.assertEqual('testlora' in g, c == 0)
+                    if c == 0:
+                        lora, shift = ('5t', '7t') if i else ('5', '7')
+                        self.assertEqual(g['testlora']['inputs']['model'], ['1', 0])
+                        self.assertEqual(g[lora]['inputs']['model'], ['testlora', 0])
+                        self.assertIn('DMAD', g[lora]['inputs']['lora_name'].upper())
+                        self.assertEqual(g['shift']['inputs']['model'], [lora, 0])
+                        self.assertEqual(g[shift]['inputs']['model'], ['shift', 0])
+                        self.assertEqual(jobs.binding(self.project, plan, job)['s1_adapter']['sha256'], was.SHA256)
+        graphs = wb_recipe.convert([copy.deepcopy(graph.GRAPHS[k]) for k in ('s11', 's12', 'decode')])
+        was.preflight(plan, graphs)
+        self.assertEqual([i for i, g in enumerate(graphs) if 'testlora' in g], [0, 1])
 
     def test_old_layout_and_binding_do_not_change(self):
         del self.plan['scenes'][0]['s1_adapter']

@@ -296,7 +296,12 @@ class Film(unittest.TestCase):
         record=self.state()['records'][name]
         self.assertNotIn('render_failed',record)
         self.assertIn('Job may still be running',self.cli('status'))
-        self.cli('next','--comfy-root',str(self.p))
+        def server(queue):return patch.object(wb,'api',lambda path:dict(queue_running=queue,queue_pending=[]) if path=='/queue' else {})
+        progress=(self.p/'progress.json').read_bytes()
+        with server([]),self.assertRaisesRegex(ValueError,'no longer has the submitted job.*use retry'):     # ComfyUI was restarted
+            self.cli('next','--comfy-root',str(self.p))
+        (self.p/'progress.json').write_bytes(progress)
+        with server([[0,'same']]):self.cli('next','--comfy-root',str(self.p))
         resumed=self.state()['records'][name]
         self.assertEqual(resumed['id'],record['id'])
         self.assertNotIn('failure',resumed)

@@ -77,9 +77,9 @@ The maintainer rated the film **8/10**: world-state consistency, story and music
 
 This is one successful film, not a validated new default. Its additional audits and code preparation were included in its wall time. Three blind control points did not find a severe error unique to separate review, but both review methods missed a dialogue-timing risk before rendering. Zero live automatic immediate acceptances occurred. The current public runner has not acquired the pilot scheduler or its reduced S2 checking profile.
 
-## Historical Fast: three complete films
+## The older pi-H3 mode: three complete films
 
-The older Fast films used pi-H3 1.5 two-step DWD at 1344×768, 18 ten-second clips, and fresh Opus reviewers. They had plan, opening-image, take and master reviews plus speech checks and some retries.
+For the Fast mode of today see [Fast](FAST.md#what-we-know). The older films used pi-H3 1.5 two-step DWD at 1344×768, 18 ten-second clips, and fresh Opus reviewers. They had plan, opening-image, take and master reviews plus speech checks and some retries.
 
 | Film | Gross start-to-approved-master | Interruption/accounting | Approximate working wall | Take/master process sums | Take/master review sums |
 | --- | ---: | --- | ---: | ---: | ---: |
@@ -89,7 +89,7 @@ The older Fast films used pi-H3 1.5 two-step DWD at 1344×768, 18 ten-second cli
 
 Planning took roughly 11–12 min through approval; image generation roughly 8–13 min, with some image/review work overlapping renders. Take/master process sums include some CPU or speech-wait work, not only GPU sampling. The first film also had project activity during the blocked period, so its adjusted figure remains approximate. These durations are not additive phase budgets.
 
-The maintainer rated these films 8/8.5/8.5. The Last Letter had only two German sentences and The Boathouse five, so these are not matched dialogue-heavy Quality comparisons. Current Fast adds character references; optional PMD uses a different four-step/context/drift-prevention path. Neither change inherits these older timings as a measured guarantee. For the free standard, recommend at most three consecutive clips per scene, then a story-motivated cut and reviewed new opening. Long seamless chains have not been reliably solved. Three maximal default-length clips currently deliver 42.75s, approximately 3×15s. The optional PMD result is narrower than a whole-film comparison: one short scene scored 7 versus 6.5, at 10.6 versus 4.6 render seconds per screen second. For three screen minutes that extrapolates to about 18 additional render minutes, not a 2.3-fold increase in the whole production. The unchanged-work projection 64–91min→82–109min is unmeasured, with loading, shot length, overlap and retries unresolved. [Calculation and route limits](FAST.md#what-the-pmd-time-ratio-means).
+The maintainer rated these films 8/8.5/8.5. The Last Letter had only two German sentences and The Boathouse five, so these are not matched dialogue-heavy Quality comparisons. The current pi-H3 mode adds character references; optional PMD uses a different four-step/context/drift-prevention path. Neither change inherits these older timings as a measured guarantee. For its standard route, recommend at most three consecutive clips per scene, then a story-motivated cut and reviewed new opening. Long seamless chains have not been reliably solved. Three maximal default-length clips currently deliver 42.75s, approximately 3×15s. The optional PMD result is narrower than a whole-film comparison: one short scene scored 7 versus 6.5, at 10.6 versus 4.6 render seconds per screen second. For three screen minutes that extrapolates to about 18 additional render minutes, not a 2.3-fold increase in the whole production. The unchanged-work projection 64–91min→82–109min is unmeasured, with loading, shot length, overlap and retries unresolved. [Calculation and route limits](PI_H3.md#what-the-pmd-time-ratio-means).
 
 ## Which reviews could be combined or reduced?
 
@@ -107,9 +107,9 @@ The full preview with cut pairs and the actual delivery remain particularly usef
 
 **Status:** open optimization candidates and one isolated pilot, not automatic production settings. This documentation update changes no scheduler, review gates, model or render recipe. The public runner still follows its documented job order and approvals.
 
-## Fast plus S2 is a separate open combination
+## pi-H3 plus S2 is a separate open combination
 
-A simple 1080p pixel resize is different from generative S2 refinement. The public Fast scheduler currently has no S2 stage or saved Quality S1 handoff. A combined pi-H3-plus-S2 workflow needs latent/source, usable-frame, audio and continuity validation first. It is not enabled by these notes. Its whole-film quality and time remain unmeasured.
+A simple 1080p pixel resize is different from generative S2 refinement. The public pi-H3 scheduler currently has no S2 stage or saved Quality S1 handoff. A combined pi-H3-plus-S2 workflow needs latent/source, usable-frame, audio and continuity validation first. It is not enabled by these notes. Its whole-film quality and time remain unmeasured.
 
 ## Recording a useful new timing
 

@@ -72,7 +72,7 @@ def guard(p, plan, st, cmd):
     initial = st['plan']['initial']
     if st['plan']['sha'] != sha(p / 'plan.md'):
         raise ValueError('Approved story is fixed. Restore plan.md.')
-    fixed = ('brief', 'family', 'review', 'mode', 's1_format', 'voice_samples',
+    fixed = ('brief', 'family', 'review', 'mode', 's1_format', 's1_recipe', 'voice_samples',
              'trial_join', 'preview_hd', 'fast_route', 'image_route')
     for field in fixed:
         if ((field in initial) != (field in plan) or type(initial.get(field)) is not type(plan.get(field))

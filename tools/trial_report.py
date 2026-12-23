@@ -22,8 +22,12 @@ OPTIONS = {
     'default': 'No personal default. Quality to stage 2 is the usual choice.',
     'quality': 'Quality: refine the same takes to 1080p (stage 2).',
     'quick-hd': 'Quick HD: stop after stage 1 and export an enlarged 1080p copy.',
-    'fast': 'Fast: separate pi-H3 setup required. No upgrade to stages 2 or 3.',
+    'fast': 'Fast: one pass at 1344x768, same models. No upgrade to stages 2 or 3.',
+    'pi-h3': 'pi-H3: the older fast mode with its own models. No voice samples, no stages 2 or 3.',
 }
+# Up to v0.4.9 a saved "fast" meant pi-H3. Whoever chose that keeps it.
+SAVED = {'fast': 'fast-v1'}
+READ = {'fast': 'pi-h3', 'fast-v1': 'fast'}
 SMALL, STANDARD = '864x480', '960x544'
 
 
@@ -309,10 +313,10 @@ def main(argv=None):
             show_files(args.project, state)
         if args.remember:
             PREFERENCE.parent.mkdir(exist_ok=True)
-            save(PREFERENCE, {'preference': args.remember})
+            save(PREFERENCE, {'preference': SAVED.get(args.remember, args.remember)})
         if not args.project:
             choice = load(PREFERENCE)['preference'] if PREFERENCE.exists() else 'default'
-            print('Agent preference for new films:', OPTIONS[choice])
+            print('Agent preference for new films:', OPTIONS[READ.get(choice, choice)])
     except (OSError, KeyError, ValueError, TypeError) as exc:
         parser.error(f'Cannot process the trial: {exc}')
     if gpu or ram:

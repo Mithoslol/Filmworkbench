@@ -48,7 +48,7 @@ One RTX 5090. Four original scenes, two directions per scene and three model set
 
 The baseline was the MiniMax H3 b25–49 INT8 Hybrid. A second setup added the [WAS Singularity V3 adapter](https://huggingface.co/WAS/Minimax-h3_Singularity_v3_lora) at strength 1.0 in stage 1 only. The third used the full Singularity V3 INT8 checkpoint in both stages. We kept each take’s own history, refined in two steps, and decoded the joined picture once. Each chain contributed 226 frames from the first clip and 170 new frames from the continuation. We used the same follow-up text across model variants even when the action ran ahead of the plan. In production we would revise that text before continuing.
 
-These are experiments. The default remains Hybrid. The original tests used a custom graph. Since v0.4.5, the [Quality workflow](NEW_FILM.md#optional-was-for-a-quality-scene) can use the same adapter when it is already installed. We have no evidence here for switching models halfway through a continuous fight.
+These are experiments. The default remains Hybrid. The original tests used a custom graph. Since v0.4.5, the [regular workflow](NEW_FILM.md#optional-was-for-an-action-scene) can use the same adapter when it is already installed, since v0.5.0 in Fast too. We have no evidence here for switching models halfway through a continuous fight.
 
 ## What we would keep
 

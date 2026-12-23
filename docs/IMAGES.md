@@ -12,7 +12,7 @@ Build the film's images before submitting clips. The video runner accepts finish
  "shots":[{"prompt":"Your scene directions","frames":243,"seed":1234}]}
 ```
 
-For Fast, use character identity references here, not an empty-room or prop sheet: Fast RefMods treat each entry as an identity. Keep room/prop conditioning in the composed opening frame. Quality retains its separate reference-conditioning route.
+For the older pi-H3 mode, use character identity references here, not an empty-room or prop sheet: its RefMods treat each entry as an identity. Keep room/prop conditioning in the composed opening frame. Quality and Fast use the references described above.
 
 ## Keep a room the same
 
@@ -67,6 +67,6 @@ Use [Krea 2 model sources](https://huggingface.co/Comfy-Org/Krea-2) and [H3-Imag
 
 The tested local method used **Qwen-Image-2.1-Edit**, not H3-Image alone: mirror the **empty** main room view, repaint the far wall/end of the viewing axis with Qwen-Edit, then composite only that region through a mask. Use the resulting opposite-room view as an additional spatial reference when composing the reverse shot. Do not mirror a populated shot blindly: body sides reverse too. Asymmetric rooms need a floor plan/blockout and a separate check of doors, windows, props and screen direction.
 
-This method worked well in one café comparison (the G4 reverse-view test); it is not a guarantee for arbitrary rooms. Check the exact Qwen checkpoint's terms before use; it is an optional additional dependency, not required for the free Fast video path. H3-Image alone has not established a reliable opposite view in these tests.
+This method worked well in one café comparison (the G4 reverse-view test); it is not a guarantee for arbitrary rooms. Check the exact Qwen checkpoint's terms before use; it is an optional additional dependency, not required for Quality or Fast. H3-Image alone has not established a reliable opposite view in these tests.
 
 Identity references improved one paired pi-H3 film according to its reviewer. This does not establish an artifact-free model or an automatic detector for transparent hands, duplicate figures, wrong rooms, lip sync or pronunciation. Review motion and listen to the finished soundtrack.

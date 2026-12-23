@@ -54,7 +54,7 @@ class FilmTests(unittest.TestCase):
         jobs.voice_gate(p,('s1',1,0))
 
     def test_fast_lengths(self):
-        p=wb.preset('','fast',False,'codex',False)
+        p=wb.preset('','pi-h3',False,'codex',False)
         c=p['scenes'][0]
         c['shots']*=2
         c['shots'][0]['use']=30
@@ -210,7 +210,7 @@ class FilmTests(unittest.TestCase):
         p=Path(self.setup_folder.name)
         (p/'opening.png').write_bytes(b'test')
         (p/'plan.md').write_text('Story')
-        plan=wb.preset('test','fast',False,'codex',False)
+        plan=wb.preset('test','pi-h3',False,'codex',False)
         shots=plan['scenes'][0]['shots']
         shots[0]['prompt']='Opening'
         def accepted(job):
@@ -360,6 +360,18 @@ class FilmTests(unittest.TestCase):
         self.assertIn('numpy is missing',done.stderr)
         self.assertNotIn('Traceback',done.stderr)
 
+    def test_quality_names_a_missing_start_image(self):
+        folder=Path(self.setup_folder.name)/'noimage'
+        with contextlib.redirect_stdout(io.StringIO()):wb.main(['init',str(folder),'--brief','test'])
+        plan=wb.load(folder/'production.json')
+        plan['scenes'][0]['shots'][0]['prompt']='x'
+        for image in (None,''):
+            plan['scenes'][0]['image']=image
+            if image is None:del plan['scenes'][0]['image']
+            wb.save(folder/'production.json',plan)
+            with self.subTest(image),patch.object(wb,'doctor'),contextlib.redirect_stdout(io.StringIO()), \
+                 self.assertRaisesRegex(ValueError,'Scene 1 needs a start image'):wb.main(['check',str(folder)])
+
     def test_at_most_nine_reference_pictures(self):
         folder=Path(self.setup_folder.name)/'ten'
         by=['--by','codex/test','--note','mock']
@@ -375,7 +387,8 @@ class FilmTests(unittest.TestCase):
         for name in ('opening.png',*plan['scenes'][0]['refs']):(folder/name).write_bytes(b'x')
         (folder/'plan.md').write_text('Story')
         for d in ('input','output'):(folder/d).mkdir()
-        with patch.object(wb,'doctor'),patch.object(wb,'run_job',return_value=(folder/'opening.png',None)) as run_job:
+        with patch.object(wb,'doctor'),patch.object(wb,'open_ticket',return_value=True), \
+             patch.object(wb,'run_job',return_value=(folder/'opening.png',None)) as run_job:
             cli('approve',*by)
             plan=wb.load(folder/'production.json')
             def refused():
@@ -472,7 +485,7 @@ class FilmTests(unittest.TestCase):
             with patch.object(B,'requirements',return_value=dict(issues=[],warnings=list(notes))) as needs,patch.object(B,'api',api or (lambda *a:{})),\
                  patch.object(psutil,'net_connections',return_value=listeners),patch('subprocess.check_output',**rows) as smi:
                 seen.update(needs=needs,smi=smi)
-                B.render({},'none',root,root/'run',{})
+                B.render({'1':dict(class_type='X',inputs={})},'none',root,root/'run',{})
         with self.assertRaisesRegex(RuntimeError,'GPU processes.*no ComfyUI listens on 127.0.0.1:8188'):
             render([listener('0.0.0.0')],return_value='1, backend, 200')
         # Process id, program file and memory. Not the folder, which may hold a user name.
@@ -491,8 +504,8 @@ class FilmTests(unittest.TestCase):
         with self.assertRaises(urllib.error.URLError):render([],api=slow,return_value='')
         # A warning is printed before the job and repeated if the job then fails.
         note='4K requires a sampler, which ComfyUI did not list.'
-        answers={'/object_info':{},'/queue':dict(queue_running=[],queue_pending=[]),'/prompt':dict(prompt_id='j'),
-                 '/history/j':dict(j=dict(status=dict(status_str='error')))}
+        answers={'/object_info/X':{},'/queue':dict(queue_running=[],queue_pending=[]),'/prompt':dict(prompt_id='j'),
+                 '/history/j':dict(j=dict(prompt=[0,'j',{'1':dict(class_type='X',inputs={})}],status=dict(status_str='error')))}
         log=io.StringIO()
         with contextlib.redirect_stderr(log),self.assertRaisesRegex(B.RenderFailed,'Warned before: '+note):
             render([listener('127.0.0.1')],[note],lambda path,payload=None:answers[path],return_value='1, backend, 200')
@@ -503,6 +516,50 @@ class FilmTests(unittest.TestCase):
             render([],[note],lambda path,payload=None:answers[path],return_value='')
         self.assertIs(seen['needs'].call_args.kwargs['credit'],False)
         seen['smi'].assert_not_called()
+        # Interrupted after the job had finished, then ComfyUI was restarted: use the saved history, don't wait for an hour.
+        def gone(path,*a):
+            if path.startswith('/object_info'):return {}
+            raise AssertionError('No need to wait for ComfyUI')
+        with self.assertRaisesRegex(B.RenderFailed,'Render failed'):render([],api=gone,return_value='')
+        done=root/'done'
+        done.mkdir()
+        lost={'none':dict(class_type='X',inputs=dict(filename_prefix='x/y'))}
+        for f,data in (('graph',lost),('submission',dict(prompt_id='j')),('history',dict(prompt=[0,'j',lost],status=dict(status_str='success')))):wb.save(done/(f+'.json'),data)
+        with patch.object(B,'api',gone),patch.object(B,'requirements',return_value=dict(issues=[],warnings=[])),\
+             self.assertRaisesRegex(B.RenderFailed,'video is missing'):B.render(lost,'none',root,done,{})
+        # A history from another job in the same folder must never bring in that job's video.
+        for foreign in ([0,'other',lost],[0,'j',{}],None,dict(a=1)):
+            wb.save(done/'history.json',dict(prompt=foreign,status=dict(status_str='success')))
+            with patch.object(B,'api',gone),patch.object(B,'requirements',return_value=dict(issues=[],warnings=[])),\
+                 self.assertRaisesRegex(B.RenderFailed,'another job'):B.render(lost,'none',root,done,{})
+        (done/'history.json').write_text('{"prompt"')
+        with patch.object(B,'api',gone),patch.object(B,'requirements',return_value=dict(issues=[],warnings=[])),\
+             self.assertRaisesRegex(B.RenderFailed,'damaged'):B.render(lost,'none',root,done,{})
+        # The right job, but the entry points to a video some other node wrote.
+        (root/'output'/'other_00001.mp4').write_bytes(b'other')
+        wb.save(done/'history.json',dict(prompt=[0,'j',lost],status=dict(status_str='success'),
+                                         outputs=dict(none=dict(gifs=[dict(filename='other_00001.mp4',subfolder='')]))))
+        with patch.object(B,'api',gone),patch.object(B,'requirements',return_value=dict(issues=[],warnings=[])),\
+             self.assertRaisesRegex(B.RenderFailed,'video is missing'):B.render(lost,'none',root,done,{})
+        # File names as ComfyUI writes them, next to a latent folder that differs in case only.
+        clip={'none':dict(class_type='SaveVideo',inputs=dict(filename_prefix='runs/ab_S1'))}
+        (root/'output'/'runs'/'ab_s1').mkdir(parents=True)
+        wb.save(done/'graph.json',clip)
+        def fetch(name,outputs=None):
+            (root/'output'/'runs'/name).write_bytes(name.encode())
+            wb.save(done/'history.json',dict(prompt=[0,'j',clip],status=dict(status_str='success'),
+                    outputs=outputs or dict(none=dict(images=[dict(filename=name,subfolder='runs')]))))
+            with patch.object(B,'api',gone),patch.object(B,'requirements',return_value=dict(issues=[],warnings=[])),\
+                 patch.object(B,'post'):
+                result=B.render(clip,'none',root,done,{})
+            self.assertEqual(result.read_bytes(),name.encode())
+            result.unlink()
+        for name in ('ab_S1_00001_.mp4','ab_S1_00001.mp4','ab_S1_00012-audio.mp4'):
+            with self.subTest(name):fetch(name)
+        for bad in (dict(name='ab_S1_RAW_00001_.mp4'),dict(name='ab_S1_00001_.mp4',outputs=dict(none=[1])),
+                    dict(name='ab_S1_00001_.mp4',outputs=dict(none=dict(images=[dict(filename='a.mp4',subfolder=None)])))):
+            with self.subTest(bad),self.assertRaisesRegex(B.RenderFailed,'video is missing|is damaged'):fetch(**bad)
+        (root/'run'/'history.json').unlink()
         # With a local LLM that unloads itself ComfyUI gives the card back after each job, also after a failed one.
         free=('/free',dict(unload_models=True,free_memory=True))
         def asked_with(**choice):
@@ -512,6 +569,7 @@ class FilmTests(unittest.TestCase):
                 asked.append((path,payload))
                 if path=='/free':raise ValueError('The answer has no content')
                 return answers[path]
+            (root/'run'/'history.json').unlink(missing_ok=True)
             with contextlib.redirect_stderr(io.StringIO()),self.assertRaises(B.RenderFailed):render([],api=api,return_value='')
             return asked
         self.assertNotIn(free,asked_with())
@@ -560,6 +618,7 @@ class FilmTests(unittest.TestCase):
             fault=dict(exception_type=name,exception_message=text,node_type='VAEDecode')
             status=dict(status_str='error',messages=[['execution_start',{}],['execution_error',fault]])
             answers['/history/j']=dict(j=dict(status=status))
+            for old in root.rglob('history.json'):old.unlink()      # the same folder stands for a new job each time
             with self.assertRaises(B.RenderFailed) as caught:
                 render([],api=lambda path,payload=None:answers[path],return_value='')
             told=str(caught.exception)
@@ -579,9 +638,9 @@ class FilmTests(unittest.TestCase):
             with patch('subprocess.check_output',**answer) as asked:
                 issues=g.requirements([copy.deepcopy(g.GRAPHS['fast'])],{},credit=False)['issues']
             self.assertTrue(asked.call_args.kwargs.get('timeout'))
-            return [v for v in issues if v.startswith(('Fast requires','Cannot verify'))]
+            return [v for v in issues if v.startswith(('pi-H3 requires','Cannot verify'))]
         self.assertEqual(sm120(return_value='12.0\n'),[])
-        self.assertEqual(sm120(return_value='8.6\n'),['Fast requires SM120 and CUDA-compatible Spark-H3 kernels'])
+        self.assertEqual(sm120(return_value='8.6\n'),['pi-H3 requires SM120 and CUDA-compatible Spark-H3 kernels'])
         for failure in (FileNotFoundError('nvidia-smi'),subprocess.TimeoutExpired('nvidia-smi',60)):
             self.assertEqual(sm120(side_effect=failure),['Cannot verify SM120 with nvidia-smi'])
 
@@ -612,8 +671,8 @@ class FilmTests(unittest.TestCase):
         listener=SimpleNamespace(status='LISTEN',laddr=SimpleNamespace(ip='127.0.0.1',port=8188),pid=1)
         def render(answer,failure=FileNotFoundError('nvidia-smi')):
             for f in (root/'run').iterdir():f.unlink()
-            answers={'/object_info':{},'/system_stats':answer,'/queue':dict(queue_running=[],queue_pending=[]),'/prompt':dict(prompt_id='j'),
-                     '/history/j':dict(j=dict(status=dict(status_str='error')))}
+            answers={'/object_info/X':{},'/system_stats':answer,'/queue':dict(queue_running=[],queue_pending=[]),'/prompt':dict(prompt_id='j'),
+                     '/history/j':dict(j=dict(prompt=[0,'j',{'1':dict(class_type='X',inputs={})}],status=dict(status_str='error')))}
             asked=[];log=io.StringIO()
             def api(path,payload=None):
                 asked.append(path)
@@ -621,7 +680,7 @@ class FilmTests(unittest.TestCase):
             with patch.object(B,'requirements',return_value=dict(issues=[])),patch.object(B,'api',api),\
                  patch.object(psutil,'net_connections',return_value=[listener]),patch('subprocess.check_output',side_effect=failure),\
                  contextlib.redirect_stderr(log),self.assertRaises(RuntimeError) as caught:
-                B.render({},'none',root,root/'run',{})
+                B.render({'1':dict(class_type='X',inputs={})},'none',root,root/'run',{})
             return '/prompt' in asked,log.getvalue(),str(caught.exception)
         for answer,name in open_to:
             sent,log,_=render(answer)
@@ -674,7 +733,7 @@ class FilmTests(unittest.TestCase):
         self.assertEqual(len(four_k),1)
         self.assertRegex(four_k[0],r'\(209 frames\) needs about 63 GB .*"uhd_window": 90')
         self.assertEqual(notes(50,3,2,uhd_window=90),[])
-        self.assertEqual(jobs.memory(wb.preset('','fast',False,'codex',False)),[])
+        self.assertEqual(jobs.memory(wb.preset('','pi-h3',False,'codex',False)),[])
         # Every scene with several clips is measured at the stage 2 size of its format. A single clip has no joint decode.
         second=notes(32,2,2,scenes=plan(2,2)['scenes']+plan(2,6)['scenes'])
         self.assertEqual(len(second),1)

@@ -5,6 +5,7 @@ import importlib.util
 import json
 import shutil
 import subprocess
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from wb_receipt import load,sha
@@ -32,9 +33,21 @@ PACKS={
     'MiniMaxH3RefMod':'Luisacaotica/ComfyUI-MiniMaxH3Mod',
     'MiniMaxH3Spark':'zechengtang/Spark-H3','MiniMaxH3Sol':'zechengtang/Spark-H3',
 }
+DENO='DenoMiniMaxH3TiledSampler'     # the 4K wrapper looks it up at runtime
 def source(kind):
     if kind.endswith('(obvpm)'):return 'https://github.com/chanon/comfyui-obvpm-timeline'
     return 'https://github.com/'+next((v for k,v in PACKS.items() if kind.startswith(k)),'Comfy-Org/ComfyUI')
+
+def node_info(graphs,ask=None):
+    """What ComfyUI knows about the nodes of these graphs. Asking for all installed nodes can take many seconds."""
+    info=info_for({n['class_type'] for g in graphs for n in g.values()},ask)
+    if 'FilmworkbenchChainTiledSampler' in info:info.update(info_for([DENO],ask))
+    return info
+
+def info_for(kinds,ask=None):
+    info={}
+    for kind in sorted(kinds):info.update((ask or api)('/object_info/'+urllib.parse.quote(kind,safe='')))
+    return info
 
 def api(path,payload=None):
     data=None if payload is None else json.dumps(payload).encode()
@@ -50,12 +63,16 @@ def credit_gap():
     except (OSError,subprocess.TimeoutExpired) as exc:return str(exc)
     if done.returncode:return ' '.join(done.stderr.decode('utf8','replace').split())[-300:] or 'no reason given'
 
-def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window=None,dims=None,fast_route='standard'):
+def compiled(stage,number,shot,ns,opening='',refs=(),voices=(),slots=None,window=None,dims=None,fast_route='standard',recipe=False):
     key=stage+str(min(number,2)) if stage in ('s1','s2') else stage
     if stage in ('fast','stock4'):
         from wb_fast import template
         g=template(stage,fast_route)
     else:g=copy.deepcopy(GRAPHS[key])
+    if recipe:
+        import wb_recipe
+        wb_recipe.apply(g,number)
+        if number==1 and not opening:wb_recipe.without_opening(g)
     for node in g.values():
         v=node['inputs']
         if 'filename_prefix' in v:
@@ -170,17 +187,17 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=Tru
             if experimental:
                 # Never borrow the capability of a different card in a mixed rig.
                 if len(experimental)!=1 or set(caps.split())!=set(experimental) or 'HyperFlowLoader' in nodes:
-                    issues.add(f'Experimental Fast requires compute capability {experimental[0]} on all NVIDIA devices. '
-                               'Check --fast-route and the Spark-H3 build in docs/FAST.md.')
+                    issues.add(f'Experimental pi-H3 requires compute capability {experimental[0]} on all NVIDIA devices. '
+                               'Check --fast-route and the Spark-H3 build in docs/PI_H3.md.')
                 devices=api('/system_stats')['devices']
                 if devices[0]['type']!='cuda' or 'nvidia' not in str(devices[0]['name']).lower():
-                    issues.add('Experimental Fast needs ComfyUI running on the NVIDIA device')
+                    issues.add('Experimental pi-H3 needs ComfyUI running on the NVIDIA device')
                 notes.add('Experimental pi-H3 INT8. No Filmworkbench render verified on RTX 30 or 40. Try one 124-frame clip first.')
             elif '12.0' not in caps.split():
-                issues.add('Fast requires SM120 and CUDA-compatible Spark-H3 kernels')
-                notes.add('For RTX 30 or 40 see experimental routes in docs/FAST.md.')
+                issues.add('pi-H3 requires SM120 and CUDA-compatible Spark-H3 kernels')
+                notes.add('For RTX 30 or 40 see experimental routes in docs/PI_H3.md.')
         except (OSError,subprocess.SubprocessError,KeyError,IndexError,TypeError,ValueError):
-            issues.add('Cannot verify Fast GPU with nvidia-smi and ComfyUI' if experimental else 'Cannot verify SM120 with nvidia-smi')
+            issues.add('Cannot verify the GPU for pi-H3 with nvidia-smi and ComfyUI' if experimental else 'Cannot verify SM120 with nvidia-smi')
     if verify and not root:raise ValueError('--verify requires --comfy-root')
     for name in sorted(models):
         spec=WEIGHTS[used(name)]
@@ -196,8 +213,7 @@ def requirements(graphs,info=None,root=None,verify=False,mapping=None,credit=Tru
                 models={m:WEIGHTS[m] for m in sorted(map(used,models))},nodes={k:source(k) for k in sorted(nodes)})
     if notes:report['notes']=sorted(notes)
     # The wrapper looks up Deno at runtime. /object_info can omit nodes on a metadata error.
-    deno='DenoMiniMaxH3TiledSampler'
-    if 'FilmworkbenchChainTiledSampler' in nodes and info is not None and deno not in info:
-        report['warnings']=[f'4K requires {deno}, which ComfyUI did not list. '
-                            f'Check the ComfyUI log and Deno setup before rendering: {source(deno)}']
+    if 'FilmworkbenchChainTiledSampler' in nodes and info is not None and DENO not in info:
+        report['warnings']=[f'4K requires {DENO}, which ComfyUI did not list. '
+                            f'Check the ComfyUI log and Deno setup before rendering: {source(DENO)}']
     return report

@@ -1,3 +1,15 @@
+# v0.5.0 · Fast
+
+**The lab film.** Nine minutes, 29 scenes in four places, German dialogue with four recurring voices, made with the lab version of the recipe. The maintainer gave it 8 out of 10 and named planning slips, slow reactions and one confused voice. An independent reviewer, watching the picture only, also came to 8 out of 10.
+
+**The public version.** We cast two voices, made a short film of two scenes, sent one joined clip back and made it again, and let the runner finish the 1080p file. The other clips stayed as they were. All seven lines were complete and spoken by the man in the picture. A voice measurement could hardly tell the two brothers apart, in Fast or in Quality. The lines are short, so the measurement itself is uncertain. The same first scene in Quality lost one line and gave another to the wrong man, so this is not a Fast problem alone. [Times](FAST.md#what-we-know)
+
+**Fights.** Two scenes in Fast, a helicopter cabin and a dojo, each two joined clips of 226 frames at 1344×768, two seed pairs per version: the standard recipe with open prompts, the same with WAS 1.0, and prompts with every blow written out. All 12 chains rendered without an error, in 185 to 210 seconds for 17.9 seconds of film. An independent reviewer ranked ten of them blind and without sound, together with two Quality takes of the helicopter scene and four takes with another speed LoRA. Usable as they were: three of four with open prompts, one of four with WAS, neither of the two dojo takes with every blow written out. Faults: a jump inside a shot in one standard and one WAS take, and a foot outside the cabin with WAS. We measured how long the fighters stood nearly still: 2.3 to 3.8 seconds with written-out blows, 0 to 0.5 with open prompts, in all four pairs. The measure misses slow circling. The director watched three open helicopter takes and two dojo takes blind, with sound, and noticed three to four seconds of circling in all three helicopter takes after the cut back to the woman. Verdict: the three are very similar, the Quality take and the dojo take with WAS are good, and some blows look unnaturally fast.
+
+**Quality unchanged.** For the same projects, the job list, the bindings and the graphs sent to ComfyUI are identical to 0.4.9. We compared stages 1, 2 and 3, the 864×480 size and the older pi-H3 mode.
+
+**Limits.** One pair of runs on one RTX 5090. No other cards and no series with this version. The fights ran through the runner's own render steps, not as a finished film. The iron wheel beside one man changed sides in the joined clip until the prompt named its side of the picture.
+
 # v0.4.9 · One decode per scene in stage 2
 
 **Time.** We ran seven stage 2 jobs from two scenes both ways, once with the extra video of each clip and once saving latents only. Both runs of a pair started from the same saved stage 2 input, and the sampler ran each time. This was on one RTX 5090 with ComfyUI 0.45.2, measured from the first to the last event of each job in ComfyUI's history.
@@ -46,7 +58,7 @@ A separate tabletop comparison found better depth in four pairs of stills. The p
 
 # v0.4.5 · Scene-level WAS selection
 
-We tested the [optional adapter](NEW_FILM.md#optional-was-for-a-quality-scene) with the regular Quality commands. The public and development builds both passed the live loader and project checks. We compared the graph builders against 80 successful jobs from the action test (32 stage 1, 32 stage 2, 16 joint decodes). Both builds matched the stored graphs. This reuses the same evidence.
+We tested the [optional adapter](NEW_FILM.md#optional-was-for-an-action-scene) with the regular Quality commands. The public and development builds both passed the live loader and project checks. We compared the graph builders against 80 successful jobs from the action test (32 stage 1, 32 stage 2, 16 joint decodes). Both builds matched the stored graphs. This reuses the same evidence.
 
 On an RTX 5090, the development build also ran a fresh two-clip stage 1 test using the Viaduct references and seeds 20127801 and 20127802. The first clip used WAS before DMAD. Its continuation used WAS before Turbo-8 and inherited the actual motion context. At 9.42 seconds the pair kept rising against the moon. Later, the foot made contact again after a cut. The test verifies the handoff. It does not show that the adapter improves hit accuracy. We did not rerun stage 2 on these seeds.
 
@@ -131,7 +143,7 @@ The earlier time report gave 30 minutes for 22 takes at this size and 44 minutes
 
 ## Experimental Fast
 
-The [INT8 variants](FAST.md#experimental-rtx-30-and-40) are opt-in. Actual SM86 and SM89 kernels, drivers and memory use on RTX 30 and 40 hardware remain untested. The regular trial measures Quality stage 1 only.
+The [INT8 variants](PI_H3.md#experimental-rtx-30-and-40) are opt-in. Actual SM86 and SM89 kernels, drivers and memory use on RTX 30 and 40 hardware remain untested. The regular trial measures Quality stage 1 only.
 
 # v0.3.6: other graphics cards · 16 December 2026
 
@@ -187,11 +199,11 @@ Not checked: a complete film with the public version, a fresh installation, othe
 
 # Fast planning recommendation and optional PMD · 8 December 2026
 
-The public default remains free pi-H3 DWD. Recommend at most three consecutive clips per scene/chain, then a motivated cut and new reviewed opening. This is roughly 3×15s; at the current maximum raw length with default trimming the total is 42.75s. Long seamless chains remain unresolved, and the short drift test does not validate every duration or story. This is a planning recommendation; runtime warning/limits and review gates are unchanged. [Details and PMD time calculation](FAST.md).
+The public default remains free pi-H3 DWD. Recommend at most three consecutive clips per scene/chain, then a motivated cut and new reviewed opening. This is roughly 3×15s; at the current maximum raw length with default trimming the total is 42.75s. Long seamless chains remain unresolved, and the short drift test does not validate every duration or story. This is a planning recommendation; runtime warning/limits and review gates are unchanged. [Details and PMD time calculation](PI_H3.md).
 
 For this test, a separate Fast backend was used with Motion Context 0.9.1, OBVPM-Core 0.2.20 and Timeline 0.6.0. The initial two-clip test exposed a state/ancestor-folder defect in the optional PMD runner and is not evidence of correct state isolation. The prepared PMD-only fix branches all accepted ancestor bundles and saved state before loading, waits for the provider file list and verifies both drift-state files.
 
-The corrected proof reused its immutable first clip and newly rendered G2/G3 with two identity references: 124+102+102=328 visible frames, 1344×768, 24 fps, 13.667 seconds. Both continuations passed parent-copy hashes, full decode, six/nine ancestor files in the actual load folder, two state snapshots and unchanged accepted-parent hashes. Observed G2/G3 process walls were 68.05/83.52 seconds, including loading and CPU work. They are not a matched Standard comparison. **21 Fast/setup and seven portable-workbench CPU tests passed against the prepared public sources**, including rejected-branch isolation, missing/changed ancestors, resume and delayed file-list visibility. No new GPU rejected-take matrix, full listening acceptance or long-chain quality result is claimed. No provider source, schema or presets are distributed. [Route limits and time calculation](FAST.md).
+The corrected proof reused its immutable first clip and newly rendered G2/G3 with two identity references: 124+102+102=328 visible frames, 1344×768, 24 fps, 13.667 seconds. Both continuations passed parent-copy hashes, full decode, six/nine ancestor files in the actual load folder, two state snapshots and unchanged accepted-parent hashes. Observed G2/G3 process walls were 68.05/83.52 seconds, including loading and CPU work. They are not a matched Standard comparison. **21 Fast/setup and seven portable-workbench CPU tests passed against the prepared public sources**, including rejected-branch isolation, missing/changed ancestors, resume and delayed file-list visibility. No new GPU rejected-take matrix, full listening acceptance or long-chain quality result is claimed. No provider source, schema or presets are distributed. [Route limits and time calculation](PI_H3.md).
 
 # Quality S2 and production-time transparency · 8 December 2026
 
@@ -207,7 +219,7 @@ The prepared source adds identity RefMods, explicit setup choices, a non-blockin
 - **Two short GPU proofs through the prepared public runner:** with two character RefMods and without references, each124 raw →121 delivered frames,1344×768,24fps, stereo48kHz audio. Full decode and file hashes passed. Only seven allowed free node packs were loaded; no OBVPM modules. Contact sheets were inspected; this is a technical check, not complete motion/listening acceptance.
 - Observed wall time41.40s with references and15.34s without. The first includes cold loading and the second uses a warm cache; **this is not a valid speed comparison**.
 - Existing no-reference Fast/Stock4 graphs and Quality/UHD graph construction match the earlier version. Quality is not given PMD drift prevention.
-- PMD's own graph matches the laboratory parameters, with local provider payload injection. The corrected G2/G3 technical proof and current CPU checks are described above. Rejected-take/restart handling remains CPU-validated rather than a new GPU retry matrix. No provider source, schema or presets are distributed. See [Fast routes and limitations](FAST.md).
+- PMD's own graph matches the laboratory parameters, with local provider payload injection. The corrected G2/G3 technical proof and current CPU checks are described above. Rejected-take/restart handling remains CPU-validated rather than a new GPU retry matrix. No provider source, schema or presets are distributed. See [Fast routes and limitations](PI_H3.md).
 
 These checks used the existing RTX5090 backend. Fresh installation, other hardware, reliable automatic ghost detection, pronunciation and general long-chain quality remain open.
 

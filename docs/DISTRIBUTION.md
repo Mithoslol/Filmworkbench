@@ -4,6 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
+- [Version 0.5.0 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.5.0.zip). Fast, with the same characters, voices and checks as Quality. [Release notes](RELEASE_NOTES_v0.5.0.md)
+
 - [Version 0.4.9 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.9.zip). Faster stage 2 in new Quality films, and a fresh look after corrections. [Release notes](RELEASE_NOTES_v0.4.9.md)
 
 - [Version 0.4.8 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.8.zip). Long films and recurring characters, assembly in batches and music checks. [Release notes](RELEASE_NOTES_v0.4.8.md)
@@ -38,6 +40,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 `examples/catalog.json` binds each local video path to a unique `release_asset` filename, public URL and SHA-256. Videos are release assets, not Git history. GitHub's [release documentation](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) permits assets smaller than 2 GiB each.
 
 ## Updating the public version
+
+Quality and Fast share one runner, one set of rules and one workflow. For every change ask first: does it concern Quality, Fast or both? Say so in the commit as `Scope: quality`, `Scope: fast` or `Scope: both`. What concerns the recipe belongs in `tools/wb_recipe.py`; everything else is shared, so test it in both. Don't write a second set of instructions for Fast. Note only what differs in [Fast](FAST.md).
 
 Select the improved code/recipes/assets, update this public tree, run its checks, review the exported files, and publish a new version. Keep previous release assets and tags available. Private edits are not synchronized automatically. Contributors can propose changes against this public repository.
 

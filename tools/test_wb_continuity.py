@@ -119,8 +119,8 @@ class Continuity(unittest.TestCase):
     def test_legacy_and_later_scene_do_not_supply_a_false_view(self):
         jobs = [('s1', i, 0) for i in range(3)]
         records = {'s1-0-0': dict(accepted=True), 's1-2-0': dict(accepted=dict(wide_frame=20))}
-        self.assertEqual(wc.previous(jobs, records, jobs[1]), (jobs[0], None))
-        self.assertEqual(wc.previous(jobs, records, jobs[0]), (None, None))
+        self.assertEqual(wc.previous(dict(mode='quality'), jobs, records, jobs[1]), (jobs[0], None))
+        self.assertEqual(wc.previous(dict(mode='quality'), jobs, records, jobs[0]), (None, None))
 
     @staticmethod
     def pictures(path, n):

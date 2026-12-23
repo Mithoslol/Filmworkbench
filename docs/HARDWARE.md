@@ -34,7 +34,7 @@ These two options take the installed totals in whole GiB. You can also use them 
 - Below 8 GB of VRAM or 16 GB of system RAM, try the trial before planning a whole film.
 - In between, start with Quick HD. On an 8 GB card, create the film with `init --stage 1 --s1-format 864x480`.
 
-For other GPUs, see [Other hardware](OTHER_HARDWARE.md). [Fast with pi-H3](FAST.md) needs separate setup and has no path to stage 2.
+For other GPUs, see [Other hardware](OTHER_HARDWARE.md). [Fast](FAST.md) uses the same files as stage 1 but renders larger pictures, so it needs more graphics memory. We only ran it on our 32 GB card. [pi-H3](PI_H3.md) needs separate setup. Neither can go on to stage 2.
 
 ## 2. Pick the files
 
@@ -164,7 +164,7 @@ Only when the user explicitly asks to remember a choice, run one command such as
 python tools/trial_report.py --remember quick-hd
 ```
 
-The choices are `quick-hd`, `quality`, `fast` and `default` (reset). Run `python tools/trial_report.py` to read it. The agent uses this local preference in `projects/.film-preference.json` for new films in this copy. An explicit request always wins. The tool leaves existing films, setup choices and the runner's command-line defaults untouched. This preference grants no download or installation permission.
+The choices are `quick-hd`, `quality`, `fast`, `pi-h3` and `default` (reset). If you saved `fast` before v0.5.0, it still means pi-H3. Run `python tools/trial_report.py` to read it. The agent uses this local preference in `projects/.film-preference.json` for new films in this copy. An explicit request always wins. The tool leaves existing films, setup choices and the runner's command-line defaults untouched. This preference grants no download or installation permission.
 
 Whatever comes out, a [hardware report](https://github.com/Mithoslol/Filmworkbench/issues/new?template=hardware-report.md) helps the next person. Include the trial version and frame size so others can compare similar runs.
 
@@ -219,7 +219,7 @@ In a blind comparison of short sections one viewer gave simple enlargement 7.7 a
 | another H3 video model file (NVFP4, GGUF, W6A8, FITQ, or the full model) | The runner stops, because it checks the file. Most of these need other loaders, and the two LoRAs were made for this model. With the NVFP4 version of it, the picture was clearly worse in three of three comparisons. |
 | a small replacement encoder (4B) | Spoken lines suffer. In one such project the encoder doesn't know the `<d>` tag for dialogue. |
 | a newer Motion Context add-on | The runner names the missing inputs. Use the [pinned version](SETUP.md#3-add-ons). |
-| pi-H3 [fast mode](FAST.md) | The standard route needs RTX 50. [RTX 30 and 40](FAST.md#experimental-rtx-30-and-40) are experimental. No stage 2. [Why it isn't the default](TRIED_AND_OPEN.md#why-not-faster-why-not-pi-h3-15) |
+| The older [pi-H3 mode](PI_H3.md) | The standard route needs RTX 50. [RTX 30 and 40](PI_H3.md#experimental-rtx-30-and-40) are experimental. No stage 2. [Why it isn't the default](TRIED_AND_OPEN.md#why-not-faster-why-not-pi-h3-15) |
 | a video model that isn't H3 | Story, pictures and checks carry over, prompts and joins don't. Use one clip per scene and cut. |
 
 Testing another file is welcome. Treat it as your own experiment, compare it with the standard files on the trial, and tell the user about the change.

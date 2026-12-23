@@ -4,7 +4,7 @@ A film request without further wishes runs like this. The agent works through st
 
 | Stage | Result | What happens | Time on the test film |
 |---|---|---|---|
-| 1 | Fast film, 960×544, with sound | Plan, pictures, every clip, one review of the whole film | 2:06 h |
+| 1 | First film, 960×544, with sound | Plan, pictures, every clip, one review of the whole film | 2:06 h |
 | 2 | 1080p master, 1920×1080 | Every clip is refined to 1920×1088. Each scene is turned into video in one go, then cropped. The sound stays from stage 1. | + 1:16 h |
 | 3 | 4K, 3840×2160 | Every clip is refined once more, then all pieces are blended together. The sound stays from stage 1. | + 2:16 h |
 
@@ -15,7 +15,7 @@ Times: one film, 3 minutes, 22 clips, RTX 5090. Image making and reviews are inc
 | You want | Command |
 |---|---|
 | Straight to 1080p (normal) | `python tools/workbench.py init projects/watch --family FAMILY --brief "..."` |
-| Stop after the fast film | add `--stage 1` |
+| Stop after the first film | add `--stage 1` |
 | [Quick HD](#quick-hd) from an accepted stage 1 film | `python tools/workbench.py quick-hd projects/watch` |
 | Straight to 4K | add `--stage 3` |
 | Continue a finished stage 1 film to 1080p | `python tools/workbench.py stage projects/watch --to 2` |
@@ -42,7 +42,7 @@ Good to know:
 - **Keep the project, all inputs and ComfyUI's `output` folder.** Stages 2 and 3 use the clips' internal data (latents) stored there. A finished MP4 alone can't be raised.
 - **You can lower the target**, with a reason: `stage projects/watch --to 2 --note "HD is enough"`. Work beyond that stage is set aside: its files stay, but going up again makes it anew.
 - **Change the target only with `stage`**, not by editing `production.json`.
-- Films made in pi-H3 fast mode have no stages.
+- [Fast](FAST.md) and pi-H3 films have no further stages.
 
 ## Quick HD
 

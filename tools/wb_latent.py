@@ -67,14 +67,15 @@ def ram_frei_gb():
     except Exception:
         return None
 
-def gesamt_latent(glieder):
+def gesamt_latent(glieder, kontext=KONTEXT_BILDER):
     """glieder = [{"nr", "s2_latent" (Pfad), "bilder" (sichtbar laut kette.json oder None)}] in Kettenfolge.
     -> {"video", "audio", "meta", "bilder", "glieder": [{"nr", "bilder", "von", "bis", "tokens"}]}.
-    Bild: Glied 1 ganz, je Folgeglied ohne die ersten KONTEXT_TOKENS Bild-Tokens. Tokenraster: 5er-Gruppen ueber 17 Bilder (1,4,4,4,4);
+    Bild: Glied 1 ganz, je Folgeglied ohne die Bild-Tokens der ersten `kontext` Bilder (56 = 17 Tokens, 22 = 7). Tokenraster: 5er-Gruppen ueber 17 Bilder (1,4,4,4,4);
     Glied 1 hat 17m+5 Bilder, der Anschluss-Token 17 eines Folgeglieds setzt die letzte Teilgruppe des Vorgaengers genau fort.
     Ton (nur fuer die ungenutzte Tonspur der Bilddatei): je Glied die letzten round(F_neu*5/3)-round(F_alt*5/3) Ton-Tokens desselben
     S2-Latents nach globaler Bildposition. Jede Unstimmigkeit im Raster ist ein ValueError - lieber kein Kettenbild als ein verschobenes."""
     import numpy as np
+    kontext_tokens = tokens_fuer_bilder(kontext)
     videos, audios, meta0, bild, out = [], [], None, 0, []
     for i, g in enumerate(glieder):
         try:
@@ -94,13 +95,13 @@ def gesamt_latent(glieder):
         if i == 0:
             neu_v, neu = v, roh
         else:
-            if t <= KONTEXT_TOKENS:
+            if t <= kontext_tokens:
                 raise ValueError(f"Glied {g['nr']}: nur {t} Bild-Tokens, nichts nach dem Kontext")
-            neu_v, neu = v[:, :, KONTEXT_TOKENS:], roh - KONTEXT_BILDER
+            neu_v, neu = v[:, :, kontext_tokens:], roh - kontext
             bisher = sum(x.shape[2] for x in videos)
             if bilder_vor_token(bisher) != bild:
                 raise ValueError(f"Raster: der Anschluss von Glied {g['nr']} liegt nicht auf einer Tokengrenze")
-            if bisher % 5 != KONTEXT_TOKENS % 5:
+            if bisher % 5 != kontext_tokens % 5:
                 raise ValueError(f"Raster: der Anschluss-Token von Glied {g['nr']} setzt die Teilgruppe nicht fort")
         if g.get("bilder") is not None and int(g["bilder"]) != neu:
             raise ValueError(f"Glied {g['nr']}: das Latent liefert {neu} sichtbare Bilder, kette.json nennt {g['bilder']}")

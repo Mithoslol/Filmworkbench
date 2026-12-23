@@ -6,6 +6,7 @@ from wb_receipt import load,save
 from wb_graph import GRAPHS,compiled,requirements,api
 import wb_fast as fast
 import wb_was
+import wb_recipe
 
 IMAGES=('subscription','local','provided')
 PREFERENCES=Path(__file__).resolve().parents[1]/'.workbench-setup.json'
@@ -69,7 +70,9 @@ def inventory(plan,choice,root=None,online=False,verify=False):
         names=['s11','s12','s21','s22','decode']
         stop=plan.get('stage') or (3 if plan.get('uhd') else 2)
         names=names[:2] if stop==1 else names+(['uhd','uhddec'] if stop==3 else [])
+        if wb_recipe.active(plan):names=['s11','s12','decode']
         graphs=[copy.deepcopy(GRAPHS[n]) for n in names]
+        if wb_recipe.active(plan):wb_recipe.convert(graphs)
     # Clip selectors are generated assets, not installation prerequisites.
     checked_info=copy.deepcopy(info)
     if checked_info and 'H3LoadMCtx (obvpm)' in checked_info:
@@ -95,7 +98,7 @@ def inventory(plan,choice,root=None,online=False,verify=False):
         return report
     report['chosen_fast']=fast.route(plan)
     if report['chosen_fast'] in fast.INT8_ROUTES:
-        report['experimental']='pi-H3 DWD on stock INT8. Untested here on RTX 30 and 40. Check docs/FAST.md before downloading.'
+        report['experimental']='pi-H3 DWD on stock INT8. Untested here on RTX 30 and 40. Check docs/PI_H3.md before downloading.'
     else:
         report['preferred_fast']='OBVPM PMD: less colour drift in one five-link test; obtain provider software/license yourself'
         report['free_fast']='standard: complete pi-H3 DWD path without any paid extension'
@@ -121,13 +124,15 @@ def configure(a):
     if root:choice['comfy_root']=str(root)
     if choice.get('obvpm_settings') and choice.get('fast_route')=='obvpm':
         choice['obvpm_settings']=str(Path(choice['obvpm_settings']).resolve())
-    if a.mode=='fast' and (a.uhd or getattr(a,'stage',None)):raise ValueError('Stages 1 to 3 (and 4K) belong to quality mode')
-    plan=dict(mode=a.mode,uhd=a.uhd,stage=getattr(a,'stage',None),fast_route=choice.get('fast_route','standard'))
-    if a.mode!='fast':plan.pop('fast_route')
+    if a.mode!='quality' and (a.uhd or getattr(a,'stage',None)):raise ValueError('Stages 1 to 3 (and 4K) belong to quality mode')
+    if a.mode!='pi-h3' and getattr(a,'fast_route',None):raise ValueError('--fast-route belongs to --mode pi-h3')
+    if a.mode=='pi-h3':plan=dict(mode='fast',fast_route=choice.get('fast_route','standard'))
+    elif a.mode=='fast':plan=wb_recipe.plan_fields()
+    else:plan=dict(mode='quality',uhd=a.uhd,stage=getattr(a,'stage',None))
     report=inventory(plan,choice,root,getattr(a,'online',False),getattr(a,'verify',False))
     print(json.dumps(report,indent=2))
-    if choice.get('image_route') not in IMAGES or a.mode=='fast' and choice.get('fast_route') not in fast.ROUTES:
-        raise ValueError('Choose explicitly: setup --image-route subscription|local|provided, and for --mode fast also --fast-route '
+    if choice.get('image_route') not in IMAGES or a.mode=='pi-h3' and choice.get('fast_route') not in fast.ROUTES:
+        raise ValueError('Choose explicitly: setup --image-route subscription|local|provided, and for --mode pi-h3 also --fast-route '
                          +'|'.join(fast.ROUTES)+'. Nothing was selected or downloaded.')
     choice['last_inventory']=report
     save(PREFERENCES,choice)
@@ -140,7 +145,7 @@ def apply(plan):
         # A first invocation gives the actual inventory before requesting choices.
         report=inventory(plan,choice)
         print(json.dumps(report,indent=2))
-        raise ValueError('First start: run setup and choose the image route (for fast mode also the Fast route). No download or project created.')
+        raise ValueError('First start: run setup and choose the image route (for --mode pi-h3 also the Fast route). No download or project created.')
     plan['image_route']=choice['image_route']
     if plan['mode']=='fast' and choice['fast_route'] in fast.INT8_ROUTES:
         plan['fast_route']=choice['fast_route']

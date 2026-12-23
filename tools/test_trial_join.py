@@ -135,7 +135,7 @@ class TrialJoin(unittest.TestCase):
             self.assertNotIn('accepted',state['records']['preview'])
             with self.assertRaisesRegex(ValueError,'reviewed and accepted'):cli('quick-hd')
             decode['parents'].reverse()
-            with self.assertRaisesRegex(ValueError,'Changed trial latents'):
+            with self.assertRaisesRegex(ValueError,'Changed latents of the clips'):
                 wb.checked(p,trial(),state,jobs.schedule(trial()))
             with patch.object(wb.wb_quick_hd,'export',return_value={'file':'stub.mp4'}):
                 cli('accept','--job','preview',*review)

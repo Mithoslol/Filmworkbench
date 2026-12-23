@@ -26,7 +26,7 @@ class FastSetupTests(unittest.TestCase):
         self.settings.write_text(json.dumps(dict(schema='synthetic-schema',values=dict(antiburn=False))), 'utf8')
 
     def plan(self,route='standard'):
-        p=W.preset('Test','fast',False,'codex',False)
+        p=W.preset('Test','pi-h3',False,'codex',False)
         if route=='obvpm':p.update(fast_route=route,obvpm_settings=str(self.settings))
         return p
 
@@ -190,7 +190,7 @@ class FastSetupTests(unittest.TestCase):
 
     def test_standard_selection_ignores_missing_paid_settings(self):
         S.save(S.PREFERENCES,dict(image_route='provided',fast_route='obvpm',obvpm_settings=str(self.root/'gone.json')))
-        a=SimpleNamespace(mode='fast',uhd=False,image_route='provided',fast_route='standard',
+        a=SimpleNamespace(mode='pi-h3',uhd=False,image_route='provided',fast_route='standard',
                           comfy_root=self.root,online=False,verify=False,image_ready=False,obvpm_settings=None)
         with contextlib.redirect_stdout(io.StringIO()):choice=S.configure(a)
         self.assertEqual(choice['fast_route'],'standard')
@@ -228,7 +228,7 @@ class FastSetupTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()),self.assertRaisesRegex(ValueError,'First start'):
             S.apply(self.plan())
         self.assertFalse(S.PREFERENCES.exists())
-        a=SimpleNamespace(mode='fast',uhd=False,image_route='provided',fast_route='standard',
+        a=SimpleNamespace(mode='pi-h3',uhd=False,image_route='provided',fast_route='standard',
                           comfy_root=self.root,online=False,verify=False,image_ready=False,obvpm_settings=None)
         with contextlib.redirect_stdout(io.StringIO()):choice=S.configure(a)
         self.assertEqual(S.selected()['image_route'],'provided')
@@ -254,11 +254,11 @@ class FastSetupTests(unittest.TestCase):
         S.save(S.PREFERENCES,dict(image_route='provided',fast_route='obvpm',comfy_root=str(self.root),obvpm_settings=str(self.settings)))
         result=dict(issues=[])
         with patch.object(S,'inventory',return_value=result) as inventory,contextlib.redirect_stdout(io.StringIO()):
-            W.main(['doctor','--mode','fast','--verify'])
+            W.main(['doctor','--mode','pi-h3','--verify'])
         plan,choice,root,online,verify=inventory.call_args.args
         self.assertEqual(plan['fast_route'],'obvpm');self.assertEqual(root,self.root);self.assertTrue(verify)
         with patch.object(S,'inventory',return_value=result) as inventory,contextlib.redirect_stdout(io.StringIO()):
-            W.main(['doctor','--mode','fast','--fast-route','standard'])
+            W.main(['doctor','--mode','pi-h3','--fast-route','standard'])
         self.assertEqual(F.route(inventory.call_args.args[0]),'standard')
 
     def test_gpu_guard_allows_only_exact_codex_helper(self):

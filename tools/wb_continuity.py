@@ -7,26 +7,27 @@ import json
 import sys
 
 from wb_fast import visible
+from wb_recipe import reviewed
 from wb_jobs import key
 from wb_receipt import sha
 
-TAKES = ('s1', 'fast')
-
 
 def length(plan, job):
-    _, scene, i = job
-    return visible(plan, i, plan['scenes'][scene]['shots'][i])
+    shots = plan['scenes'][job[1]]['shots']
+    if job[0] == 's1decode':
+        return sum(visible(plan, i, s) for i, s in enumerate(shots))
+    return visible(plan, job[2], shots[job[2]])
 
 
 def mark_wide(plan, job, decision, frame):
-    if job[0] not in TAKES or type(frame) is not int or not 0 <= frame < length(plan, job):
-        raise ValueError('--wide needs a visible frame in this s1 or fast take, starting at 0')
+    if not reviewed(plan, job) or type(frame) is not int or not 0 <= frame < length(plan, job):
+        raise ValueError('--wide needs a visible frame in this take, starting at 0')
     decision['wide_frame'] = frame
 
 
-def previous(jobs, records, job):
+def previous(plan, jobs, records, job):
     """Use narrative order. A scene retry can leave later scenes in records."""
-    takes = [j for j in jobs[:jobs.index(job)] if j[0] == job[0]]
+    takes = [j for j in jobs[:jobs.index(job)] if reviewed(plan, j)]
     if not takes:
         return None, None
     prev = takes[-1]
@@ -42,10 +43,11 @@ def previous(jobs, records, job):
     return prev, None
 
 
-def remind(jobs, records, job):
-    if job[0] not in TAKES:
+def remind(plan, jobs, records, job):
+    # A Fast scene is reviewed as a whole. Its first clip gets the reminder about the scene before.
+    if not reviewed(plan, job) and (job[0] != 's1' or job[2]):
         return
-    prev, wide = previous(jobs, records, job)
+    prev, wide = previous(plan, jobs, records, job)
     if not prev:
         if records.get(key(job), {}).get('file'):
             print('For movement, check cuts with continuity --job', key(job),
@@ -137,11 +139,11 @@ def sheet(args, plan, records, jobs, pending):
     if out.suffix.lower() != '.jpg' or out.exists() or meta.exists():
         raise ValueError('Choose a new .jpg path with no existing .json')
     prefix = jobs if pending is None else jobs[:jobs.index(pending)+1]
-    takes = {key(j):j for j in prefix if j[0] in TAKES}
+    takes = {key(j):j for j in prefix if reviewed(plan, j)}
     job = takes.get(args.job)
     if not job or not records.get(args.job, {}).get('file'):
-        raise ValueError('Choose a verified s1 or fast take with a visible file')
-    prev, wide = previous(jobs, records, job)
+        raise ValueError('Choose a verified take with a visible file (a clip, or s1decode-N for a scene in Fast)')
+    prev, wide = previous(plan, jobs, records, job)
     if args.anchor:
         name, _, number = args.anchor.rpartition(':')
         if (name not in takes or jobs.index(takes[name]) >= jobs.index(job)
