@@ -22,9 +22,21 @@ class Continuity(unittest.TestCase):
                  '--wide', str(frame))
 
     def test_directing_advice_at_init(self):
-        text = self.cli('init', '--brief', 'Returning to the table.')
+        base = self.p
+        for mode in ('quality', 'fast'):
+            with self.subTest(mode=mode):
+                self.p = base / mode
+                text = self.cli('init', '--mode', mode, '--brief', 'Returning to the table.')
+                for phrase in ('without a cut', 'shorter pause', 'notice a reaction',
+                               'opening picture', 'docs/ACTION_STAGING.md', 'docs/GROUND.md'):
+                    self.assertIn(phrase, text)
+                self.assertEqual(self.rendered, [])
+                self.assertEqual(wb.load(self.p / 'progress.json')['records'], {})
+
+    def test_legacy_mode_keeps_its_own_prompt_advice(self):
+        text = self.cli('init', '--mode', 'pi-h3', '--brief', 'Returning to the table.')
         self.assertIn('without a cut', text)
-        self.assertIn('docs/GROUND.md', text)
+        self.assertNotIn('ACTION_STAGING', text)
 
     def test_placement_is_optional_only_at_a_new_scene(self):
         plan = self.start(2, 1)

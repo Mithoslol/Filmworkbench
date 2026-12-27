@@ -4,6 +4,8 @@ The public project is [Filmworkbench](https://github.com/Mithoslol/Filmworkbench
 
 ## Downloads and browsing
 
+- [Version 0.5.1 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.5.1.zip). Timing reactions, keeping meaningful pauses and staging action. [Release notes](RELEASE_NOTES_v0.5.1.md)
+
 - [Version 0.5.0 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.5.0.zip). Fast, with the same characters, voices and checks as Quality. [Release notes](RELEASE_NOTES_v0.5.0.md)
 
 - [Version 0.4.9 ZIP](https://github.com/Mithoslol/Filmworkbench/archive/refs/tags/v0.4.9.zip). Faster stage 2 in new Quality films, and a fresh look after corrections. [Release notes](RELEASE_NOTES_v0.4.9.md)

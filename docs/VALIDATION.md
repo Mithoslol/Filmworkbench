@@ -1,3 +1,21 @@
+# v0.5.1 · Timing a reaction
+
+**Three scenes.** We compared two ways of directing the same action, using the existing directions or tying the reaction more closely to a cue and carrying it into the next shot. Each pair kept the opening, other inputs, dialogue, shot times and seed. We tried two seeds per scene in stage 1. One pair per scene went to 1080p for a blind choice by one viewer.
+
+| Scene | What the viewer chose |
+|---|---|
+| Escape from a quay | The original direction. An edit from both takes was acceptable, with no ranking against the original. |
+| A decision on a station platform | Almost a tie, with a slight preference for the closer cue. In stage 1 the gap before the answer measured 3.91 seconds in both takes of this pair. |
+| A pilot's first flight | A tie. |
+
+**A kitchen conversation.** The same viewer found the joy more natural in a new take than in a shorter edit of the old one. Both lasted about eight seconds. Camera, performance and timing changed together.
+
+**Action.** In one animated sequence the viewer rated two approaches equally. One used a row of four panels as a free reference for each main clip in a lab workflow. The other used one fixed opening per main clip plus separate visual references, with later cuts in the text. Both drew on the same board. Four main clips per version, selected takes, a short bridge and editing went into the comparison. These were independent starts. The comparison says little about long chains or an opening without references.
+
+Moving one opening back to before a blow left room for a dodge. Two seeds gave the dodge and a leap onto the fist. One needed a cut to remove a brief reset. The [courier example](ACTION_STAGING.md) adapts this idea to a new scene.
+
+These are small directing trials. They give us no general winner for early reactions, storyboards or shorter cuts. We did not compare the two render modes in these trials.
+
 # v0.5.0 · Fast
 
 **The lab film.** Nine minutes, 29 scenes in four places, German dialogue with four recurring voices, made with the lab version of the recipe. The maintainer gave it 8 out of 10 and named planning slips, slow reactions and one confused voice. An independent reviewer, watching the picture only, also came to 8 out of 10.

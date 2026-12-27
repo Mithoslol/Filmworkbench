@@ -48,7 +48,7 @@ Write the story, style, room maps, characters, prop table and each clip's intend
 
 Decide what the next clip depends on and what the performer can improvise. A fighter may win the aisle with any plausible combination. If she needs the other person's key later, show when it changes hands. For a [brief action sequence](DIRECTION.md#cutting-for-action), give each new angle a reason. A cut overhead can reveal how far the wave has travelled since the impact.
 
-List the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. In check 1, compare how each scene's first shot, action and cut serve its intended effect. Across the film, flag any stretch where the staging repeats for too long and consider an alternative. The director decides in that round.
+List the [scene openings](FILM_RULES.md#scene-openings-in-check-1) in one table. In check 1, compare how each scene's first shot, action and cut serve its intended effect. When should the audience see the response and when should they understand the result? Across the film, flag any stretch where the staging repeats for too long and consider an alternative. The director decides in that round.
 
 The director decides which [directing questions](DIRECTION.md#give-each-cut-a-purpose) matter. Include the landmarks for any critical return in the existing room map. These choices need no new approval or project fields.
 
@@ -102,7 +102,7 @@ The runner detects a changed sequence and asks for this note before proceeding. 
 
 Follow [Images](IMAGES.md) and the [three rules](STAGES.md#three-rules-for-pictures). Note in `corrections.md` who checked which picture. User-made pictures should be 16:9 and at least 1920 pixels wide.
 
-Check that the route and any later turn are possible in the empty view. On a return, compare the start picture with the last clear view of that place and account for changes since then.
+Check that the route and any later turn are possible in the empty view. In the actual opening, is there still room for the [decisive move](ACTION_STAGING.md)? On a return, compare the start picture with the last clear view of that place and account for changes since then.
 
 With pictures and prompts ready, run `check` to validate the project and see its length.
 
@@ -205,7 +205,7 @@ python tools/wb_speech.py FILM.mp4 --weights WHISPER.pt --language DIALOGUE_CODE
 
 Use a separate transcript per stage. Even an aligned replacement soundtrack can change words. `list` and `trim` stop if the transcript's `file_sha` differs from the hash of `FILM.mp4`. Transcribe the correct file first.
 
-Inspect [pauses that run empty](FILM_RULES.md#pauses-in-check-5) with the reviewer.
+Review [what each pause contributes](FILM_RULES.md#pauses-in-check-5). The list selects passages to watch. A still image alone is no reason to shorten one.
 
 ```sh
 python tools/wb_pauses.py list FILM.mp4 --report projects/watch/review/preview-try1/film-transcript.json --out projects/watch/review/preview-try1/pauses

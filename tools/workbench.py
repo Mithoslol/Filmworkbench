@@ -720,7 +720,11 @@ def main(argv=None):
         save(a.project/'progress.json',dict(started=time.time(),records={},review_version=1))
         print('Write plan.md and complete production.json.')
         print('When reviewing a film plan, compare scene openings and intended viewer reactions. Where does the staging repeat as the story advances?')
-        print('Ask what the viewer would lose without a cut. A reaction or time to understand can be enough.')
+        if a.mode in ('quality', 'fast'):
+            print('When should viewers notice a reaction and understand its consequence? What would they lose without a cut or with a shorter pause?')
+            print('Can the decisive move still happen in the opening picture? Leave room for it. See docs/ACTION_STAGING.md.')
+        else:
+            print('Ask what the viewer would lose without a cut. A reaction or time to understand can be enough.')
         print('For a critical return, plan common floor or table landmarks. See docs/GROUND.md.')
         print('For movement, plan landmarks and the earliest plausible arrival. Drop any remaining approach once the goal is reached.')
         return

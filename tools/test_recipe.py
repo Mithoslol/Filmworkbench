@@ -188,6 +188,8 @@ class Film(unittest.TestCase):
         self.rendered = []
         for stub in (patch('wb_setup.apply'), patch('wb_setup.selected', return_value={}),
                      patch('wb_jobs.render', side_effect=self.render), patch('wb_jobs.probe'),
+                     # The fake render contains only a job ID. Never start a background listener on it.
+                     patch.object(wb, 'audio_check', return_value=None, create=True),
                      patch('wb_jobs.concat', side_effect=self.concat), patch('wb_jobs.mux', side_effect=self.mux),
                      patch('wb_audio.gain', return_value=1.5), patch('wb_latent.st_lesen', grid),
                      patch('wb_latent.st_schreiben', side_effect=self.write),

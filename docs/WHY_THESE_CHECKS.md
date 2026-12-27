@@ -39,7 +39,7 @@ Acting is our biggest open point. People in AI films often speak a line, stop, a
 
 So the [dialogue rules](FILM_RULES.md#2-dialogue-rhythm-must) now plan clips around the conversation: line, cut, immediate answer. In a small blind test with one scene this cut the pause between speakers from 4.8 to 1.2 seconds, and the viewer preferred it. Since then it has been used in two whole films, rated 7 to 7.5 and 8.8 out of 10 by their director. They are different stories, and the second also used newer rules, so the scores don't show what this rule alone does.
 
-The second step is about reactions. In [emotional moments](FILM_RULES.md#3-acting) the prompt now says how a feeling shows: eyes first, then head or lips, one or two small signs and a quiet breath. In a blind test this beat the old prompt in four pairs out of four (one film, one person, two moments). Ordinary lines stay plain, because too many gestures look fidgety.
+The second step is about reactions. For a visible change of feeling in [an emotional moment](FILM_RULES.md#3-acting), the prompt describes the eyes first, then the head or lips, one or two small signs and a quiet breath. In a blind test the small signs and breath beat the old prompt in four pairs out of four (one film, one person, two moments). A deliberate hold can stay still. Ordinary lines stay plain, because too many gestures look fidgety.
 
 The third step is the line itself. In those moments the prompt says what goes on inside the speaker: not `says slowly`, but `astonished, as if the memory only now comes back to him`. The viewer preferred this in three blind pairs out of three, one of them only just. That is a small test: one film, and the new version always played first.
 
